@@ -194,6 +194,7 @@ class AuthPasswordField extends StatefulWidget {
     this.onSubmitted,
     this.textInputAction,
     this.prefixIcon = Icons.lock_outline,
+    this.focusNode,
   });
 
   final TextEditingController controller;
@@ -204,6 +205,7 @@ class AuthPasswordField extends StatefulWidget {
   final ValueChanged<String>? onSubmitted;
   final TextInputAction? textInputAction;
   final IconData prefixIcon;
+  final FocusNode? focusNode;
 
   @override
   State<AuthPasswordField> createState() => _AuthPasswordFieldState();
@@ -213,10 +215,20 @@ class _AuthPasswordFieldState extends State<AuthPasswordField> {
   bool _hidden = true;
 
   @override
+  void didUpdateWidget(covariant AuthPasswordField oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.controller != widget.controller) {
+      _hidden = true;
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     return TextField(
+      key: ValueKey(widget.controller),
       controller: widget.controller,
+      focusNode: widget.focusNode,
       obscureText: _hidden,
       onChanged: widget.onChanged,
       onSubmitted: widget.onSubmitted,

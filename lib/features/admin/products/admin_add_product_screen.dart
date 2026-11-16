@@ -1,22 +1,24 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
-import 'package:myshop/app/l10n/app_localizations.dart';
-import 'package:myshop/core/services/admin_company_name.dart';
-import 'package:myshop/core/widgets/app_toast.dart';
+import 'package:uuid/uuid.dart';
 
+import '../../../app/l10n/app_localizations.dart';
 import '../../../app/routes/app_router.dart';
 import '../../../app/theme/app_theme.dart';
+import '../../../core/config/environment.dart';
 import '../../../core/domain/addon_rules.dart';
 import '../../../core/domain/product_limits.dart';
 import '../../../core/models/product.dart';
 import '../../../core/models/product_addon.dart';
+import '../../../core/services/admin_company_name.dart';
 import '../../../core/services/auth_session.dart';
 import '../../../core/services/qr_deep_link_service.dart';
 import '../../../core/services/service_locator.dart';
-import '../../../core/widgets/app_product_image.dart';
-import '../../../core/widgets/full_screen_image_viewer.dart';
+import '../../../core/services/supabase_storage_service.dart';
+import '../../../core/widgets/app_toast.dart';
 import '../../../core/widgets/modern_button.dart';
 import '../../../core/widgets/modern_card.dart';
+import '../../../core/widgets/product_image_manager.dart';
 import '../../reviews/widgets/product_reviews_list.dart';
 import '../qr/widgets/entity_qr_dialog.dart';
 import 'widgets/addons_editor.dart';
@@ -53,8 +55,12 @@ class _AdminAddProductScreenState extends State<AdminAddProductScreen> {
   bool _contentShowErrors = false;
 
   // Step 2: Media Controllers
-  final _imageUrlCtrl = TextEditingController();
   final List<String> _images = [];
+  final List<String> _originalImages = [];
+  List<ProductMediaItem> _mediaItems = [];
+  bool _isUploadingImages = false;
+  double? _uploadProgress;
+  String? _uploadStatusText;
 
   // Step 3: Pricing & Base Inventory Controllers
   final _priceCtrl = TextEditingController();
@@ -274,6 +280,9 @@ class _AdminAddProductScreenState extends State<AdminAddProductScreen> {
 
     _images.clear();
     _images.addAll(p.images);
+    _originalImages.clear();
+    _originalImages.addAll(p.images);
+    _mediaItems = p.images.map((u) => ProductMediaItem.url(u)).toList();
 
     _options.clear();
     _options.addAll(p.options);
@@ -330,7 +339,6 @@ class _AdminAddProductScreenState extends State<AdminAddProductScreen> {
   @override
   void dispose() {
     _nameCtrl.dispose();
-    _imageUrlCtrl.dispose();
     _priceCtrl.dispose();
     _discountPriceCtrl.dispose();
     _baseSkuCtrl.dispose();
@@ -347,48 +355,6 @@ class _AdminAddProductScreenState extends State<AdminAddProductScreen> {
   }
 
   // --- Step 2 Helpers: Media Gallery ---
-  void _addImageUrl() {
-    final raw = _imageUrlCtrl.text.trim();
-    if (raw.isEmpty) return;
-
-    final urls = raw
-        .split(',')
-        .map((e) => e.trim())
-        .where(
-          (e) =>
-              e.isNotEmpty &&
-              (e.startsWith('http://') || e.startsWith('https://')),
-        )
-        .toList();
-
-    if (urls.isEmpty) {
-      ScaffoldMessenger.of(context).showAppToast(
-        SnackBar(
-          content: Text(
-            AppLocalizations.of(context).pleaseEnterAValidHttpOrHttpsImageUrl,
-          ),
-        ),
-      );
-      return;
-    }
-
-    setState(() {
-      _images.addAll(urls);
-      _imageUrlCtrl.clear();
-    });
-  }
-
-  void _removeImage(int index) {
-    setState(() => _images.removeAt(index));
-  }
-
-  void _setHeroImage(int index) {
-    if (index == 0 || index >= _images.length) return;
-    setState(() {
-      final item = _images.removeAt(index);
-      _images.insert(0, item);
-    });
-  }
 
   /// Dynamic synchronization when the base product unit type is changed.
   void _syncUnitTypeToVariantsAndOptions(String newUnitType) {
@@ -1871,15 +1837,78 @@ class _AdminAddProductScreenState extends State<AdminAddProductScreen> {
           ? 0
           : (isUnlimited ? 0 : (int.tryParse(_stockCtrl.text) ?? 0));
 
-      // Include pending typed image URL if valid
-      final pendingUrl = _imageUrlCtrl.text.trim();
-      final allImages = List<String>.from(_images);
-      if (pendingUrl.isNotEmpty &&
-          (pendingUrl.startsWith('http://') ||
-              pendingUrl.startsWith('https://')) &&
-          !allImages.contains(pendingUrl)) {
-        allImages.add(pendingUrl);
+      final resolvedId =
+          _loadedProductId ?? widget.product?.id ?? widget.productId ?? '';
+      final targetProductId = resolvedId.isNotEmpty
+          ? resolvedId
+          : const Uuid().v4();
+
+      // Upload pending local picked images to Supabase Storage
+      final localItems = _mediaItems
+          .where((m) => m.isLocal && m.pickedImage != null)
+          .toList();
+      final allImages = <String>[];
+
+      if (localItems.isNotEmpty) {
+        setState(() {
+          _isUploadingImages = true;
+          _uploadProgress = 0.0;
+          _uploadStatusText =
+              'Uploading ${localItems.length} images to Supabase Storage...';
+        });
+
+        final pickedImages = localItems.map((m) => m.pickedImage!).toList();
+        final uploadedUrls = await SupabaseStorageService.instance
+            .uploadMultipleImages(
+              bucket: EnvironmentConfig.productBucket,
+              folder: 'products/$targetProductId',
+              images: pickedImages,
+              onProgress:
+                  ({
+                    required completedCount,
+                    required totalCount,
+                    required progressRatio,
+                    currentFileName,
+                  }) {
+                    if (mounted) {
+                      setState(() {
+                        _uploadProgress = progressRatio;
+                        _uploadStatusText =
+                            'Uploading image $completedCount of $totalCount to Supabase...';
+                      });
+                    }
+                  },
+            );
+
+        int localIdx = 0;
+        for (final item in _mediaItems) {
+          if (item.isLocal) {
+            if (localIdx < uploadedUrls.length) {
+              allImages.add(uploadedUrls[localIdx]);
+              localIdx++;
+            }
+          } else if (item.isRemote &&
+              item.url != null &&
+              item.url!.isNotEmpty) {
+            allImages.add(item.url!);
+          }
+        }
+      } else {
+        for (final item in _mediaItems) {
+          if (item.isRemote && item.url != null && item.url!.isNotEmpty) {
+            allImages.add(item.url!);
+          }
+        }
       }
+
+      if (allImages.isEmpty && _images.isNotEmpty) {
+        allImages.addAll(_images);
+      }
+      final cleanImages = allImages
+          .map((e) => e.trim())
+          .where((e) => e.isNotEmpty)
+          .toSet()
+          .toList();
 
       // Collect specs
       final List<ProductSpec> specs = [];
@@ -1890,9 +1919,6 @@ class _AdminAddProductScreenState extends State<AdminAddProductScreen> {
           specs.add(ProductSpec(key: k, value: v));
         }
       }
-
-      final resolvedId =
-          _loadedProductId ?? widget.product?.id ?? widget.productId ?? '';
 
       // Structured content: drop untouched rows/sections, then validate.
       final highlights = _highlights.where((h) => !h.isEmpty).toList();
@@ -1939,7 +1965,7 @@ class _AdminAddProductScreenState extends State<AdminAddProductScreen> {
       }
 
       var product = Product(
-        id: resolvedId,
+        id: targetProductId,
         companyId: _companyId,
         name: _nameCtrl.text.trim(),
         // Legacy fields kept in sync until the data migration is confirmed.
@@ -1956,7 +1982,7 @@ class _AdminAddProductScreenState extends State<AdminAddProductScreen> {
         isUnlimitedStock: isUnlimited,
         isRecommended: _isRecommended,
         isPublished: _isPublished,
-        images: allImages,
+        images: cleanImages,
         options: _options,
         variants: _variants,
         specifications: specs,
@@ -1982,6 +2008,24 @@ class _AdminAddProductScreenState extends State<AdminAddProductScreen> {
       }
       product = checked;
       await repo.saveProduct(product);
+
+      if (isEditMode && _originalImages.isNotEmpty) {
+        final removedImages = _originalImages
+            .where((old) => !cleanImages.contains(old))
+            .toList();
+        if (removedImages.isNotEmpty) {
+          try {
+            await SupabaseStorageService.instance.deleteMultipleImages(
+              bucket: EnvironmentConfig.productBucket,
+              pathsOrUrls: removedImages,
+            );
+          } catch (e) {
+            debugPrint(
+              '[AdminAddProductScreen] Failed to delete removed images from Supabase: $e',
+            );
+          }
+        }
+      }
 
       int removedTrendingCount = 0;
       bool trendingCleanupFailed = false;
@@ -2080,7 +2124,12 @@ class _AdminAddProductScreenState extends State<AdminAddProductScreen> {
         ),
       );
     } finally {
-      if (mounted) setState(() => _isSaving = false);
+      if (mounted) {
+        setState(() {
+          _isSaving = false;
+          _isUploadingImages = false;
+        });
+      }
     }
   }
 
@@ -2419,231 +2468,22 @@ class _AdminAddProductScreenState extends State<AdminAddProductScreen> {
                 // ==========================================
                 ModernCard(
                   padding: const EdgeInsets.all(20),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        children: [
-                          Icon(
-                            Icons.photo_library_outlined,
-                            color: theme.colorScheme.primary,
-                            size: 20,
-                          ),
-                          const SizedBox(width: 8),
-                          Expanded(
-                            child: Text(
-                              AppLocalizations.of(context).productGallery,
-                              style: theme.textTheme.titleMedium?.copyWith(
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                          ),
-                          Text(
-                            AppLocalizations.of(
-                              context,
-                            ).added('${_images.length}'),
-                            style: TextStyle(
-                              fontSize: 12,
-                              color: isDark
-                                  ? AppTheme.textSecondaryDark
-                                  : AppTheme.textSecondaryLight,
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 8),
-                      Text(
-                        AppLocalizations.of(
-                          context,
-                        ).addMultipleImageUrlsTheFirstImageWillAutomaticallyActAsTheHeroMainProductImage,
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          color: isDark
-                              ? AppTheme.textSecondaryDark
-                              : AppTheme.textSecondaryLight,
-                        ),
-                      ),
-                      const SizedBox(height: 16),
-                      Row(
-                        children: [
-                          Expanded(
-                            child: TextFormField(
-                              controller: _imageUrlCtrl,
-                              decoration: InputDecoration(
-                                labelText: AppLocalizations.of(
-                                  context,
-                                ).imageUrl,
-                                hintText: AppLocalizations.of(
-                                  context,
-                                ).httpsImagesUnsplashCom,
-                                prefixIcon: const Icon(Icons.link),
-                              ),
-                              onFieldSubmitted: (_) => _addImageUrl(),
-                            ),
-                          ),
-                          const SizedBox(width: 8),
-                          FilledButton.tonalIcon(
-                            onPressed: _addImageUrl,
-                            icon: const Icon(
-                              Icons.add_photo_alternate,
-                              size: 18,
-                            ),
-                            label: Text(AppLocalizations.of(context).add),
-                          ),
-                        ],
-                      ),
-                      if (_images.isNotEmpty) ...[
-                        const SizedBox(height: 16),
-                        SizedBox(
-                          height: 110,
-                          child: ListView.separated(
-                            scrollDirection: Axis.horizontal,
-                            itemCount: _images.length,
-                            separatorBuilder: (context, index) =>
-                                const SizedBox(width: 12),
-                            itemBuilder: (context, idx) {
-                              final url = _images[idx];
-                              final isHero = idx == 0;
-                              return SizedBox(
-                                width: 105,
-                                height: 110,
-                                child: Stack(
-                                  children: [
-                                    // Tap the photo to view it full screen.
-                                    GestureDetector(
-                                      key: Key('product-image-thumb-$idx'),
-                                      behavior: HitTestBehavior.opaque,
-                                      onTap: () => showFullScreenImages(
-                                        context,
-                                        urls: _images,
-                                        initialIndex: idx,
-                                      ),
-                                      child: MouseRegion(
-                                        cursor: SystemMouseCursors.click,
-                                        child: ClipRRect(
-                                          borderRadius: BorderRadius.circular(
-                                            12,
-                                          ),
-                                          child: Container(
-                                            width: 105,
-                                            height: 110,
-                                            decoration: BoxDecoration(
-                                              border: Border.all(
-                                                color: isHero
-                                                    ? theme.colorScheme.primary
-                                                    : (isDark
-                                                          ? AppTheme.borderDark
-                                                          : AppTheme
-                                                                .borderLight),
-                                                width: isHero ? 2 : 1,
-                                              ),
-                                              borderRadius:
-                                                  BorderRadius.circular(12),
-                                            ),
-                                            child: AppProductImage(
-                                              url: url,
-                                              width: 105,
-                                              height: 110,
-                                              fit: BoxFit.cover,
-                                              borderRadius:
-                                                  BorderRadius.circular(12),
-                                              fallback: Container(
-                                                width: 105,
-                                                height: 110,
-                                                color: isDark
-                                                    ? Colors.grey.shade800
-                                                    : Colors.grey.shade200,
-                                                child: const Icon(
-                                                  Icons.broken_image,
-                                                  color: Colors.grey,
-                                                  size: 28,
-                                                ),
-                                              ),
-                                            ),
-                                          ),
-                                        ),
-                                      ),
-                                    ),
-                                    // Remove button
-                                    Positioned(
-                                      top: 4,
-                                      right: 4,
-                                      child: InkWell(
-                                        onTap: () => _removeImage(idx),
-                                        child: Container(
-                                          padding: const EdgeInsets.all(4),
-                                          decoration: const BoxDecoration(
-                                            color: Colors.black54,
-                                            shape: BoxShape.circle,
-                                          ),
-                                          child: const Icon(
-                                            Icons.close,
-                                            size: 14,
-                                            color: Colors.white,
-                                          ),
-                                        ),
-                                      ),
-                                    ),
-                                    // Hero badge or Set as Hero button
-                                    Positioned(
-                                      bottom: 4,
-                                      left: 4,
-                                      child: isHero
-                                          ? Container(
-                                              padding:
-                                                  const EdgeInsets.symmetric(
-                                                    horizontal: 6,
-                                                    vertical: 2,
-                                                  ),
-                                              decoration: BoxDecoration(
-                                                color:
-                                                    theme.colorScheme.primary,
-                                                borderRadius:
-                                                    BorderRadius.circular(4),
-                                              ),
-                                              child: Text(
-                                                AppLocalizations.of(
-                                                  context,
-                                                ).heroMain,
-                                                style: const TextStyle(
-                                                  color: Colors.white,
-                                                  fontSize: 10,
-                                                  fontWeight: FontWeight.bold,
-                                                ),
-                                              ),
-                                            )
-                                          : InkWell(
-                                              onTap: () => _setHeroImage(idx),
-                                              child: Container(
-                                                padding:
-                                                    const EdgeInsets.symmetric(
-                                                      horizontal: 6,
-                                                      vertical: 2,
-                                                    ),
-                                                decoration: BoxDecoration(
-                                                  color: Colors.black54,
-                                                  borderRadius:
-                                                      BorderRadius.circular(4),
-                                                ),
-                                                child: Text(
-                                                  AppLocalizations.of(
-                                                    context,
-                                                  ).makeHero,
-                                                  style: const TextStyle(
-                                                    color: Colors.white,
-                                                    fontSize: 10,
-                                                  ),
-                                                ),
-                                              ),
-                                            ),
-                                    ),
-                                  ],
-                                ),
-                              );
-                            },
-                          ),
-                        ),
-                      ],
-                    ],
+                  child: ProductImageManager(
+                    initialUrls: _images,
+                    isUploading: _isUploadingImages,
+                    uploadProgress: _uploadProgress,
+                    uploadStatusText: _uploadStatusText,
+                    onMediaChanged: (items) {
+                      setState(() {
+                        _mediaItems = List.from(items);
+                        _images.clear();
+                        for (final it in items) {
+                          if (it.isRemote && it.url != null) {
+                            _images.add(it.url!);
+                          }
+                        }
+                      });
+                    },
                   ),
                 ),
 

@@ -1,17 +1,20 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
-import 'package:myshop/app/l10n/app_localizations.dart';
-import 'package:myshop/core/services/admin_company_name.dart';
-import 'package:myshop/core/widgets/app_toast.dart';
 
+import '../../../app/l10n/app_localizations.dart';
 import '../../../app/routes/app_router.dart';
 import '../../../app/theme/app_theme.dart';
+import '../../../core/config/environment.dart';
 import '../../../core/models/category.dart';
 import '../../../core/models/product.dart';
+import '../../../core/services/admin_company_name.dart';
 import '../../../core/services/auth_session.dart';
+import '../../../core/services/image_picker_service.dart';
 import '../../../core/services/qr_deep_link_service.dart';
 import '../../../core/services/service_locator.dart';
+import '../../../core/services/supabase_storage_service.dart';
 import '../../../core/utils/responsive_extensions.dart';
+import '../../../core/widgets/app_toast.dart';
 import '../../../core/widgets/full_screen_image_viewer.dart';
 import '../../../core/widgets/modern_button.dart';
 import '../../../core/widgets/modern_card.dart';
@@ -47,6 +50,10 @@ class _AdminAddCategoryScreenState extends State<AdminAddCategoryScreen> {
   final _detailsCtrl = TextEditingController();
   final _typeCtrl = TextEditingController();
   final _iconCtrl = TextEditingController(text: '🛍️');
+
+  AppPickedImage? _pickedCategoryImage;
+  String? _originalIconUrl;
+  bool _isUploadingImage = false;
 
   String _companyId = '';
   String _companyName = '';
@@ -158,6 +165,8 @@ class _AdminAddCategoryScreenState extends State<AdminAddCategoryScreen> {
     _detailsCtrl.text = cat.details;
     _typeCtrl.text = cat.type.isNotEmpty ? cat.type : 'Grocery';
     _iconCtrl.text = cat.iconUrl.isNotEmpty ? cat.iconUrl : '🛍️';
+    _originalIconUrl = cat.iconUrl;
+    _pickedCategoryImage = null;
     _selectedParentId = cat.parentId?.isNotEmpty == true ? cat.parentId : null;
     _selectedProductIds = List<String>.from(cat.productList);
     if (cat.companyId.isNotEmpty) {
@@ -285,6 +294,21 @@ class _AdminAddCategoryScreenState extends State<AdminAddCategoryScreen> {
     setState(() => _isSaving = true);
 
     try {
+      var finalIconUrl = _iconCtrl.text.trim().isEmpty
+          ? '🛍️'
+          : _iconCtrl.text.trim();
+
+      if (_pickedCategoryImage != null) {
+        setState(() => _isUploadingImage = true);
+        final uploaded = await SupabaseStorageService.instance
+            .uploadPickedImage(
+              bucket: EnvironmentConfig.categoryBucket,
+              folder: 'categories/$currentCatId',
+              image: _pickedCategoryImage!,
+            );
+        finalIconUrl = uploaded;
+      }
+
       final category = Category(
         id: currentCatId,
         companyId: _companyId,
@@ -294,11 +318,27 @@ class _AdminAddCategoryScreenState extends State<AdminAddCategoryScreen> {
         parentId: _selectedParentId?.isNotEmpty == true
             ? _selectedParentId
             : null,
-        iconUrl: _iconCtrl.text.trim().isEmpty ? '🛍️' : _iconCtrl.text.trim(),
+        iconUrl: finalIconUrl,
         productList: _selectedProductIds,
       );
 
       await repo.saveCategory(category);
+
+      if (isEditMode &&
+          _originalIconUrl != null &&
+          _originalIconUrl!.isNotEmpty &&
+          _originalIconUrl != finalIconUrl) {
+        try {
+          await SupabaseStorageService.instance.deleteImage(
+            bucket: EnvironmentConfig.categoryBucket,
+            pathOrUrl: _originalIconUrl!,
+          );
+        } catch (e) {
+          debugPrint(
+            '[AdminAddCategoryScreen] Failed to delete replaced category image: $e',
+          );
+        }
+      }
 
       if (!mounted) return;
       _baseline = _snapshot();
@@ -333,7 +373,58 @@ class _AdminAddCategoryScreenState extends State<AdminAddCategoryScreen> {
         ),
       );
     } finally {
-      if (mounted) setState(() => _isSaving = false);
+      if (mounted) {
+        setState(() {
+          _isSaving = false;
+          _isUploadingImage = false;
+        });
+      }
+    }
+  }
+
+  Future<void> _pickCategoryFromGallery() async {
+    try {
+      final img = await ImagePickerService.instance.pickFromGallery(
+        maxSizeInBytes: EnvironmentConfig.categoryMaxImageSize,
+      );
+      if (img != null) {
+        setState(() {
+          _pickedCategoryImage = img;
+          _iconCtrl.text = img.name;
+        });
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showAppToast(
+          SnackBar(
+            content: Text(e.toString().replaceAll('Exception: ', '')),
+            backgroundColor: Colors.red.shade700,
+          ),
+        );
+      }
+    }
+  }
+
+  Future<void> _captureCategoryFromCamera() async {
+    try {
+      final img = await ImagePickerService.instance.captureFromCamera(
+        maxSizeInBytes: EnvironmentConfig.categoryMaxImageSize,
+      );
+      if (img != null) {
+        setState(() {
+          _pickedCategoryImage = img;
+          _iconCtrl.text = img.name;
+        });
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showAppToast(
+          SnackBar(
+            content: Text(e.toString().replaceAll('Exception: ', '')),
+            backgroundColor: Colors.red.shade700,
+          ),
+        );
+      }
     }
   }
 
@@ -356,23 +447,57 @@ class _AdminAddCategoryScreenState extends State<AdminAddCategoryScreen> {
           color: isDark ? AppTheme.borderDark : AppTheme.borderLight,
         ),
       ),
-      child: isHttp
+      child: _pickedCategoryImage != null
           ? ClipRRect(
               borderRadius: BorderRadius.circular(10),
-              child: Image.network(
-                iconVal,
+              child: Image.memory(
+                _pickedCategoryImage!.bytes,
                 width: 64,
                 height: 64,
                 fit: BoxFit.cover,
-                errorBuilder: (context, error, stackTrace) =>
-                    const Icon(Icons.broken_image, size: 28),
               ),
             )
-          : Text(
-              iconVal.isNotEmpty ? iconVal : '🛍️',
-              style: const TextStyle(fontSize: 32),
-            ),
+          : (isHttp
+                ? ClipRRect(
+                    borderRadius: BorderRadius.circular(10),
+                    child: Image.network(
+                      iconVal,
+                      width: 64,
+                      height: 64,
+                      fit: BoxFit.cover,
+                      errorBuilder: (context, error, stackTrace) =>
+                          const Icon(Icons.broken_image, size: 28),
+                    ),
+                  )
+                : Text(
+                    iconVal.isNotEmpty ? iconVal : '🛍️',
+                    style: const TextStyle(fontSize: 32),
+                  )),
     );
+
+    if (_pickedCategoryImage != null) {
+      return GestureDetector(
+        key: const Key('category-image-preview'),
+        behavior: HitTestBehavior.opaque,
+        onTap: () {
+          showDialog<void>(
+            context: context,
+            builder: (ctx) => Dialog(
+              backgroundColor: Colors.transparent,
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(16),
+                child: Image.memory(
+                  _pickedCategoryImage!.bytes,
+                  fit: BoxFit.contain,
+                ),
+              ),
+            ),
+          );
+        },
+        child: MouseRegion(cursor: SystemMouseCursors.click, child: preview),
+      );
+    }
+
     if (!isHttp) return preview;
     // An image icon opens full screen on tap.
     return GestureDetector(
@@ -733,6 +858,55 @@ class _AdminAddCategoryScreenState extends State<AdminAddCategoryScreen> {
                             ),
                           ],
                         ),
+                        const SizedBox(height: 12),
+                        Wrap(
+                          spacing: 8,
+                          runSpacing: 8,
+                          children: [
+                            FilledButton.tonalIcon(
+                              key: const Key('category-gallery-btn'),
+                              onPressed: _isUploadingImage
+                                  ? null
+                                  : _pickCategoryFromGallery,
+                              icon: const Icon(
+                                Icons.photo_library_outlined,
+                                size: 18,
+                              ),
+                              label: const Text('From Gallery'),
+                            ),
+                            FilledButton.tonalIcon(
+                              key: const Key('category-camera-btn'),
+                              onPressed: _isUploadingImage
+                                  ? null
+                                  : _captureCategoryFromCamera,
+                              icon: const Icon(
+                                Icons.camera_alt_outlined,
+                                size: 18,
+                              ),
+                              label: const Text('Take Photo'),
+                            ),
+                            if (_pickedCategoryImage != null)
+                              TextButton.icon(
+                                onPressed: () => setState(() {
+                                  _pickedCategoryImage = null;
+                                  _iconCtrl.text = '🛍️';
+                                }),
+                                icon: const Icon(
+                                  Icons.close,
+                                  size: 18,
+                                  color: Colors.red,
+                                ),
+                                label: const Text(
+                                  'Clear Picked Image',
+                                  style: TextStyle(color: Colors.red),
+                                ),
+                              ),
+                          ],
+                        ),
+                        if (_isUploadingImage) ...[
+                          const SizedBox(height: 10),
+                          const LinearProgressIndicator(),
+                        ],
                         const SizedBox(height: 12),
                         Text(
                           AppLocalizations.of(context).quickSelectEmoji,

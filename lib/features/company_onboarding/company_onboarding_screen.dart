@@ -8,11 +8,14 @@ import 'package:myshop/core/widgets/app_toast.dart';
 
 import '../../app/l10n/app_localizations.dart';
 import '../../app/routes/app_router.dart';
+import '../../core/config/environment.dart';
 import '../../core/models/admin.dart';
 import '../../core/models/app_user.dart';
 import '../../core/models/company.dart';
 import '../../core/repositories/app_repository.dart';
 import '../../core/services/company_password.dart';
+import '../../core/services/image_picker_service.dart';
+import '../../core/services/supabase_storage_service.dart';
 import '../auth/auth_cubit.dart';
 import '../auth/widgets/auth_page_shell.dart';
 
@@ -438,7 +441,8 @@ class _CompanyOnboardingScreenState extends State<CompanyOnboardingScreen> {
                     errorText: _logoUrlError,
                   ),
                 ),
-                const SizedBox(height: 12),
+                _imagePickerRow(StorageType.shopLogo, _logoUrlCtrl),
+                const SizedBox(height: 6),
                 TextField(
                   key: const Key('company_banner_url_field'),
                   controller: _bannerUrlCtrl,
@@ -458,7 +462,8 @@ class _CompanyOnboardingScreenState extends State<CompanyOnboardingScreen> {
                     errorText: _bannerUrlError,
                   ),
                 ),
-                const SizedBox(height: 12),
+                _imagePickerRow(StorageType.shopBanner, _bannerUrlCtrl),
+                const SizedBox(height: 6),
                 TextField(
                   key: const Key('company_profile_image_url_field'),
                   controller: _profileImageUrlCtrl,
@@ -478,6 +483,7 @@ class _CompanyOnboardingScreenState extends State<CompanyOnboardingScreen> {
                     errorText: _profileImageUrlError,
                   ),
                 ),
+                _imagePickerRow(StorageType.shopFront, _profileImageUrlCtrl),
               ],
             ),
             AuthFormSection(
@@ -623,7 +629,84 @@ class _CompanyOnboardingScreenState extends State<CompanyOnboardingScreen> {
     setState(() => _step++);
   }
 
-  // Image upload removed — image URL field is used instead.
+  Widget _imagePickerRow(StorageType type, TextEditingController controller) {
+    return Padding(
+      padding: const EdgeInsets.only(top: 4, bottom: 8),
+      child: Row(
+        children: [
+          OutlinedButton.icon(
+            icon: const Icon(Icons.photo_library_outlined, size: 16),
+            label: const Text('Gallery', style: TextStyle(fontSize: 12)),
+            style: OutlinedButton.styleFrom(
+              visualDensity: VisualDensity.compact,
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+            ),
+            onPressed: () => _pickAndUpload(
+              type: type,
+              controller: controller,
+              isCamera: false,
+            ),
+          ),
+          const SizedBox(width: 8),
+          OutlinedButton.icon(
+            icon: const Icon(Icons.camera_alt_outlined, size: 16),
+            label: const Text('Camera', style: TextStyle(fontSize: 12)),
+            style: OutlinedButton.styleFrom(
+              visualDensity: VisualDensity.compact,
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+            ),
+            onPressed: () => _pickAndUpload(
+              type: type,
+              controller: controller,
+              isCamera: true,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _pickAndUpload({
+    required StorageType type,
+    required TextEditingController controller,
+    required bool isCamera,
+  }) async {
+    try {
+      final img = isCamera
+          ? await ImagePickerService.instance.captureFromCamera(
+              maxSizeInBytes: EnvironmentConfig.shopMaxImageSize,
+            )
+          : await ImagePickerService.instance.pickFromGallery(
+              maxSizeInBytes: EnvironmentConfig.shopMaxImageSize,
+            );
+      if (img == null) return;
+
+      final companyName = _nameCtrl.text.trim();
+      final slug = companyName.isNotEmpty
+          ? companyName.toLowerCase().replaceAll(RegExp(r'\s+'), '-')
+          : 'temp';
+
+      final url = await SupabaseStorageService.instance.uploadCompanyImage(
+        companyId: slug,
+        type: type,
+        image: img,
+      );
+      if (mounted) {
+        setState(() {
+          controller.text = url;
+        });
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showAppToast(
+          SnackBar(
+            content: Text(e.toString().replaceAll('Exception: ', '')),
+            backgroundColor: Colors.red.shade700,
+          ),
+        );
+      }
+    }
+  }
 
   Future<void> _finish() async {
     if (_deliveryTypes.isEmpty) {

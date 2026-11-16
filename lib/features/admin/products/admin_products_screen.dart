@@ -9,6 +9,7 @@ import '../../../core/domain/catalog.dart';
 import '../../../core/models/category.dart';
 import '../../../core/models/product.dart';
 import '../../../core/services/auth_session.dart';
+import '../../../core/services/product_image_migration_service.dart';
 import '../../../core/services/qr_deep_link_service.dart';
 import '../../../core/services/service_locator.dart';
 import '../../../core/utils/formatters.dart';
@@ -160,11 +161,176 @@ class _AdminProductsScreenState extends State<AdminProductsScreen> {
           ],
         ),
         actions: [
+          TextButton.icon(
+            icon: const Icon(Icons.sync_alt, size: 18),
+            label: const Text('Image Migration Tool'),
+            onPressed: () {
+              Navigator.pop(ctx);
+              _showMigrationDialog();
+            },
+          ),
           TextButton(
             onPressed: () => Navigator.pop(ctx),
             child: const Text('Close'),
           ),
         ],
+      ),
+    );
+  }
+
+  void _showMigrationDialog() {
+    bool dryRun = true;
+    bool isRunning = false;
+    String statusMessage = '';
+    ProductImageMigrationResult? result;
+
+    showDialog(
+      context: context,
+      barrierDismissible: false,
+      builder: (dialogCtx) => StatefulBuilder(
+        builder: (context, setDialogState) {
+          return AlertDialog(
+            title: const Row(
+              children: [
+                Icon(Icons.auto_fix_high, color: Color(0xFFFF5247)),
+                SizedBox(width: 8),
+                Text('Migrate Product Images'),
+              ],
+            ),
+            content: SizedBox(
+              width: 500,
+              child: SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text(
+                      'Standardizes product documents to only use the "images" field and removes legacy fields (imageUrl, imageUrls, image, etc.).',
+                      style: TextStyle(fontSize: 13, color: Color(0xFF475569)),
+                    ),
+                    const SizedBox(height: 16),
+                    SwitchListTile(
+                      title: const Text(
+                        'Dry Run (Preview Only)',
+                        style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
+                      ),
+                      subtitle: const Text(
+                        'Simulates migration and generates report without modifying documents.',
+                        style: TextStyle(fontSize: 12),
+                      ),
+                      value: dryRun,
+                      onChanged: isRunning ? null : (v) => setDialogState(() => dryRun = v),
+                      contentPadding: EdgeInsets.zero,
+                    ),
+                    if (!dryRun)
+                      Container(
+                        padding: const EdgeInsets.all(10),
+                        margin: const EdgeInsets.only(top: 8),
+                        decoration: BoxDecoration(
+                          color: Colors.amber.shade50,
+                          borderRadius: BorderRadius.circular(8),
+                          border: Border.all(color: Colors.amber.shade300),
+                        ),
+                        child: Row(
+                          children: [
+                            Icon(Icons.warning_amber_rounded, color: Colors.amber.shade900),
+                            const SizedBox(width: 8),
+                            const Expanded(
+                              child: Text(
+                                'Live mode will write "images" and delete legacy fields from Firestore product documents.',
+                                style: TextStyle(fontSize: 12, color: Colors.black87),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    if (isRunning) ...[
+                      const SizedBox(height: 20),
+                      const LinearProgressIndicator(),
+                      const SizedBox(height: 10),
+                      Text(statusMessage, style: const TextStyle(fontSize: 12, color: Colors.grey)),
+                    ],
+                    if (result != null) ...[
+                      const SizedBox(height: 16),
+                      Container(
+                        padding: const EdgeInsets.all(12),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFF8FAFC),
+                          borderRadius: BorderRadius.circular(8),
+                          border: Border.all(color: const Color(0xFFE2E8F0)),
+                        ),
+                        child: SelectableText(
+                          result!.toReport(),
+                          style: const TextStyle(fontFamily: 'monospace', fontSize: 12),
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+            ),
+            actions: [
+              TextButton(
+                onPressed: isRunning ? null : () => Navigator.pop(dialogCtx),
+                child: Text(result != null ? 'Done' : 'Cancel'),
+              ),
+              if (result == null && !isRunning)
+                ElevatedButton(
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: dryRun ? const Color(0xFF0F766E) : const Color(0xFFFF5247),
+                    foregroundColor: Colors.white,
+                  ),
+                  onPressed: () async {
+                    if (!dryRun) {
+                      final confirmed = await showDialog<bool>(
+                        context: context,
+                        builder: (confirmCtx) => AlertDialog(
+                          title: const Text('Confirm Live Migration'),
+                          content: const Text(
+                            'Are you sure you want to run the live migration? Legacy image fields will be permanently removed from Firestore documents.',
+                          ),
+                          actions: [
+                            TextButton(
+                              onPressed: () => Navigator.pop(confirmCtx, false),
+                              child: const Text('Cancel'),
+                            ),
+                            ElevatedButton(
+                              style: ElevatedButton.styleFrom(
+                                backgroundColor: const Color(0xFFFF5247),
+                                foregroundColor: Colors.white,
+                              ),
+                              onPressed: () => Navigator.pop(confirmCtx, true),
+                              child: const Text('Confirm & Migrate'),
+                            ),
+                          ],
+                        ),
+                      );
+                      if (confirmed != true) return;
+                    }
+                    setDialogState(() {
+                      isRunning = true;
+                      statusMessage = 'Starting migration...';
+                    });
+                    final migrationService = ProductImageMigrationService();
+                    final res = await migrationService.runMigration(
+                      dryRun: dryRun,
+                      companyId: _companyId.isNotEmpty ? _companyId : null,
+                      onProgress: (msg) {
+                        setDialogState(() {
+                          statusMessage = msg;
+                        });
+                      },
+                    );
+                    setDialogState(() {
+                      isRunning = false;
+                      result = res;
+                    });
+                  },
+                  child: Text(dryRun ? 'Start Dry Run' : 'Execute Migration'),
+                ),
+            ],
+          );
+        },
       ),
     );
   }

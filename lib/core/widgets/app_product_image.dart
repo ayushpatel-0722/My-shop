@@ -42,7 +42,7 @@ class AppProductImage extends StatelessWidget {
     this.borderRadius,
     this.fallback,
     this.loadingWidget,
-  }) : url = product.imageUrl,
+  }) : url = product.images.isNotEmpty ? product.images.first : null,
        urls = product.images;
 
   @override

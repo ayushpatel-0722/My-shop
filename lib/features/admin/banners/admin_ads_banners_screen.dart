@@ -1,12 +1,15 @@
 import 'package:flutter/material.dart';
-import 'package:myshop/core/widgets/app_toast.dart';
 
 import '../../../app/l10n/app_localizations.dart';
 import '../../../app/routes/app_router.dart';
 import '../../../core/cache/app_images.dart';
+import '../../../core/config/environment.dart';
 import '../../../core/models/banner.dart';
 import '../../../core/services/auth_session.dart';
+import '../../../core/services/image_picker_service.dart';
 import '../../../core/services/service_locator.dart';
+import '../../../core/services/supabase_storage_service.dart';
+import '../../../core/widgets/app_toast.dart';
 import '../storefront_lock/locked_admin_shell.dart';
 
 /// Home Screen Ads Banner manager: the banners shown in the carousel at the
@@ -323,6 +326,7 @@ class _AdsBannerSheetState extends State<_AdsBannerSheet> {
   late final _target = TextEditingController(text: widget.banner?.actionTarget);
   late String _actionType = widget.banner?.actionTypeWire ?? 'product';
   bool _saving = false;
+  AppPickedImage? _pickedImage;
 
   /// Why the last save failed, shown inside the sheet (a toast would sit
   /// behind it).
@@ -336,6 +340,52 @@ class _AdsBannerSheetState extends State<_AdsBannerSheet> {
     super.dispose();
   }
 
+  Future<void> _pickFromGallery() async {
+    try {
+      final img = await ImagePickerService.instance.pickFromGallery(
+        maxSizeInBytes: EnvironmentConfig.bannerMaxImageSize,
+      );
+      if (img != null) {
+        setState(() {
+          _pickedImage = img;
+          _imageUrl.text = img.name;
+        });
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showAppToast(
+          SnackBar(
+            content: Text(e.toString().replaceAll('Exception: ', '')),
+            backgroundColor: Colors.red.shade700,
+          ),
+        );
+      }
+    }
+  }
+
+  Future<void> _captureFromCamera() async {
+    try {
+      final img = await ImagePickerService.instance.captureFromCamera(
+        maxSizeInBytes: EnvironmentConfig.bannerMaxImageSize,
+      );
+      if (img != null) {
+        setState(() {
+          _pickedImage = img;
+          _imageUrl.text = img.name;
+        });
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showAppToast(
+          SnackBar(
+            content: Text(e.toString().replaceAll('Exception: ', '')),
+            backgroundColor: Colors.red.shade700,
+          ),
+        );
+      }
+    }
+  }
+
   BannerActionType get _action => switch (_actionType) {
     'category' => BannerActionType.category,
     'external_url' => BannerActionType.externalUrl,
@@ -346,11 +396,14 @@ class _AdsBannerSheetState extends State<_AdsBannerSheet> {
     final l10n = AppLocalizations.of(context);
     final messenger = ScaffoldMessenger.of(context);
     final nav = Navigator.of(context);
-    final url = _imageUrl.text.trim();
-    if (!(url.startsWith('http://') || url.startsWith('https://'))) {
+    var url = _imageUrl.text.trim();
+    if (_pickedImage == null &&
+        !(url.startsWith('http://') || url.startsWith('https://'))) {
       messenger.showAppToast(
         const SnackBar(
-          content: Text('Please enter a valid image URL (http or https).'),
+          content: Text(
+            'Please select an image or enter a valid URL (http or https).',
+          ),
         ),
       );
       return;
@@ -360,6 +413,17 @@ class _AdsBannerSheetState extends State<_AdsBannerSheet> {
       _error = null;
     });
     try {
+      final shopId = widget.banner?.shopId ?? widget.shopId;
+      if (_pickedImage != null) {
+        final uploaded = await SupabaseStorageService.instance
+            .uploadPickedImage(
+              bucket: EnvironmentConfig.bannerBucket,
+              folder: 'banners/${shopId.isNotEmpty ? shopId : "global"}',
+              image: _pickedImage!,
+            );
+        url = uploaded;
+      }
+
       await repo.saveAdBanner(
         AdBanner(
           id: widget.banner?.id ?? '',
@@ -367,9 +431,24 @@ class _AdsBannerSheetState extends State<_AdsBannerSheet> {
           actionType: _action,
           actionTarget: _target.text.trim(),
           priority: int.tryParse(_priority.text.trim()) ?? 0,
-          shopId: widget.banner?.shopId ?? widget.shopId,
+          shopId: shopId,
         ),
       );
+
+      final originalUrl = widget.banner?.image.trim() ?? '';
+      if (originalUrl.isNotEmpty && originalUrl != url) {
+        try {
+          await SupabaseStorageService.instance.deleteImage(
+            bucket: EnvironmentConfig.bannerBucket,
+            pathOrUrl: originalUrl,
+          );
+        } catch (e) {
+          debugPrint(
+            '[AdminAdsBannersScreen] Failed to delete replaced banner image: $e',
+          );
+        }
+      }
+
       if (!mounted) return;
       nav.pop();
       messenger.showAppToast(SnackBar(content: Text(l10n.adsBannerSaved)));
@@ -428,30 +507,63 @@ class _AdsBannerSheetState extends State<_AdsBannerSheet> {
                 borderRadius: BorderRadius.circular(10),
               ),
               clipBehavior: Clip.antiAlias,
-              child: preview.isNotEmpty
-                  ? AppNetworkImage(
-                      preview,
-                      fit: BoxFit.cover,
-                      decodeWidth: 600,
-                      errorBuilder: (_, _, _) => Center(
-                        child: Text(
-                          'Invalid or inaccessible image URL',
-                          style: TextStyle(
-                            fontSize: 12,
-                            color: Colors.grey.shade600,
-                          ),
-                        ),
-                      ),
-                    )
-                  : Center(
-                      child: Text(
-                        'Enter an image URL below to preview',
-                        style: TextStyle(
-                          fontSize: 12,
-                          color: Colors.grey.shade600,
-                        ),
-                      ),
+              child: _pickedImage != null
+                  ? Image.memory(_pickedImage!.bytes, fit: BoxFit.cover)
+                  : (preview.isNotEmpty
+                        ? AppNetworkImage(
+                            preview,
+                            fit: BoxFit.cover,
+                            decodeWidth: 600,
+                            errorBuilder: (_, _, _) => Center(
+                              child: Text(
+                                'Invalid or inaccessible image URL',
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  color: Colors.grey.shade600,
+                                ),
+                              ),
+                            ),
+                          )
+                        : Center(
+                            child: Text(
+                              'Select an image from gallery/camera or enter URL below',
+                              style: TextStyle(
+                                fontSize: 12,
+                                color: Colors.grey.shade600,
+                              ),
+                            ),
+                          )),
+            ),
+            const SizedBox(height: 10),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                FilledButton.tonalIcon(
+                  key: const Key('ads-banner-gallery-btn'),
+                  onPressed: _saving ? null : _pickFromGallery,
+                  icon: const Icon(Icons.photo_library_outlined, size: 18),
+                  label: const Text('From Gallery'),
+                ),
+                FilledButton.tonalIcon(
+                  key: const Key('ads-banner-camera-btn'),
+                  onPressed: _saving ? null : _captureFromCamera,
+                  icon: const Icon(Icons.camera_alt_outlined, size: 18),
+                  label: const Text('Take Photo'),
+                ),
+                if (_pickedImage != null)
+                  TextButton.icon(
+                    onPressed: () => setState(() {
+                      _pickedImage = null;
+                      _imageUrl.clear();
+                    }),
+                    icon: const Icon(Icons.close, size: 18, color: Colors.red),
+                    label: const Text(
+                      'Clear Image',
+                      style: TextStyle(color: Colors.red),
                     ),
+                  ),
+              ],
             ),
             const SizedBox(height: 14),
             TextField(

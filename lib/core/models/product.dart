@@ -1,5 +1,3 @@
-import 'dart:convert';
-
 import '../../app/l10n/l10n_service.dart';
 import '../utils/type_utils.dart';
 import 'product_addon.dart';
@@ -600,9 +598,6 @@ class Product {
     return true;
   }
 
-  /// Primary image (empty string when the product has none).
-  String get imageUrl => images.isNotEmpty ? images.first : '';
-
   /// Highlights sorted by their `order` field.
   List<HighlightItem> get sortedHighlights {
     final copy = [...highlights];
@@ -681,46 +676,6 @@ class Product {
         unitType: 'pieces',
       );
 
-  static List<String> _parseProductImages(Map<String, dynamic> map) {
-    final list = <String>[];
-    void add(dynamic val) {
-      if (val == null) return;
-      if (val is Iterable) {
-        for (final item in val) {
-          add(item);
-        }
-      } else if (val is String) {
-        final trimmed = val.trim();
-        if (trimmed.isEmpty) return;
-        if (trimmed.startsWith('[') && trimmed.endsWith(']')) {
-          try {
-            final decoded = jsonDecode(trimmed);
-            if (decoded is Iterable) {
-              for (final d in decoded) {
-                add(d);
-              }
-              return;
-            }
-          } catch (_) {}
-        }
-        if (!list.contains(trimmed)) {
-          list.add(trimmed);
-        }
-      }
-    }
-
-    add(map['images']);
-    add(map['imageUrls']);
-    add(map['imageUrl']);
-    add(map['image']);
-    add(map['productImage']);
-    add(map['photoUrl']);
-    add(map['thumbnailUrl']);
-    add(map['picture']);
-
-    return List<String>.unmodifiable(list);
-  }
-
   factory Product.fromMap(String id, Map<String, dynamic> map) => Product(
     id: id,
     companyId: asString(map['companyId']),
@@ -735,7 +690,12 @@ class Product {
     amount: asDouble(map['amount']),
     discountAmt: asDouble(map['discountAmt']),
     subDetails: asString(map['subDetails']),
-    images: _parseProductImages(map),
+    images: (map['images'] is List ? (map['images'] as List) : const [])
+        .where((e) => e != null)
+        .map((e) => e.toString().trim())
+        .where((e) => e.isNotEmpty && e != 'null')
+        .toSet()
+        .toList(),
     variants: asMapList(map['variants']).map(ProductVariant.fromMap).toList(),
     options: asMapList(map['options']).map(ProductOption.fromMap).toList(),
     specifications: asMapList(

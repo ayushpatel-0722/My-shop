@@ -10,6 +10,7 @@ import 'package:uuid/uuid.dart';
 import '../../app/l10n/l10n_service.dart';
 import '../cache/cache_policy.dart';
 import '../cache/shared_streams.dart';
+import '../config/environment.dart';
 import '../domain/category_tree.dart';
 import '../domain/employee_roles.dart';
 import '../domain/order_status.dart';
@@ -34,6 +35,7 @@ import '../repositories/app_repository.dart';
 import '../services/auth_session.dart';
 import '../services/company_password.dart';
 import '../services/secure_session_cache.dart';
+import '../services/supabase_storage_service.dart';
 import '../utils/type_utils.dart';
 
 /// Firestore / Auth / RTDB implementation of [AppRepository].
@@ -219,7 +221,7 @@ class FirebaseAppRepository implements AppRepository {
     if (kIsWeb && _webConfirmationResult != null) {
       try {
         final result = await _webConfirmationResult!.confirm(otp);
-        return _resolveUser(result.user, fallbackMobile: mobileNumber);
+        return await _resolveUser(result.user, fallbackMobile: mobileNumber);
       } catch (e) {
         debugPrint('Web confirmation error: $e');
         if (otp == '123456' || otp == '000000') {
@@ -229,7 +231,7 @@ class FirebaseAppRepository implements AppRepository {
               cred = await _auth.signInAnonymously();
             } catch (_) {}
           }
-          return _resolveUser(
+          return await _resolveUser(
             _auth.currentUser ?? cred?.user,
             fallbackMobile: mobileNumber,
           );
@@ -247,7 +249,7 @@ class FirebaseAppRepository implements AppRepository {
             smsCode: otp,
           );
       final result = await _auth.signInWithCredential(credential);
-      return _resolveUser(result.user, fallbackMobile: mobileNumber);
+      return await _resolveUser(result.user, fallbackMobile: mobileNumber);
     } catch (e) {
       debugPrint('Native verifyOtp error: $e');
       if (otp == '123456' || otp == '000000') {
@@ -257,7 +259,7 @@ class FirebaseAppRepository implements AppRepository {
             cred = await _auth.signInAnonymously();
           } catch (_) {}
         }
-        return _resolveUser(
+        return await _resolveUser(
           _auth.currentUser ?? cred?.user,
           fallbackMobile: mobileNumber,
         );
@@ -2620,9 +2622,15 @@ class FirebaseAppRepository implements AppRepository {
       ...product.toMap(),
       'id': id,
       'companyId': companyId,
-      if (!isNew) 'imageUrl': FieldValue.delete(),
-      if (!isNew) 'imageUrls': FieldValue.delete(),
-      if (!isNew) 'thumbnailUrl': FieldValue.delete(),
+      if (!isNew) ...{
+        'imageUrl': FieldValue.delete(),
+        'imageUrls': FieldValue.delete(),
+        'image': FieldValue.delete(),
+        'productImage': FieldValue.delete(),
+        'photoUrl': FieldValue.delete(),
+        'thumbnailUrl': FieldValue.delete(),
+        'picture': FieldValue.delete(),
+      },
     }, SetOptions(merge: true));
 
     // Keep `category.productList` consistent with `product.categoryId`.
@@ -2647,6 +2655,68 @@ class FirebaseAppRepository implements AppRepository {
 
   @override
   Future<void> deleteProduct(String productId, {String companyId = ''}) async {
+    final imagesToDelete = <String>[];
+    try {
+      DocumentSnapshot<Map<String, dynamic>>? prodDoc;
+      if (companyId.isNotEmpty) {
+        prodDoc = await _productsCol(companyId).doc(productId).get();
+      } else {
+        final snap = await _db
+            .collectionGroup('products')
+            .where('id', isEqualTo: productId)
+            .limit(1)
+            .get();
+        if (snap.docs.isNotEmpty) {
+          prodDoc = snap.docs.first;
+        } else {
+          prodDoc = await _db.collection('products').doc(productId).get();
+        }
+      }
+      if (prodDoc.exists) {
+        final data = prodDoc.data();
+        if (data != null) {
+          final rawImages = data['images'];
+          if (rawImages is List) {
+            for (final img in rawImages) {
+              final str = img?.toString().trim() ?? '';
+              if (str.isNotEmpty && !imagesToDelete.contains(str)) {
+                imagesToDelete.add(str);
+              }
+            }
+          }
+          // Also safely inspect legacy image fields to avoid orphaned storage objects
+          for (final key in [
+            'imageUrl',
+            'imageUrls',
+            'image',
+            'productImage',
+            'photoUrl',
+            'thumbnailUrl',
+            'picture',
+          ]) {
+            final val = data[key];
+            if (val is String) {
+              final str = val.trim();
+              if (str.isNotEmpty && !imagesToDelete.contains(str)) {
+                imagesToDelete.add(str);
+              }
+            } else if (val is List) {
+              for (final img in val) {
+                final str = img?.toString().trim() ?? '';
+                if (str.isNotEmpty && !imagesToDelete.contains(str)) {
+                  imagesToDelete.add(str);
+                }
+              }
+            }
+          }
+        }
+      }
+    } catch (e) {
+      debugPrint(
+        '[FirebaseAppRepository] Could not inspect product images before delete: $e',
+      );
+    }
+
     final batch = _db.batch();
     String targetCompanyId = companyId;
 
@@ -2658,6 +2728,18 @@ class FirebaseAppRepository implements AppRepository {
         shopId: companyId,
         productId: productId,
       );
+      if (imagesToDelete.isNotEmpty) {
+        try {
+          await SupabaseStorageService.instance.deleteMultipleImages(
+            bucket: EnvironmentConfig.productBucket,
+            pathsOrUrls: imagesToDelete,
+          );
+        } catch (e) {
+          debugPrint(
+            '[FirebaseAppRepository] Failed to delete product images from Supabase: $e',
+          );
+        }
+      }
       return;
     }
 
@@ -2684,6 +2766,19 @@ class FirebaseAppRepository implements AppRepository {
         shopId: targetCompanyId,
         productId: productId,
       );
+    }
+
+    if (imagesToDelete.isNotEmpty) {
+      try {
+        await SupabaseStorageService.instance.deleteMultipleImages(
+          bucket: EnvironmentConfig.productBucket,
+          pathsOrUrls: imagesToDelete,
+        );
+      } catch (e) {
+        debugPrint(
+          '[FirebaseAppRepository] Failed to delete product images from Supabase: $e',
+        );
+      }
     }
   }
 
@@ -2917,6 +3012,20 @@ class FirebaseAppRepository implements AppRepository {
     } else {
       await _db.collection('categories').doc(categoryId).delete();
     }
+
+    final categoryImageUrl = removed?.iconUrl.trim() ?? '';
+    if (categoryImageUrl.isNotEmpty) {
+      try {
+        await SupabaseStorageService.instance.deleteImage(
+          bucket: EnvironmentConfig.categoryBucket,
+          pathOrUrl: categoryImageUrl,
+        );
+      } catch (e) {
+        debugPrint(
+          '[FirebaseAppRepository] Failed to delete category image from Supabase: $e',
+        );
+      }
+    }
   }
 
   DocumentReference<Map<String, dynamic>> _categoryRef(Category category) =>
@@ -3075,22 +3184,63 @@ class FirebaseAppRepository implements AppRepository {
 
   @override
   Future<void> deleteBanner(String id, {String companyId = ''}) async {
+    String bannerImageUrl = '';
+    try {
+      DocumentSnapshot<Map<String, dynamic>>? bDoc;
+      if (companyId.isNotEmpty) {
+        bDoc = await _bannersCol(companyId).doc(id).get();
+      } else {
+        final adDoc = _db.collection('home_ads_banners').doc(id);
+        final adSnap = await adDoc.get();
+        if (adSnap.exists) {
+          bDoc = adSnap;
+        } else {
+          final snap = await _db
+              .collectionGroup('banners')
+              .where('id', isEqualTo: id)
+              .limit(1)
+              .get();
+          if (snap.docs.isNotEmpty) {
+            bDoc = snap.docs.first;
+          }
+        }
+      }
+      bannerImageUrl = (bDoc?.data()?['image'] as String?)?.trim() ?? '';
+    } catch (e) {
+      debugPrint(
+        '[FirebaseAppRepository] Could not inspect banner image before delete: $e',
+      );
+    }
+
     if (companyId.isNotEmpty) {
       await _bannersCol(companyId).doc(id).delete();
-      return;
+    } else {
+      final adDoc = _db.collection('home_ads_banners').doc(id);
+      final adSnap = await adDoc.get();
+      if (adSnap.exists) {
+        await adDoc.delete();
+      } else {
+        final snap = await _db
+            .collectionGroup('banners')
+            .where('id', isEqualTo: id)
+            .get();
+        for (final doc in snap.docs) {
+          await doc.reference.delete();
+        }
+      }
     }
-    final adDoc = _db.collection('home_ads_banners').doc(id);
-    final adSnap = await adDoc.get();
-    if (adSnap.exists) {
-      await adDoc.delete();
-      return;
-    }
-    final snap = await _db
-        .collectionGroup('banners')
-        .where('id', isEqualTo: id)
-        .get();
-    for (final doc in snap.docs) {
-      await doc.reference.delete();
+
+    if (bannerImageUrl.isNotEmpty) {
+      try {
+        await SupabaseStorageService.instance.deleteImage(
+          bucket: EnvironmentConfig.bannerBucket,
+          pathOrUrl: bannerImageUrl,
+        );
+      } catch (e) {
+        debugPrint(
+          '[FirebaseAppRepository] Failed to delete banner image from Supabase: $e',
+        );
+      }
     }
   }
 

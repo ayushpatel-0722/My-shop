@@ -227,7 +227,7 @@ class CartItem {
     'companyId': companyId,
     'companyName': companyName,
     'productName': product.name,
-    'image': product.imageUrl,
+    'image': product.images.isNotEmpty ? product.images.first : '',
     'product': product.toMap(),
     'variant': variant?.toMap(),
     'quantity': qty,

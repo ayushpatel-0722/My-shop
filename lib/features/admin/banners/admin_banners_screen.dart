@@ -1,11 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:myshop/core/widgets/app_toast.dart';
 
 import '../../../app/l10n/app_localizations.dart';
 import '../../../app/routes/app_router.dart';
+import '../../../core/config/environment.dart';
 import '../../../core/models/banner.dart';
+import '../../../core/services/image_picker_service.dart';
 import '../../../core/services/service_locator.dart';
+import '../../../core/services/supabase_storage_service.dart';
+import '../../../core/widgets/app_toast.dart';
 import '../../auth/auth_cubit.dart';
 import '../admin_shell.dart';
 
@@ -333,12 +336,59 @@ class _CreateBannerSheetState extends State<_CreateBannerSheet> {
   String? _targetProdId;
   String? _targetCatId;
   bool _isSaving = false;
+  AppPickedImage? _pickedImage;
 
   @override
   void dispose() {
     _imageUrlCtrl.dispose();
     _priorityCtrl.dispose();
     super.dispose();
+  }
+
+  Future<void> _pickFromGallery() async {
+    try {
+      final img = await ImagePickerService.instance.pickFromGallery(
+        maxSizeInBytes: EnvironmentConfig.bannerMaxImageSize,
+      );
+      if (img != null) {
+        setState(() {
+          _pickedImage = img;
+          _imageUrlCtrl.text = img.name;
+        });
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showAppToast(
+          SnackBar(
+            content: Text(e.toString().replaceAll('Exception: ', '')),
+            backgroundColor: Colors.red.shade700,
+          ),
+        );
+      }
+    }
+  }
+
+  Future<void> _captureFromCamera() async {
+    try {
+      final img = await ImagePickerService.instance.captureFromCamera(
+        maxSizeInBytes: EnvironmentConfig.bannerMaxImageSize,
+      );
+      if (img != null) {
+        setState(() {
+          _pickedImage = img;
+          _imageUrlCtrl.text = img.name;
+        });
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showAppToast(
+          SnackBar(
+            content: Text(e.toString().replaceAll('Exception: ', '')),
+            backgroundColor: Colors.red.shade700,
+          ),
+        );
+      }
+    }
   }
 
   @override
@@ -390,44 +440,79 @@ class _CreateBannerSheetState extends State<_CreateBannerSheet> {
                 ),
               ),
               clipBehavior: Clip.antiAlias,
-              child: previewUrl.isNotEmpty
-                  ? Image.network(
-                      previewUrl,
-                      fit: BoxFit.cover,
-                      errorBuilder: (_, _, _) => Center(
-                        child: Text(
-                          'Invalid or inaccessible image URL',
-                          style: TextStyle(
-                            fontSize: 12,
-                            color: Colors.grey.shade600,
-                          ),
-                        ),
-                      ),
-                      loadingBuilder: (ctx, child, progress) {
-                        if (progress == null) return child;
-                        return const Center(child: CircularProgressIndicator());
-                      },
-                    )
-                  : Center(
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(
-                            Icons.add_photo_alternate_outlined,
-                            size: 32,
-                            color: Colors.grey.shade500,
-                          ),
-                          const SizedBox(height: 4),
-                          Text(
-                            'Enter an image URL below to preview',
-                            style: TextStyle(
-                              fontSize: 12,
-                              color: Colors.grey.shade600,
+              child: _pickedImage != null
+                  ? Image.memory(_pickedImage!.bytes, fit: BoxFit.cover)
+                  : (previewUrl.isNotEmpty
+                        ? Image.network(
+                            previewUrl,
+                            fit: BoxFit.cover,
+                            errorBuilder: (_, _, _) => Center(
+                              child: Text(
+                                'Invalid or inaccessible image URL',
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  color: Colors.grey.shade600,
+                                ),
+                              ),
                             ),
-                          ),
-                        ],
-                      ),
+                            loadingBuilder: (ctx, child, progress) {
+                              if (progress == null) return child;
+                              return const Center(
+                                child: CircularProgressIndicator(),
+                              );
+                            },
+                          )
+                        : Center(
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(
+                                  Icons.add_photo_alternate_outlined,
+                                  size: 32,
+                                  color: Colors.grey.shade500,
+                                ),
+                                const SizedBox(height: 4),
+                                Text(
+                                  'Select from gallery, camera, or enter URL below',
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    color: Colors.grey.shade600,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          )),
+            ),
+            const SizedBox(height: 10),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                FilledButton.tonalIcon(
+                  key: const Key('banner-gallery-btn'),
+                  onPressed: _isSaving ? null : _pickFromGallery,
+                  icon: const Icon(Icons.photo_library_outlined, size: 18),
+                  label: const Text('From Gallery'),
+                ),
+                FilledButton.tonalIcon(
+                  key: const Key('banner-camera-btn'),
+                  onPressed: _isSaving ? null : _captureFromCamera,
+                  icon: const Icon(Icons.camera_alt_outlined, size: 18),
+                  label: const Text('Take Photo'),
+                ),
+                if (_pickedImage != null)
+                  TextButton.icon(
+                    onPressed: () => setState(() {
+                      _pickedImage = null;
+                      _imageUrlCtrl.clear();
+                    }),
+                    icon: const Icon(Icons.close, size: 18, color: Colors.red),
+                    label: const Text(
+                      'Clear Image',
+                      style: TextStyle(color: Colors.red),
                     ),
+                  ),
+              ],
             ),
             const SizedBox(height: 14),
 
@@ -529,10 +614,10 @@ class _CreateBannerSheetState extends State<_CreateBannerSheet> {
   }
 
   void _saveBanner() async {
-    final url = _imageUrlCtrl.text.trim();
-    if (url.isEmpty) {
+    var url = _imageUrlCtrl.text.trim();
+    if (url.isEmpty && _pickedImage == null) {
       ScaffoldMessenger.of(context).showAppToast(
-        const SnackBar(content: Text('Please enter a valid image URL.')),
+        const SnackBar(content: Text('Please select or enter a valid image.')),
       );
       return;
     }
@@ -541,6 +626,16 @@ class _CreateBannerSheetState extends State<_CreateBannerSheet> {
 
     setState(() => _isSaving = true);
     try {
+      if (_pickedImage != null) {
+        final uploaded = await SupabaseStorageService.instance.uploadPickedImage(
+          bucket: EnvironmentConfig.bannerBucket,
+          folder:
+              'banners/${widget.companyId.isNotEmpty ? widget.companyId : "global"}',
+          image: _pickedImage!,
+        );
+        url = uploaded;
+      }
+
       await repo.saveBanner(
         OfferBanner(
           id: '',

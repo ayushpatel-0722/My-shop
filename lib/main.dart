@@ -92,6 +92,15 @@ Future<void> main() async {
   }
 
   // ------------------------------------------------------------------
+  // Supabase Storage initialization
+  // ------------------------------------------------------------------
+  try {
+    await ServiceLocator.instance.supabaseStorageService.init();
+  } catch (supabaseErr) {
+    debugPrint('Supabase Storage init warning: $supabaseErr');
+  }
+
+  // ------------------------------------------------------------------
   // Caching: Firestore's bounded on-device cache, the image disk cache and,
   // on the web, the one-time storage consent. The cache is configured before
   // the first read; on the web that waits for the shopper's answer.

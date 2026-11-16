@@ -76,67 +76,86 @@ class _AdminLoginScreenState extends State<AdminLoginScreen> {
                 labels: [l10n.authStepCompany, l10n.authStepAccount],
               ),
               const SizedBox(height: 20),
-              if (_step == 1) ...[
-                TextField(
-                  controller: _companyCtrl,
-                  textInputAction: TextInputAction.next,
-                  onChanged: (_) {
-                    if (_companyError != null) {
-                      setState(() => _companyError = null);
-                    }
-                  },
-                  decoration: InputDecoration(
-                    labelText: l10n.companyName,
-                    hintText: l10n.greenleafOrganics,
-                    prefixIcon: const Icon(Icons.business),
-                    errorText: _companyError,
+              if (_step == 1)
+                AutofillGroup(
+                  key: const ValueKey('admin_step1_autofill_group'),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      TextField(
+                        key: const ValueKey('company_name_field'),
+                        controller: _companyCtrl,
+                        textInputAction: TextInputAction.next,
+                        onChanged: (_) {
+                          if (_companyError != null) {
+                            setState(() => _companyError = null);
+                          }
+                        },
+                        decoration: InputDecoration(
+                          labelText: l10n.companyName,
+                          hintText: l10n.greenleafOrganics,
+                          prefixIcon: const Icon(Icons.business),
+                          errorText: _companyError,
+                        ),
+                      ),
+                      const SizedBox(height: 16),
+                      AuthPasswordField(
+                        key: const ValueKey('company_password_field'),
+                        controller: _companyPassCtrl,
+                        label: l10n.companyPassword,
+                        textInputAction: TextInputAction.done,
+                        onSubmitted: (_) => busy ? null : _next(),
+                        errorText: _companyPassError,
+                        onChanged: (_) {
+                          if (_companyPassError != null) {
+                            setState(() => _companyPassError = null);
+                          }
+                        },
+                      ),
+                    ],
+                  ),
+                )
+              else
+                AutofillGroup(
+                  key: const ValueKey('admin_step2_autofill_group'),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      TextField(
+                        key: const ValueKey('admin_email_field'),
+                        controller: _emailCtrl,
+                        keyboardType: TextInputType.emailAddress,
+                        textInputAction: TextInputAction.next,
+                        autofillHints: const [AutofillHints.email],
+                        onChanged: (_) {
+                          if (_emailError != null) {
+                            setState(() => _emailError = null);
+                          }
+                        },
+                        decoration: InputDecoration(
+                          labelText: l10n.email,
+                          hintText: l10n.adminCompanyIn,
+                          prefixIcon: const Icon(Icons.mail_outline),
+                          errorText: _emailError,
+                        ),
+                      ),
+                      const SizedBox(height: 16),
+                      AuthPasswordField(
+                        key: const ValueKey('admin_password_field'),
+                        controller: _passCtrl,
+                        label: l10n.password,
+                        textInputAction: TextInputAction.done,
+                        onSubmitted: (_) => busy ? null : _next(),
+                        errorText: _passError,
+                        onChanged: (_) {
+                          if (_passError != null) {
+                            setState(() => _passError = null);
+                          }
+                        },
+                      ),
+                    ],
                   ),
                 ),
-                const SizedBox(height: 16),
-                AuthPasswordField(
-                  controller: _companyPassCtrl,
-                  label: l10n.companyPassword,
-                  textInputAction: TextInputAction.done,
-                  onSubmitted: (_) => busy ? null : _next(),
-                  errorText: _companyPassError,
-                  onChanged: (_) {
-                    if (_companyPassError != null) {
-                      setState(() => _companyPassError = null);
-                    }
-                  },
-                ),
-              ] else ...[
-                TextField(
-                  controller: _emailCtrl,
-                  keyboardType: TextInputType.emailAddress,
-                  textInputAction: TextInputAction.next,
-                  autofillHints: const [AutofillHints.email],
-                  onChanged: (_) {
-                    if (_emailError != null) {
-                      setState(() => _emailError = null);
-                    }
-                  },
-                  decoration: InputDecoration(
-                    labelText: l10n.email,
-                    hintText: l10n.adminCompanyIn,
-                    prefixIcon: const Icon(Icons.mail_outline),
-                    errorText: _emailError,
-                  ),
-                ),
-                const SizedBox(height: 16),
-                AuthPasswordField(
-                  controller: _passCtrl,
-                  label: l10n.password,
-                  textInputAction: TextInputAction.done,
-                  onSubmitted: (_) => busy ? null : _next(),
-                  errorText: _passError,
-                  onChanged: (_) {
-                    if (_passError != null) {
-                      setState(() => _passError = null);
-                    }
-                  },
-                ),
-              ],
               const SizedBox(height: 24),
               ElevatedButton(
                 style: ElevatedButton.styleFrom(
@@ -154,11 +173,14 @@ class _AdminLoginScreenState extends State<AdminLoginScreen> {
               if (_step == 2) ...[
                 const SizedBox(height: 8),
                 TextButton(
-                  onPressed: () => setState(() {
-                    _step = 1;
-                    _emailError = null;
-                    _passError = null;
-                  }),
+                  onPressed: () {
+                    FocusScope.of(context).unfocus();
+                    setState(() {
+                      _step = 1;
+                      _emailError = null;
+                      _passError = null;
+                    });
+                  },
                   child: Text(l10n.back),
                 ),
               ],
@@ -259,9 +281,11 @@ class _AdminLoginScreenState extends State<AdminLoginScreen> {
           return;
         }
 
+        FocusScope.of(context).unfocus();
         setState(() {
           _companyError = null;
           _companyPassError = null;
+          _passCtrl.clear();
           _step = 2;
         });
       } catch (e) {

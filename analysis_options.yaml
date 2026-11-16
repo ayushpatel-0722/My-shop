@@ -6,6 +6,13 @@ analyzer:
     # Generated code
     - lib/app/l10n/app_localizations*.dart
     - lib/firebase_options.dart
+    - build/**
+    - android/**
+    - ios/**
+    - web/**
+    - windows/**
+    - macos/**
+    - linux/**
 
 linter:
   rules:

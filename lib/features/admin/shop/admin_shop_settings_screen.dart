@@ -1,14 +1,18 @@
 import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:myshop/core/widgets/app_toast.dart';
 
 import '../../../app/l10n/app_localizations.dart';
+import '../../../core/config/environment.dart';
 import '../../../core/domain/shop_hours.dart';
 import '../../../core/domain/store_profile.dart';
 import '../../../core/models/company.dart';
 import '../../../core/services/auth_session.dart';
+import '../../../core/services/image_picker_service.dart';
 import '../../../core/services/service_locator.dart';
+import '../../../core/services/supabase_storage_service.dart';
 import '../../../core/widgets/app_product_image.dart';
 import '../../../core/widgets/full_screen_image_viewer.dart';
 import '../../../core/widgets/modern_card.dart';
@@ -66,6 +70,10 @@ class _AdminShopSettingsScreenState extends State<AdminShopSettingsScreen> {
   bool _saving = false;
   _LoadFailure? _loadFailure;
   String _loadErrorDetail = '';
+
+  AppPickedImage? _pickedLogo;
+  AppPickedImage? _pickedBanner;
+  AppPickedImage? _pickedProfile;
 
   /// The last saved version; edits are compared against it.
   Company? _saved;
@@ -175,12 +183,20 @@ class _AdminShopSettingsScreenState extends State<AdminShopSettingsScreen> {
 
   bool get _dirty =>
       _saved != null &&
-      jsonEncode(_draft().toEditableMap()) !=
-          jsonEncode(_saved!.toEditableMap());
+      (_pickedLogo != null ||
+          _pickedBanner != null ||
+          _pickedProfile != null ||
+          jsonEncode(_draft().toEditableMap()) !=
+              jsonEncode(_saved!.toEditableMap()));
 
   void _discard() {
     if (_saved == null) return;
-    setState(() => _fill(_saved!));
+    setState(() {
+      _pickedLogo = null;
+      _pickedBanner = null;
+      _pickedProfile = null;
+      _fill(_saved!);
+    });
     _formKey.currentState?.reset();
   }
 
@@ -201,12 +217,81 @@ class _AdminShopSettingsScreenState extends State<AdminShopSettingsScreen> {
       );
       return;
     }
-    final draft = _draft();
+
     setState(() => _saving = true);
     try {
+      final companyId = _saved!.id;
+      final oldLogo = _saved!.logoUrl.trim();
+      final oldBanner = _saved!.bannerUrl.trim();
+      final oldProfile = _saved!.profileImageUrl.trim();
+
+      // 1. Upload any local picked images to Supabase Storage in shopBucket
+      if (_pickedLogo != null) {
+        final url = await SupabaseStorageService.instance.uploadCompanyImage(
+          companyId: companyId,
+          type: StorageType.shopLogo,
+          image: _pickedLogo!,
+        );
+        _logo.text = url;
+      }
+      if (_pickedBanner != null) {
+        final url = await SupabaseStorageService.instance.uploadCompanyImage(
+          companyId: companyId,
+          type: StorageType.shopBanner,
+          image: _pickedBanner!,
+        );
+        _banner.text = url;
+      }
+      if (_pickedProfile != null) {
+        final url = await SupabaseStorageService.instance.uploadCompanyImage(
+          companyId: companyId,
+          type: StorageType.shopFront,
+          image: _pickedProfile!,
+        );
+        _profile.text = url;
+      }
+
+      final draft = _draft();
       await repo.updateCompanyDetails(draft);
       if (!mounted) return;
+
+      // 2. Safe cleanup of replaced Supabase images
+      if (oldLogo.isNotEmpty && oldLogo != draft.logoUrl) {
+        try {
+          await SupabaseStorageService.instance.deleteImage(
+            bucket: EnvironmentConfig.shopBucket,
+            pathOrUrl: oldLogo,
+          );
+        } catch (e) {
+          debugPrint('Failed to delete replaced shop logo: $e');
+        }
+      }
+      if (oldBanner.isNotEmpty && oldBanner != draft.bannerUrl) {
+        try {
+          await SupabaseStorageService.instance.deleteImage(
+            bucket: EnvironmentConfig.shopBucket,
+            pathOrUrl: oldBanner,
+          );
+        } catch (e) {
+          debugPrint('Failed to delete replaced shop banner: $e');
+        }
+      }
+      if (oldProfile.isNotEmpty && oldProfile != draft.profileImageUrl) {
+        try {
+          await SupabaseStorageService.instance.deleteImage(
+            bucket: EnvironmentConfig.shopBucket,
+            pathOrUrl: oldProfile,
+          );
+        } catch (e) {
+          debugPrint('Failed to delete replaced storefront image: $e');
+        }
+      }
+
+      if (!mounted) return;
       setState(() {
+        _pickedLogo = null;
+        _pickedBanner = null;
+        _pickedProfile = null;
         _saved = _saved!.withEditableFieldsFrom(draft);
         _saving = false;
       });
@@ -770,25 +855,130 @@ class _AdminShopSettingsScreenState extends State<AdminShopSettingsScreen> {
   Widget _branding(BuildContext context) {
     final l10n = AppLocalizations.of(context);
 
-    Widget row(String label, TextEditingController c, String key) {
+    Widget row(
+      String label,
+      TextEditingController c,
+      String key, {
+      required AppPickedImage? pickedImage,
+      required ValueChanged<AppPickedImage?> onPicked,
+    }) {
+      final hasLocal = pickedImage != null;
+      final currentUrl = c.text.trim();
+
       return Padding(
-        padding: const EdgeInsets.only(bottom: 14),
+        padding: const EdgeInsets.only(bottom: 16),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            _preview(c.text.trim(), key),
+            _preview(
+              hasLocal ? '' : currentUrl,
+              key,
+              localBytes: pickedImage?.bytes,
+            ),
             const SizedBox(width: 14),
             Expanded(
-              child: TextFormField(
-                key: Key('shop-$key-field'),
-                controller: c,
-                keyboardType: TextInputType.url,
-                validator: (v) =>
-                    _optionalUrl(v, () => l10n.shopImageLinkInvalid(label)),
-                decoration: InputDecoration(
-                  labelText: l10n.shopImageLinkLabel(label),
-                  border: const OutlineInputBorder(),
-                ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  TextFormField(
+                    key: Key('shop-$key-field'),
+                    controller: c,
+                    keyboardType: TextInputType.url,
+                    validator: (v) {
+                      if (pickedImage != null) return null;
+                      return _optionalUrl(
+                        v,
+                        () => l10n.shopImageLinkInvalid(label),
+                      );
+                    },
+                    decoration: InputDecoration(
+                      labelText: l10n.shopImageLinkLabel(label),
+                      border: const OutlineInputBorder(),
+                      hintText: hasLocal ? pickedImage.name : null,
+                      suffixIcon: (hasLocal || c.text.isNotEmpty)
+                          ? IconButton(
+                              tooltip: 'Clear',
+                              icon: const Icon(Icons.clear, size: 20),
+                              onPressed: () {
+                                onPicked(null);
+                                c.clear();
+                              },
+                            )
+                          : null,
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 4,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      OutlinedButton.icon(
+                        icon: const Icon(Icons.photo_library_outlined, size: 16),
+                        label: const Text('Gallery', style: TextStyle(fontSize: 12)),
+                        style: OutlinedButton.styleFrom(
+                          visualDensity: VisualDensity.compact,
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 10,
+                            vertical: 4,
+                          ),
+                        ),
+                        onPressed: () async {
+                          try {
+                            final img = await ImagePickerService.instance
+                                .pickFromGallery(
+                                  maxSizeInBytes:
+                                      EnvironmentConfig.shopMaxImageSize,
+                                );
+                            if (img != null) {
+                              onPicked(img);
+                              c.text = img.name;
+                            }
+                          } catch (e) {
+                            _snack('$e', error: true);
+                          }
+                        },
+                      ),
+                      OutlinedButton.icon(
+                        icon: const Icon(Icons.camera_alt_outlined, size: 16),
+                        label: const Text('Camera', style: TextStyle(fontSize: 12)),
+                        style: OutlinedButton.styleFrom(
+                          visualDensity: VisualDensity.compact,
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 10,
+                            vertical: 4,
+                          ),
+                        ),
+                        onPressed: () async {
+                          try {
+                            final img = await ImagePickerService.instance
+                                .captureFromCamera(
+                                  maxSizeInBytes:
+                                      EnvironmentConfig.shopMaxImageSize,
+                                );
+                            if (img != null) {
+                              onPicked(img);
+                              c.text = img.name;
+                            }
+                          } catch (e) {
+                            _snack('$e', error: true);
+                          }
+                        },
+                      ),
+                      if (hasLocal)
+                        Chip(
+                          label: Text(
+                            '${pickedImage.extension.toUpperCase()} • ${pickedImage.formattedSize}',
+                            style: const TextStyle(fontSize: 11),
+                          ),
+                          backgroundColor:
+                              Theme.of(context).colorScheme.primaryContainer,
+                          visualDensity: VisualDensity.compact,
+                          padding: EdgeInsets.zero,
+                        ),
+                    ],
+                  ),
+                ],
               ),
             ),
           ],
@@ -802,14 +992,33 @@ class _AdminShopSettingsScreenState extends State<AdminShopSettingsScreen> {
       title: l10n.shopBrandingTitle,
       subtitle: l10n.shopBrandingSubtitle,
       children: [
-        row(l10n.shopLogoLabel, _logo, 'logo'),
-        row(l10n.shopBannerLabel, _banner, 'banner'),
-        row(l10n.shopStorefrontLabel, _profile, 'profile'),
+        row(
+          l10n.shopLogoLabel,
+          _logo,
+          'logo',
+          pickedImage: _pickedLogo,
+          onPicked: (img) => setState(() => _pickedLogo = img),
+        ),
+        row(
+          l10n.shopBannerLabel,
+          _banner,
+          'banner',
+          pickedImage: _pickedBanner,
+          onPicked: (img) => setState(() => _pickedBanner = img),
+        ),
+        row(
+          l10n.shopStorefrontLabel,
+          _profile,
+          'profile',
+          pickedImage: _pickedProfile,
+          onPicked: (img) => setState(() => _pickedProfile = img),
+        ),
       ],
     );
   }
 
-  Widget _preview(String url, String key) {
+  Widget _preview(String url, String key, {Uint8List? localBytes}) {
+    final hasBytes = localBytes != null && localBytes.isNotEmpty;
     final isUrl = url.startsWith('http://') || url.startsWith('https://');
     final box = Container(
       key: Key('shop-$key-preview'),
@@ -820,17 +1029,34 @@ class _AdminShopSettingsScreenState extends State<AdminShopSettingsScreen> {
         borderRadius: BorderRadius.circular(10),
         border: Border.all(color: Colors.grey.shade300),
       ),
-      child: isUrl
+      child: hasBytes
           ? ClipRRect(
               borderRadius: BorderRadius.circular(9),
-              child: AppProductImage(url: url, width: 56, height: 56),
+              child: Image.memory(
+                localBytes,
+                width: 56,
+                height: 56,
+                fit: BoxFit.cover,
+              ),
             )
-          : const Icon(Icons.image_not_supported_outlined, color: Colors.grey),
+          : (isUrl
+              ? ClipRRect(
+                  borderRadius: BorderRadius.circular(9),
+                  child: AppProductImage(url: url, width: 56, height: 56),
+                )
+              : const Icon(
+                  Icons.image_not_supported_outlined,
+                  color: Colors.grey,
+                )),
     );
-    if (!isUrl) return box;
+    if (!hasBytes && !isUrl) return box;
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
-      onTap: () => showFullScreenImages(context, urls: [url]),
+      onTap: () {
+        if (isUrl) {
+          showFullScreenImages(context, urls: [url]);
+        }
+      },
       child: MouseRegion(cursor: SystemMouseCursors.click, child: box),
     );
   }

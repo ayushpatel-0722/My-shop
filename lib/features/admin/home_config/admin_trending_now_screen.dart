@@ -1802,14 +1802,14 @@ class _AddTrendingProductsSheetState extends State<_AddTrendingProductsSheet> {
                   ],
                 ),
                 const SizedBox(height: 12),
-                if (p.imageUrl.trim().isNotEmpty)
+                if (p.images.isNotEmpty && p.images.first.trim().isNotEmpty)
                   Center(
                     child: Container(
                       height: 120,
                       width: 120,
                       margin: const EdgeInsets.only(bottom: 14),
                       child: AppProductImage(
-                        url: p.imageUrl.trim(),
+                        url: p.images.first.trim(),
                         width: 120,
                         height: 120,
                         fit: BoxFit.cover,
@@ -1954,7 +1954,9 @@ class _AddTrendingProductsSheetState extends State<_AddTrendingProductsSheet> {
                             productId: p.id,
                             productName: p.name,
                             categoryName: catName,
-                            imageUrl: p.imageUrl,
+                            imageUrl: p.images.isNotEmpty
+                                ? p.images.first.trim()
+                                : null,
                             price: p.price,
                             isActive: true,
                             displayOrder: widget.existingEntries.length,
@@ -2441,7 +2443,9 @@ class _AddTrendingProductsSheetState extends State<_AddTrendingProductsSheet> {
                                                 productId: p.id,
                                                 productName: p.name,
                                                 categoryName: catName,
-                                                imageUrl: p.imageUrl,
+                                                imageUrl: p.images.isNotEmpty
+                                                    ? p.images.first.trim()
+                                                    : null,
                                                 price: p.price,
                                                 isActive: true,
                                                 displayOrder: widget
@@ -2520,7 +2524,9 @@ class _AddTrendingProductsSheetState extends State<_AddTrendingProductsSheet> {
                                           productId: p.id,
                                           productName: p.name,
                                           categoryName: catName,
-                                          imageUrl: p.imageUrl,
+                                          imageUrl: p.images.isNotEmpty
+                                              ? p.images.first.trim()
+                                              : null,
                                           price: p.price,
                                           isActive: true,
                                           displayOrder:

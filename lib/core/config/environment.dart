@@ -50,4 +50,141 @@ class EnvironmentConfig {
         return 'https://myshop-prod.web.app';
     }
   }
+
+  // ── Supabase Configuration ──────────────────────────────────────────
+
+  /// Supabase project URL for the active environment.
+  /// Overridable at compile-time with:
+  /// `--dart-define=SUPABASE_URL_UAT=...` or `--dart-define=SUPABASE_URL_PROD=...`
+  /// or simply `--dart-define=SUPABASE_URL=...`.
+  static String get supabaseUrl {
+    const defaultUrl = 'https://ulroxhcngufjxcjasqhd.supabase.co';
+    const globalUrl = String.fromEnvironment('SUPABASE_URL');
+    if (globalUrl.isNotEmpty) return globalUrl;
+
+    switch (_current) {
+      case AppEnvironment.uat:
+        return const String.fromEnvironment(
+          'SUPABASE_URL_UAT',
+          defaultValue: defaultUrl,
+        );
+      case AppEnvironment.prod:
+        return const String.fromEnvironment(
+          'SUPABASE_URL_PROD',
+          defaultValue: defaultUrl,
+        );
+    }
+  }
+
+  /// Supabase anon / publishable key for the active environment.
+  /// Overridable at compile-time with:
+  /// `--dart-define=SUPABASE_ANON_KEY_UAT=...` or `--dart-define=SUPABASE_ANON_KEY_PROD=...`
+  /// or `--dart-define=SUPABASE_ANON_KEY=...`.
+  ///
+  /// Can also be pasted directly as the defaultValue below from your Supabase Dashboard:
+  /// Project Settings > API > Project API Keys > `anon` `public` (JWT starting with eyJ...).
+  static String get supabaseAnonKey {
+    const globalKey = String.fromEnvironment('SUPABASE_ANON_KEY');
+    if (globalKey.isNotEmpty) return globalKey;
+
+    switch (_current) {
+      case AppEnvironment.uat:
+        return const String.fromEnvironment(
+          'SUPABASE_ANON_KEY_UAT',
+          defaultValue: 'sb_publishable_HFhZOKjVi03mMMNtNhbozA_KNo2xhPy',
+        );
+      case AppEnvironment.prod:
+        return const String.fromEnvironment(
+          'SUPABASE_ANON_KEY_PROD',
+          defaultValue: 'sb_publishable_HFhZOKjVi03mMMNtNhbozA_KNo2xhPy',
+        );
+    }
+  }
+
+  /// Whether a real Supabase Anon/Publishable Key has been provided (not the default placeholder).
+  static bool get isSupabaseConfigured {
+    final key = supabaseAnonKey;
+    return key.isNotEmpty &&
+        key != 'sb_publishable_anon_key_uat' &&
+        key != 'sb_publishable_anon_key_prod';
+  }
+
+  // ── Storage Buckets ─────────────────────────────────────────────────
+
+  /// Supabase Storage bucket for product images.
+  /// UAT: `uat_products` | Prod: `prod_products`
+  static String get productBucket => isUat ? 'uat_products' : 'prod_products';
+
+  /// Supabase Storage bucket for category icons/images.
+  /// UAT: `uat_categories` | Prod: `prod_categories`
+  static String get categoryBucket =>
+      isUat ? 'uat_categories' : 'prod_categories';
+
+  /// Supabase Storage bucket for promotional/offer banners.
+  /// UAT: `uat_banners` | Prod: `prod_banners`
+  static String get bannerBucket => isUat ? 'uat_banners' : 'prod_banners';
+
+  /// Supabase Storage bucket for shop/company images (logo, banner, storefront).
+  /// UAT: `uat_shop` | Prod: `prod_shop`
+  static String get shopBucket => isUat ? 'uat_shop' : 'prod_shop';
+
+  // ── Storage Constraints ─────────────────────────────────────────────
+
+  /// Product image size limit: 3 MB
+  static const int productMaxImageSize = 3 * 1024 * 1024;
+
+  /// Category image size limit: 3 MB
+  static const int categoryMaxImageSize = 3 * 1024 * 1024;
+
+  /// Banner image size limit: 5 MB
+  static const int bannerMaxImageSize = 5 * 1024 * 1024;
+
+  /// Shop / Company image size limit: 5 MB
+  static const int shopMaxImageSize = 5 * 1024 * 1024;
+
+  /// Allowed MIME types across all buckets.
+  static const List<String> allowedMimeTypes = [
+    'image/jpeg',
+    'image/png',
+    'image/webp',
+  ];
+
+  /// Allowed file extensions.
+  static const List<String> allowedExtensions = ['jpg', 'jpeg', 'png', 'webp'];
+
+  /// Centralized bucket resolution by [StorageType] and optional [AppEnvironment].
+  static String getBucket(StorageType type, [AppEnvironment? environment]) {
+    final env = environment ?? _current;
+    final isUatTarget = env == AppEnvironment.uat;
+    switch (type) {
+      case StorageType.product:
+        return isUatTarget ? 'uat_products' : 'prod_products';
+      case StorageType.category:
+        return isUatTarget ? 'uat_categories' : 'prod_categories';
+      case StorageType.banner:
+        return isUatTarget ? 'uat_banners' : 'prod_banners';
+      case StorageType.shopLogo:
+      case StorageType.shopBanner:
+      case StorageType.shopFront:
+        return isUatTarget ? 'uat_shop' : 'prod_shop';
+    }
+  }
+
+  /// Getters matching architecture specification
+  static String getSupabaseUrl() => supabaseUrl;
+  static String getSupabaseKey() => supabaseAnonKey;
+  static String getProductBucket() => productBucket;
+  static String getCategoryBucket() => categoryBucket;
+  static String getBannerBucket() => bannerBucket;
+  static String getShopBucket() => shopBucket;
+}
+
+/// Logical types of media files managed through Supabase Storage.
+enum StorageType {
+  product,
+  category,
+  banner,
+  shopLogo,
+  shopBanner,
+  shopFront,
 }
