@@ -1,3 +1,9 @@
+import 'dart:async';
+import 'dart:convert';
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_core/firebase_core.dart';
+import 'package:firebase_database/firebase_database.dart';
+import 'package:firebase_remote_config/firebase_remote_config.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
@@ -22,12 +28,14 @@ class SearchScreen extends StatefulWidget {
   final String companyId;
   final String companyName;
   final String initialQuery;
+  final List<String>? initialPopularQueries;
 
   const SearchScreen({
     super.key,
     this.companyId = '',
     this.companyName = '',
     this.initialQuery = '',
+    this.initialPopularQueries,
   });
 
   @override
@@ -46,16 +54,9 @@ class _SearchScreenState extends State<SearchScreen> {
   List<Category> _categories = [];
   List<Company> _companies = [];
 
-  static const _popularQueries = [
-    'Vegetables',
-    'Fruits',
-    'Milk',
-    'Atta & Flour',
-    'Snacks',
-    'Oil',
-    'Spices',
-    'Beverages',
-  ];
+  List<String> _popularQueries = const [];
+  bool _loadingPopular = true;
+  StreamSubscription<DatabaseEvent>? _popularSearchesSub;
 
   @override
   void initState() {
@@ -64,7 +65,182 @@ class _SearchScreenState extends State<SearchScreen> {
     _textCtrl = TextEditingController(text: _query);
     _companyId = widget.companyId.trim();
     _companyName = widget.companyName.trim();
+    if (widget.initialPopularQueries != null &&
+        widget.initialPopularQueries!.isNotEmpty) {
+      _popularQueries = widget.initialPopularQueries!;
+      _loadingPopular = false;
+    }
     _resolveCompanyData();
+    _fetchPopularSearches();
+  }
+
+  List<String>? _parsePopularList(Object? val) {
+    if (val == null) return null;
+    if (val is List) {
+      final list = val
+          .where((e) => e != null)
+          .map((e) => e.toString().trim())
+          .where((s) => s.isNotEmpty)
+          .toList();
+      return list.isNotEmpty ? list : null;
+    }
+    if (val is Map) {
+      final keys = val.keys.toList()
+        ..sort((a, b) {
+          final intA = int.tryParse(a.toString());
+          final intB = int.tryParse(b.toString());
+          if (intA != null && intB != null) return intA.compareTo(intB);
+          return a.toString().compareTo(b.toString());
+        });
+      final list = keys
+          .map((k) => val[k]?.toString().trim() ?? '')
+          .where((s) => s.isNotEmpty)
+          .toList();
+      return list.isNotEmpty ? list : null;
+    }
+    if (val is String && val.trim().isNotEmpty) {
+      try {
+        final decoded = jsonDecode(val);
+        if (decoded is List) {
+          final list = decoded
+              .map((e) => e.toString().trim())
+              .where((s) => s.isNotEmpty)
+              .toList();
+          return list.isNotEmpty ? list : null;
+        }
+      } catch (_) {
+        final list = val
+            .split(',')
+            .map((e) => e.trim())
+            .where((s) => s.isNotEmpty)
+            .toList();
+        return list.isNotEmpty ? list : null;
+      }
+    }
+    return null;
+  }
+
+  Future<void> _fetchPopularSearches() async {
+    if (Firebase.apps.isEmpty) {
+      if (mounted) setState(() => _loadingPopular = false);
+      return;
+    }
+
+    try {
+      // 1. Primary: Firebase Realtime Database (/popular_searches)
+      try {
+        final rtdb = FirebaseDatabase.instance;
+        final popularRef = rtdb.ref('popular_searches');
+
+        // Listen for real-time changes
+        _popularSearchesSub = popularRef.onValue.listen(
+          (event) {
+            if (!mounted) return;
+            final list = _parsePopularList(event.snapshot.value);
+            if (list != null && list.isNotEmpty) {
+              setState(() {
+                _popularQueries = list;
+                _loadingPopular = false;
+              });
+            }
+          },
+          onError: (e) {
+            debugPrint('[SearchScreen] RTDB popular_searches stream warning: $e');
+          },
+        );
+
+        // Immediate fetch with timeout
+        final snapshot = await popularRef.get().timeout(const Duration(seconds: 3));
+        if (snapshot.exists && snapshot.value != null) {
+          final list = _parsePopularList(snapshot.value);
+          if (list != null && list.isNotEmpty && mounted) {
+            setState(() {
+              _popularQueries = list;
+              _loadingPopular = false;
+            });
+            return;
+          }
+        }
+      } catch (e) {
+        debugPrint('[SearchScreen] RTDB popular_searches fetch warning: $e');
+      }
+
+      // 2. Secondary fallback: check alternate RTDB keys (popular_key, popularxkex)
+      try {
+        final rtdb = FirebaseDatabase.instance;
+        for (final key in ['popular_key', 'popularxkex']) {
+          try {
+            final snap = await rtdb.ref(key).get().timeout(const Duration(seconds: 2));
+            if (snap.exists && snap.value != null) {
+              final list = _parsePopularList(snap.value);
+              if (list != null && list.isNotEmpty && mounted) {
+                setState(() {
+                  _popularQueries = list;
+                  _loadingPopular = false;
+                });
+                return;
+              }
+            }
+          } catch (_) {}
+        }
+      } catch (_) {}
+
+      // 3. Fallback: Firebase Remote Config
+      try {
+        final rc = FirebaseRemoteConfig.instance;
+        final rawRc = rc.getString('popular_key').isNotEmpty
+            ? rc.getString('popular_key')
+            : rc.getString('popularxkex');
+        if (rawRc.isNotEmpty) {
+          final list = _parsePopularList(rawRc);
+          if (list != null && list.isNotEmpty && mounted) {
+            setState(() {
+              _popularQueries = list;
+              _loadingPopular = false;
+            });
+            return;
+          }
+        }
+      } catch (_) {}
+
+      // 4. Fallback: Firestore collections/documents
+      try {
+        final db = FirebaseFirestore.instance;
+        final docsToCheck = [
+          db.collection('app_config').doc('popular_searches'),
+          db.collection('config').doc('popular_searches'),
+          db.collection('config').doc('search'),
+          db.collection('settings').doc('search'),
+        ];
+
+        for (final docRef in docsToCheck) {
+          try {
+            final snap = await docRef.get();
+            if (snap.exists && snap.data() != null) {
+              final data = snap.data()!;
+              final rawField = data['popular_key'] ??
+                  data['popularxkex'] ??
+                  data['popular_keys'] ??
+                  data['popular_searches'];
+              final list = _parsePopularList(rawField);
+              if (list != null && list.isNotEmpty && mounted) {
+                setState(() {
+                  _popularQueries = list;
+                  _loadingPopular = false;
+                });
+                return;
+              }
+            }
+          } catch (_) {}
+        }
+      } catch (e) {
+        debugPrint('[SearchScreen] _fetchPopularSearches Firestore fallback warning: $e');
+      }
+    } finally {
+      if (mounted && _loadingPopular) {
+        setState(() => _loadingPopular = false);
+      }
+    }
   }
 
   Future<void> _resolveCompanyData() async {
@@ -111,6 +287,7 @@ class _SearchScreenState extends State<SearchScreen> {
 
   @override
   void dispose() {
+    _popularSearchesSub?.cancel();
     _textCtrl.dispose();
     super.dispose();
   }
@@ -767,58 +944,109 @@ class _SearchScreenState extends State<SearchScreen> {
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
-        // Popular Searches
-        Text(
-          AppLocalizations.of(context).popularSearches,
-          style: const TextStyle(
-            fontSize: 14,
-            fontWeight: FontWeight.w800,
-            color: Color(0xFF1E2229),
-          ),
-        ),
-        const SizedBox(height: 10),
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          children: _popularQueries.map((q) {
-            return InkWell(
-              onTap: () => _setQuery(q),
-              borderRadius: BorderRadius.circular(20),
-              child: Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 14,
-                  vertical: 7,
+        // Popular Searches (from Firebase Realtime Database)
+        if (_loadingPopular) ...[
+          Row(
+            children: [
+              Text(
+                AppLocalizations.of(context).popularSearches,
+                style: const TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w800,
+                  color: Color(0xFF1E2229),
                 ),
+              ),
+              const SizedBox(width: 8),
+              const SizedBox(
+                width: 14,
+                height: 14,
+                child: CircularProgressIndicator(
+                  strokeWidth: 2,
+                  color: Color(0xFFB3261E),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: List.generate(
+              6,
+              (index) => Container(
+                width: (index % 3 == 0) ? 96 : (index % 2 == 0 ? 116 : 84),
+                height: 32,
                 decoration: BoxDecoration(
-                  color: Colors.white,
+                  color: const Color(0xFFF1F5F9),
                   borderRadius: BorderRadius.circular(20),
                   border: Border.all(color: const Color(0xFFE2E8F0)),
                 ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const Icon(
-                      Icons.trending_up_rounded,
-                      size: 15,
-                      color: Color(0xFFB3261E),
+                child: Center(
+                  child: Container(
+                    width: (index % 3 == 0) ? 56 : (index % 2 == 0 ? 68 : 48),
+                    height: 10,
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFCBD5E1),
+                      borderRadius: BorderRadius.circular(5),
                     ),
-                    const SizedBox(width: 6),
-                    Text(
-                      q,
-                      style: const TextStyle(
-                        fontSize: 12.5,
-                        fontWeight: FontWeight.w600,
-                        color: Color(0xFF334155),
-                      ),
-                    ),
-                  ],
+                  ),
                 ),
               ),
-            );
-          }).toList(),
-        ),
-
-        const SizedBox(height: 24),
+            ),
+          ),
+          const SizedBox(height: 24),
+        ] else if (_popularQueries.isNotEmpty) ...[
+          Text(
+            AppLocalizations.of(context).popularSearches,
+            style: const TextStyle(
+              fontSize: 14,
+              fontWeight: FontWeight.w800,
+              color: Color(0xFF1E2229),
+            ),
+          ),
+          const SizedBox(height: 10),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: _popularQueries.map((q) {
+              return InkWell(
+                onTap: () => _setQuery(q),
+                borderRadius: BorderRadius.circular(20),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 7,
+                  ),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(20),
+                    border: Border.all(color: const Color(0xFFE2E8F0)),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(
+                        Icons.trending_up_rounded,
+                        size: 15,
+                        color: Color(0xFFB3261E),
+                      ),
+                      const SizedBox(width: 6),
+                      Text(
+                        q,
+                        style: const TextStyle(
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w600,
+                          color: Color(0xFF334155),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              );
+            }).toList(),
+          ),
+          const SizedBox(height: 24),
+        ],
 
         // Browse All Products
         if (products.isNotEmpty) ...[

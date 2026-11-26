@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:myshop/app/l10n/app_localizations.dart';
+import 'package:myshop/app/l10n/locale_cubit.dart';
 import 'package:myshop/app/routes/app_router.dart';
 import 'package:myshop/app/widgets/language_selector.dart';
 import 'package:myshop/core/services/auth_session.dart';
@@ -56,11 +58,14 @@ void main() {
       ],
     );
 
-    return MaterialApp.router(
-      routerConfig: router,
-      localizationsDelegates: AppLocalizations.localizationsDelegates,
-      supportedLocales: AppLocalizations.supportedLocales,
-      locale: const Locale('en'),
+    return BlocProvider<LocaleCubit>(
+      create: (_) => LocaleCubit(),
+      child: MaterialApp.router(
+        routerConfig: router,
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        locale: const Locale('en'),
+      ),
     );
   }
 
@@ -76,28 +81,28 @@ void main() {
 
       // Header & Icon
       expect(find.byIcon(Icons.storefront), findsOneWidget);
-      expect(find.text('Continue as'), findsOneWidget);
-      expect(find.text('Choose your account type to proceed'), findsOneWidget);
+      expect(find.text('Continue as...'), findsOneWidget);
+      expect(find.text('Choose how you want to continue'), findsOneWidget);
 
       // Role Cards
-      expect(find.text('I am an Admin'), findsOneWidget);
+      expect(find.text("I'm an Admin"), findsOneWidget);
       expect(find.byIcon(Icons.admin_panel_settings), findsOneWidget);
 
-      expect(find.text('I am an Employee'), findsOneWidget);
+      expect(find.text("I'm an Employee"), findsOneWidget);
       expect(find.byIcon(Icons.inventory_2_outlined), findsOneWidget);
 
-      expect(find.text('I am a Shopper'), findsOneWidget);
+      expect(find.text("I'm a Shopper"), findsOneWidget);
       expect(find.byIcon(Icons.shopping_bag_outlined), findsOneWidget);
 
       // Company onboarding action
-      expect(find.text('Create a new Company'), findsOneWidget);
+      expect(find.text('Create a New Company'), findsOneWidget);
       expect(find.byIcon(Icons.add_business), findsOneWidget);
 
       // Language selector
       expect(find.byType(LanguageSelector), findsOneWidget);
     });
 
-    testWidgets('tapping "I am an Admin" navigates to Admin Login', (
+    testWidgets('tapping "I\'m an Admin" navigates to Admin Login', (
       tester,
     ) async {
       final navigatedRoutes = <String>[];
@@ -106,14 +111,14 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      await tester.tap(find.text('I am an Admin'));
+      await tester.tap(find.text("I'm an Admin"));
       await tester.pumpAndSettle();
 
       expect(navigatedRoutes, contains(AppRoutes.adminLogin));
       expect(find.text('Admin Login Screen'), findsOneWidget);
     });
 
-    testWidgets('tapping "I am an Employee" navigates to Employee Login', (
+    testWidgets('tapping "I\'m an Employee" navigates to Employee Login', (
       tester,
     ) async {
       final navigatedRoutes = <String>[];
@@ -122,21 +127,21 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      await tester.tap(find.text('I am an Employee'));
+      await tester.tap(find.text("I'm an Employee"));
       await tester.pumpAndSettle();
 
       expect(navigatedRoutes, contains(AppRoutes.employeeLogin));
       expect(find.text('Employee Login Screen'), findsOneWidget);
     });
 
-    testWidgets('tapping "I am a Shopper" navigates to Home', (tester) async {
+    testWidgets('tapping "I\'m a Shopper" navigates to Home', (tester) async {
       final navigatedRoutes = <String>[];
       await tester.pumpWidget(
         buildRoleSelectionApp(navigatedRoutes: navigatedRoutes),
       );
       await tester.pumpAndSettle();
 
-      await tester.tap(find.text('I am a Shopper'));
+      await tester.tap(find.text("I'm a Shopper"));
       await tester.pumpAndSettle();
 
       expect(navigatedRoutes, contains(AppRoutes.home));
@@ -144,7 +149,7 @@ void main() {
     });
 
     testWidgets(
-      'tapping "Create a new Company" navigates to Company Onboarding',
+      'tapping "Create a New Company" navigates to Company Onboarding',
       (tester) async {
         final navigatedRoutes = <String>[];
         await tester.pumpWidget(
@@ -152,7 +157,9 @@ void main() {
         );
         await tester.pumpAndSettle();
 
-        await tester.tap(find.text('Create a new Company'));
+        final button = find.text('Create a New Company');
+        await tester.ensureVisible(button);
+        await tester.tap(button);
         await tester.pumpAndSettle();
 
         expect(navigatedRoutes, contains(AppRoutes.companyOnboarding));

@@ -38,7 +38,10 @@ class ProductReviewsList extends StatelessWidget {
   Widget build(BuildContext context) {
     if (productId.isEmpty || companyId.isEmpty) return const SizedBox.shrink();
     return StreamBuilder<List<Review>>(
-      stream: repo.reviews(companyId),
+      stream: repo.reviews(companyId).timeout(
+        const Duration(seconds: 4),
+        onTimeout: (sink) => sink.add(const []),
+      ),
       builder: (context, snap) {
         if (snap.hasError) {
           return const Padding(
@@ -49,14 +52,26 @@ class ProductReviewsList extends StatelessWidget {
             ),
           );
         }
-        if (!snap.hasData) {
+        if (snap.connectionState == ConnectionState.done && !snap.hasData) {
           return const Padding(
-            padding: EdgeInsets.symmetric(vertical: 16),
-            child: Center(child: CircularProgressIndicator(strokeWidth: 2)),
+            padding: EdgeInsets.symmetric(vertical: 12),
+            child: Text('No reviews yet', key: Key('product-reviews-empty')),
+          );
+        }
+        if (!snap.hasData) {
+          if (snap.connectionState == ConnectionState.waiting) {
+            return const Padding(
+              padding: EdgeInsets.symmetric(vertical: 16),
+              child: Center(child: CircularProgressIndicator(strokeWidth: 2)),
+            );
+          }
+          return const Padding(
+            padding: EdgeInsets.symmetric(vertical: 12),
+            child: Text('No reviews yet', key: Key('product-reviews-empty')),
           );
         }
         final reviews = forProduct(
-          snap.data!,
+          snap.data ?? const [],
           productId,
           includeHidden: forStaff,
         );

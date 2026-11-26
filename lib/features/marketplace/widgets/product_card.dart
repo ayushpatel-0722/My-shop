@@ -54,7 +54,9 @@ class _ProductCardState extends State<ProductCard> {
     final product = widget.product;
     final company = widget.company;
     final symbol = company?.currencySymbol ?? '₹';
-    final soldOut = !product.isInStock;
+    final minQ = product.minimumQuantity > 0 ? product.minimumQuantity : 1;
+    final soldOut = !product.isInStock ||
+        (!product.isUnlimitedStock && product.stock < minQ);
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
     final isDesktop = context.isDesktop;
@@ -111,7 +113,7 @@ class _ProductCardState extends State<ProductCard> {
             children: [
               // Image with Overlays (Discount Tag, Out of Stock, & Floating Add Button)
               AspectRatio(
-                aspectRatio: isDesktop ? 1.15 : 1.24,
+                aspectRatio: isDesktop ? 1.15 : 1.18,
                 child: Stack(
                   fit: StackFit.expand,
                   children: [
@@ -223,11 +225,11 @@ class _ProductCardState extends State<ProductCard> {
                               }
                             },
                             child: Padding(
-                              padding: EdgeInsets.all(isDesktop ? 8.5 : 7.5),
+                              padding: EdgeInsets.all(isDesktop ? 8.5 : 7.0),
                               child: Icon(
                                 Icons.add,
                                 color: Colors.white,
-                                size: isDesktop ? 22 : 20,
+                                size: isDesktop ? 22 : 19,
                               ),
                             ),
                           ),
@@ -241,9 +243,9 @@ class _ProductCardState extends State<ProductCard> {
               Padding(
                 padding: EdgeInsets.fromLTRB(
                   isDesktop ? 12 : 10,
-                  isDesktop ? 8 : 6,
+                  isDesktop ? 8 : 8,
                   isDesktop ? 12 : 10,
-                  isDesktop ? 10 : 8,
+                  isDesktop ? 10 : 10,
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -268,18 +270,22 @@ class _ProductCardState extends State<ProductCard> {
                         ),
                       ),
 
-                    // Product Title
-                    Text(
-                      product.name,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontWeight: FontWeight.w700,
-                        fontSize: context.productNameSize,
-                        color: onSurface,
+                    // Product Title (Up to 2 lines on mobile for clean hierarchy)
+                    SizedBox(
+                      height: isDesktop ? null : 34,
+                      child: Text(
+                        product.name,
+                        maxLines: isDesktop ? 1 : 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontWeight: FontWeight.w700,
+                          fontSize: context.productNameSize,
+                          color: onSurface,
+                          height: 1.2,
+                        ),
                       ),
                     ),
-                    const SizedBox(height: 2),
+                    const SizedBox(height: 3),
 
                     // Unit & Rating
                     Row(
@@ -298,12 +304,12 @@ class _ProductCardState extends State<ProductCard> {
                         ),
                         Container(
                           padding: EdgeInsets.symmetric(
-                            horizontal: isDesktop ? 6.0 : 4.5,
-                            vertical: isDesktop ? 3.0 : 1.5,
+                            horizontal: isDesktop ? 6.0 : 5.0,
+                            vertical: isDesktop ? 3.0 : 2.0,
                           ),
                           decoration: BoxDecoration(
                             color: const Color(0xFFE6F7F2),
-                            borderRadius: BorderRadius.circular(4),
+                            borderRadius: BorderRadius.circular(5),
                           ),
                           child: Row(
                             mainAxisSize: MainAxisSize.min,
@@ -400,9 +406,12 @@ class _ProductCardState extends State<ProductCard> {
 
   Future<void> _doAddToCart(BuildContext context) async {
     final cart = context.read<CartCubit>();
+    final minQ =
+        widget.product.minimumQuantity > 0 ? widget.product.minimumQuantity : 1;
     final choice = await AddOnSheet.pick(
       context,
       product: widget.product,
+      qty: minQ,
       symbol: widget.company?.currencySymbol ?? '₹',
     );
     if (choice == null || !context.mounted) return;

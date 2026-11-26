@@ -1,11 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:geolocator/geolocator.dart';
 import 'package:myshop/app/l10n/app_localizations.dart';
 import 'package:myshop/core/widgets/app_toast.dart';
 
 import '../../../core/models/customer.dart';
 import '../../../core/services/auth_session.dart';
+import '../../../core/services/location_service.dart';
 import '../../../core/services/service_locator.dart';
 import '../../auth/auth_cubit.dart';
 
@@ -14,18 +16,21 @@ class AddEditAddressSheet extends StatefulWidget {
   final AddressEntry? initialAddress;
   final bool isFirstAddress;
   final AuthCubit? authCubit;
+  final Future<LocationResult> Function()? locationFetcher;
 
   const AddEditAddressSheet({
     super.key,
     this.initialAddress,
     this.isFirstAddress = false,
     this.authCubit,
+    this.locationFetcher,
   });
 
   static Future<AddressEntry?> show(
     BuildContext context, {
     AddressEntry? initialAddress,
     bool isFirstAddress = false,
+    Future<LocationResult> Function()? locationFetcher,
   }) {
     AuthCubit? cubit;
     try {
@@ -41,6 +46,7 @@ class AddEditAddressSheet extends StatefulWidget {
           initialAddress: initialAddress,
           isFirstAddress: isFirstAddress,
           authCubit: cubit,
+          locationFetcher: locationFetcher,
         );
         if (cubit != null) {
           return BlocProvider<AuthCubit>.value(value: cubit, child: sheet);
@@ -68,7 +74,13 @@ class _AddEditAddressSheetState extends State<AddEditAddressSheet> {
 
   late String _label;
   late bool _isDefault;
+  late double _lat;
+  late double _lng;
   bool _busy = false;
+  bool _fetchingLocation = false;
+  String? _locationFeedback;
+  bool _locationFeedbackIsError = false;
+  LocationFailureReason? _locationFailureReason;
 
   AuthCubit? get _effectiveAuthCubit {
     if (widget.authCubit != null) return widget.authCubit;
@@ -98,6 +110,8 @@ class _AddEditAddressSheetState extends State<AddEditAddressSheet> {
 
     _label = init?.label.isNotEmpty == true ? init!.label : '';
     _isDefault = init?.isDefault ?? widget.isFirstAddress;
+    _lat = init?.lat ?? 0;
+    _lng = init?.lng ?? 0;
   }
 
   bool _initializedLabel = false;
@@ -126,6 +140,88 @@ class _AddEditAddressSheetState extends State<AddEditAddressSheet> {
     super.dispose();
   }
 
+  Future<void> _useCurrentLocation() async {
+    if (_fetchingLocation || _busy) return;
+    setState(() {
+      _fetchingLocation = true;
+      _locationFeedback = null;
+      _locationFeedbackIsError = false;
+      _locationFailureReason = null;
+    });
+
+    try {
+      final fetcher =
+          widget.locationFetcher ?? LocationService.getCurrentLocationResult;
+      final result = await fetcher();
+      if (!mounted) return;
+
+      if (!result.isSuccess || result.address == null) {
+        final msg =
+            result.errorMessage ??
+            'Unable to fetch current location. Please check your GPS or internet connection.';
+        setState(() {
+          _fetchingLocation = false;
+          _locationFeedback = msg;
+          _locationFeedbackIsError = true;
+          _locationFailureReason = result.failureReason;
+        });
+        return;
+      }
+
+      final addr = result.address!;
+      final house = addr.houseNo.trim();
+      final area = addr.address.trim();
+      final street2 = addr.line2.trim();
+      final city = addr.city.trim();
+      final state = addr.state.trim();
+      final pincode = addr.pincode.trim();
+
+      // Combine street line2 + area cleanly without duplicating
+      String combinedStreet = area;
+      if (street2.isNotEmpty &&
+          !area.toLowerCase().contains(street2.toLowerCase())) {
+        combinedStreet = area.isNotEmpty ? '$street2, $area' : street2;
+      }
+
+      // Only populate non-empty fields so we don't overwrite user-entered data
+      // with blanks on partial geocoding responses.
+      if (pincode.isNotEmpty) _pincodeCtrl.text = pincode;
+      if (city.isNotEmpty) _cityCtrl.text = city;
+      if (state.isNotEmpty) _stateCtrl.text = state;
+      if (house.isNotEmpty) _houseNoCtrl.text = house;
+      if (combinedStreet.isNotEmpty) _streetCtrl.text = combinedStreet;
+
+      if (addr.lat != 0 || addr.lng != 0) {
+        _lat = addr.lat;
+        _lng = addr.lng;
+      }
+
+      final isIncomplete =
+          pincode.isEmpty ||
+          city.isEmpty ||
+          house.isEmpty ||
+          combinedStreet.isEmpty;
+
+      setState(() {
+        _fetchingLocation = false;
+        _locationFeedbackIsError = false;
+        _locationFailureReason = null;
+        _locationFeedback = isIncomplete
+            ? 'Partial address fetched. Please review and complete any missing fields.'
+            : 'Current location fetched! Review details and save.';
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _fetchingLocation = false;
+        _locationFeedback =
+            'Unable to fetch current location. Please check your connection and try again.';
+        _locationFeedbackIsError = true;
+        _locationFailureReason = LocationFailureReason.error;
+      });
+    }
+  }
+
   Future<void> _submit() async {
     if (!_formKey.currentState!.validate()) return;
 
@@ -142,6 +238,8 @@ class _AddEditAddressSheetState extends State<AddEditAddressSheet> {
       pincode: _pincodeCtrl.text.trim(),
       label: _label,
       isDefault: _isDefault,
+      lat: _lat,
+      lng: _lng,
     );
 
     final cubit = _effectiveAuthCubit;
@@ -206,8 +304,10 @@ class _AddEditAddressSheetState extends State<AddEditAddressSheet> {
   Widget build(BuildContext context) {
     final isEditing = widget.initialAddress != null;
     final viewInsets = MediaQuery.of(context).viewInsets.bottom;
+    final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
     return Material(
-      color: Colors.white,
+      color: isDark ? const Color(0xFF1E2229) : Colors.white,
       borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
       child: Container(
         constraints: BoxConstraints(
@@ -358,14 +458,152 @@ class _AddEditAddressSheetState extends State<AddEditAddressSheet> {
                       const SizedBox(height: 16),
 
                       // Address Info
-                      Text(
-                        AppLocalizations.of(context).addressDetails,
-                        style: const TextStyle(
-                          fontSize: 13,
-                          fontWeight: FontWeight.bold,
-                          color: Color(0xFF6B7280),
-                        ),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Text(
+                            AppLocalizations.of(context).addressDetails,
+                            style: TextStyle(
+                              fontSize: 13,
+                              fontWeight: FontWeight.bold,
+                              color: isDark
+                                  ? const Color(0xFF9CA3AF)
+                                  : const Color(0xFF6B7280),
+                            ),
+                          ),
+                          TextButton.icon(
+                            key: const Key('use-current-location-btn'),
+                            onPressed:
+                                (_fetchingLocation || _busy)
+                                    ? null
+                                    : _useCurrentLocation,
+                            style: TextButton.styleFrom(
+                              foregroundColor: const Color(0xFFFF5247),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 10,
+                                vertical: 6,
+                              ),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(10),
+                              ),
+                              backgroundColor: const Color(
+                                0xFFFF5247,
+                              ).withValues(alpha: 0.08),
+                              visualDensity: VisualDensity.compact,
+                            ),
+                            icon: _fetchingLocation
+                                ? const SizedBox(
+                                    width: 15,
+                                    height: 15,
+                                    child: CircularProgressIndicator(
+                                      strokeWidth: 2,
+                                      color: Color(0xFFFF5247),
+                                    ),
+                                  )
+                                : const Icon(
+                                    Icons.my_location_rounded,
+                                    size: 16,
+                                  ),
+                            label: Text(
+                              _fetchingLocation
+                                  ? 'Fetching current location...'
+                                  : 'Use Current Location',
+                              style: const TextStyle(
+                                fontSize: 12.5,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
+                      if (_locationFeedback != null) ...[
+                        const SizedBox(height: 8),
+                        Container(
+                          key: const Key('address-location-feedback'),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 8,
+                          ),
+                          decoration: BoxDecoration(
+                            color: _locationFeedbackIsError
+                                ? const Color(0xFFDC2626).withValues(alpha: 0.08)
+                                : const Color(0xFF1E8F66).withValues(alpha: 0.09),
+                            borderRadius: BorderRadius.circular(10),
+                            border: Border.all(
+                              color: _locationFeedbackIsError
+                                  ? const Color(0xFFDC2626)
+                                      .withValues(alpha: 0.3)
+                                  : const Color(0xFF1E8F66)
+                                      .withValues(alpha: 0.3),
+                            ),
+                          ),
+                          child: Row(
+                            children: [
+                              Icon(
+                                _locationFeedbackIsError
+                                    ? Icons.error_outline_rounded
+                                    : Icons.check_circle_outline_rounded,
+                                size: 16,
+                                color: _locationFeedbackIsError
+                                    ? const Color(0xFFDC2626)
+                                    : const Color(0xFF1E8F66),
+                              ),
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: Text(
+                                  _locationFeedback!,
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w500,
+                                    color: _locationFeedbackIsError
+                                        ? const Color(0xFFDC2626)
+                                        : (isDark
+                                            ? const Color(0xFF6EE7B7)
+                                            : const Color(0xFF065F46)),
+                                  ),
+                                ),
+                              ),
+                              if (_locationFailureReason ==
+                                      LocationFailureReason.serviceDisabled ||
+                                  _locationFailureReason ==
+                                      LocationFailureReason
+                                          .permissionPermanentlyDenied)
+                                TextButton(
+                                  key: const Key('open-location-settings-btn'),
+                                  onPressed: () {
+                                    if (_locationFailureReason ==
+                                        LocationFailureReason.serviceDisabled) {
+                                      Geolocator.openLocationSettings();
+                                    } else {
+                                      Geolocator.openAppSettings();
+                                    }
+                                  },
+                                  style: TextButton.styleFrom(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 8,
+                                      vertical: 4,
+                                    ),
+                                    minimumSize: Size.zero,
+                                    tapTargetSize:
+                                        MaterialTapTargetSize.shrinkWrap,
+                                  ),
+                                  child: Text(
+                                    _locationFailureReason ==
+                                            LocationFailureReason
+                                                .serviceDisabled
+                                        ? 'Open GPS'
+                                        : 'Settings',
+                                    style: const TextStyle(
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.bold,
+                                      color: Color(0xFFDC2626),
+                                    ),
+                                  ),
+                                ),
+                            ],
+                          ),
+                        ),
+                      ],
                       const SizedBox(height: 10),
                       Row(
                         children: [
@@ -428,6 +666,25 @@ class _AddEditAddressSheetState extends State<AddEditAddressSheet> {
                             ),
                           ),
                         ],
+                      ),
+                      const SizedBox(height: 12),
+                      TextFormField(
+                        key: const Key('address-state-field'),
+                        controller: _stateCtrl,
+                        decoration: InputDecoration(
+                          labelText: 'State',
+                          prefixIcon: const Icon(
+                            Icons.map_outlined,
+                            size: 20,
+                          ),
+                          border: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          contentPadding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 12,
+                          ),
+                        ),
                       ),
                       const SizedBox(height: 12),
                       TextFormField(

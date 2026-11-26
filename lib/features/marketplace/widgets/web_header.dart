@@ -354,11 +354,12 @@ class _SearchBar extends StatelessWidget {
         builder: (context, val, _) {
           final hasText = val.text.trim().isNotEmpty;
 
-          return TextField(
-            controller: controller,
-            focusNode: focusNode,
-            textInputAction: TextInputAction.search,
-            onSubmitted: onSubmit,
+          return ClipRect(
+            child: TextField(
+              controller: controller,
+              focusNode: focusNode,
+              textInputAction: TextInputAction.search,
+              onSubmitted: onSubmit,
             style: TextStyle(
               fontSize: 14,
               color: isDark ? Colors.white : const Color(0xFF111827),
@@ -376,7 +377,9 @@ class _SearchBar extends StatelessWidget {
                 color: Color(0xFFFF5247),
                 size: 20,
               ),
-              suffixIcon: Row(
+              suffixIconConstraints: const BoxConstraints(minWidth: 50, minHeight: 40),
+              suffixIcon: ClipRect(
+                child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   if (hasText)
@@ -409,15 +412,17 @@ class _SearchBar extends StatelessWidget {
                   ),
                 ],
               ),
-              border: InputBorder.none,
+            ),
+            border: InputBorder.none,
               contentPadding: const EdgeInsets.symmetric(
                 horizontal: 16,
                 vertical: 10,
               ),
             ),
-          );
-        },
-      ),
+          ),
+        );
+      },
+    ),
     );
   }
 }

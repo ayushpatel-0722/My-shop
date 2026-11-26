@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:myshop/core/utils/favorite_actions.dart';
 import 'package:myshop/core/utils/product_share.dart';
+import 'package:myshop/core/widgets/quantity_input_dialog.dart';
 import 'package:myshop/features/product/widgets/add_on_sheet.dart';
 import 'package:myshop/features/product/widgets/product_discovery_sections.dart';
 
@@ -111,10 +112,14 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
         _product = p;
         _company = c;
         _mismatchedShop = mismatched;
-        if (p != null && p.variants.isNotEmpty && _selectedVariantIndex == -1) {
-          // Pre-select the product's own pack size ("1 kg" of a 1 kg
-          // product) — never an arbitrary first chip.
-          _selectedVariantIndex = p.defaultVariantIndex;
+        if (p != null) {
+          final minQ = p.minimumQuantity > 0 ? p.minimumQuantity : 1;
+          _qty = minQ;
+          if (p.variants.isNotEmpty && _selectedVariantIndex == -1) {
+            // Pre-select the product's own pack size ("1 kg" of a 1 kg
+            // product) — never an arbitrary first chip.
+            _selectedVariantIndex = p.defaultVariantIndex;
+          }
         }
         _loading = false;
       });
@@ -219,7 +224,20 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
                   const SizedBox(height: 12),
                   Text(
                     AppLocalizations.of(context).productNotFound,
-                    style: const TextStyle(fontSize: 18),
+                    style: const TextStyle(
+                      fontSize: 18,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    'This product is no longer available.',
+                    key: const Key('product-unavailable-message'),
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      fontSize: 14,
+                      color: Colors.grey.shade600,
+                    ),
                   ),
                   const SizedBox(height: 8),
                   TextButton(
@@ -312,6 +330,17 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
                                       letterSpacing: -0.3,
                                     ),
                               ),
+                              if (_company != null && _company!.name.isNotEmpty) ...[
+                                const SizedBox(height: 4),
+                                Text(
+                                  'Sold by: ${_company!.name}',
+                                  key: const Key('product-sold-by-company-desktop'),
+                                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                                    color: Theme.of(context).colorScheme.primary,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                              ],
                               const SizedBox(height: 8),
 
                               // Rating and Reviews
@@ -378,12 +407,20 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
                               // 4. Stock label
                               _StockLabel(
                                 key: ValueKey('stock-$unitDisplay'),
-                                inStock:
-                                    selectedVariant?.isInStock ?? p.isInStock,
+                                inStock: selectedVariant != null
+                                    ? selectedVariant.isAvailableForMinQty(
+                                        p.minimumQuantity > 0
+                                            ? p.minimumQuantity
+                                            : 1,
+                                      )
+                                    : p.isInStock,
                                 isUnlimited:
                                     selectedVariant?.isUnlimitedStock ??
                                     p.isUnlimitedStock,
                                 stock: selectedVariant?.stockQty ?? p.stockQty,
+                                minQuantity: p.minimumQuantity > 0
+                                    ? p.minimumQuantity
+                                    : 1,
                               ),
 
                               // 5. Select Variant
@@ -468,6 +505,17 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
                                 style: Theme.of(context).textTheme.headlineSmall
                                     ?.copyWith(fontWeight: FontWeight.bold),
                               ),
+                              if (_company != null && _company!.name.isNotEmpty) ...[
+                                const SizedBox(height: 4),
+                                Text(
+                                  'Sold by: ${_company!.name}',
+                                  key: const Key('product-sold-by-company-mobile'),
+                                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                                    color: Theme.of(context).colorScheme.primary,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                              ],
                               const SizedBox(height: 10),
 
                               // ----------------------------------------------- 3. Price
@@ -530,12 +578,20 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
                               // ------------------------------------------ 4. Stock label
                               _StockLabel(
                                 key: ValueKey('stock-$unitDisplay'),
-                                inStock:
-                                    selectedVariant?.isInStock ?? p.isInStock,
+                                inStock: selectedVariant != null
+                                    ? selectedVariant.isAvailableForMinQty(
+                                        p.minimumQuantity > 0
+                                            ? p.minimumQuantity
+                                            : 1,
+                                      )
+                                    : p.isInStock,
                                 isUnlimited:
                                     selectedVariant?.isUnlimitedStock ??
                                     p.isUnlimitedStock,
                                 stock: selectedVariant?.stockQty ?? p.stockQty,
+                                minQuantity: p.minimumQuantity > 0
+                                    ? p.minimumQuantity
+                                    : 1,
                               ),
 
                               // ------------------------------------- 5. Select Variant
@@ -953,7 +1009,11 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
   Widget _bottomBar(Product p, String symbol, ProductVariant? selectedVariant) {
     final l10n = AppLocalizations.of(context);
     final activeVariant = _selectedVariant ?? selectedVariant;
-    final inStock = activeVariant?.isInStock ?? p.isInStock;
+    final minQty = p.minimumQuantity > 0 ? p.minimumQuantity : 1;
+    final inStock = activeVariant != null
+        ? activeVariant.isAvailableForMinQty(minQty)
+        : p.isInStock;
+    final canPurchase = inStock;
 
     return Container(
       padding: const EdgeInsets.all(12),
@@ -970,11 +1030,11 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
       child: SafeArea(
         child: Row(
           children: [
-            _qtyPicker(),
+            _qtyPicker(enabled: canPurchase),
             const SizedBox(width: 12),
             Expanded(
               child: OutlinedButton(
-                onPressed: inStock
+                onPressed: canPurchase
                     ? () {
                         Future<void> doAddToCart() async {
                           final currentVariant =
@@ -1012,17 +1072,13 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
                         }
                       }
                     : null,
-                child: Text(
-                  inStock
-                      ? l10n.addToCart
-                      : AppLocalizations.of(context).outOfStock2,
-                ),
+                child: Text(!canPurchase ? l10n.outOfStock2 : l10n.addToCart),
               ),
             ),
             const SizedBox(width: 8),
             Expanded(
               child: FilledButton(
-                onPressed: inStock
+                onPressed: canPurchase
                     ? () {
                         Future<void> doBuyNow() async {
                           final currentVariant =
@@ -1067,24 +1123,96 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
     );
   }
 
-  Widget _qtyPicker() {
+  Widget _qtyPicker({bool enabled = true}) {
+    final p = _product;
+    final minQty = p != null && p.minimumQuantity > 0 ? p.minimumQuantity : 1;
+    final maxStock = p != null && !p.isUnlimitedStock ? p.stock : null;
+
+    final borderColor = enabled ? Colors.grey.shade300 : Colors.grey.shade200;
+    final bgColor = enabled ? null : Colors.grey.shade100;
+    final iconColor = enabled ? null : Colors.grey.shade400;
+    final textColor = enabled ? Colors.black87 : Colors.grey.shade400;
+
     return Container(
       decoration: BoxDecoration(
-        border: Border.all(color: Colors.grey.shade300),
+        color: bgColor,
+        border: Border.all(color: borderColor),
         borderRadius: BorderRadius.circular(10),
       ),
       child: Row(
+        mainAxisSize: MainAxisSize.min,
         children: [
           IconButton(
-            icon: const Icon(Icons.remove),
-            onPressed: () => setState(() {
-              if (_qty > 1) _qty--;
-            }),
+            key: const Key('quantity-decrement-btn'),
+            icon: Icon(Icons.remove, color: iconColor),
+            onPressed: enabled
+                ? () {
+                    if (_qty <= minQty) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(
+                          content: Text(
+                            'Minimum purchase quantity for this product is $minQty.',
+                          ),
+                          duration: const Duration(seconds: 2),
+                          behavior: SnackBarBehavior.floating,
+                        ),
+                      );
+                      return;
+                    }
+                    setState(() => _qty--);
+                  }
+                : null,
           ),
-          Text('$_qty', style: const TextStyle(fontWeight: FontWeight.bold)),
+          InkWell(
+            key: const Key('quantity-selector-text'),
+            borderRadius: BorderRadius.circular(6),
+            onTap: enabled
+                ? () async {
+                    final entered = await QuantityInputDialog.show(
+                      context: context,
+                      initialQuantity: _qty,
+                      minQuantity: minQty,
+                      maxStock: maxStock,
+                      productName: p?.name,
+                    );
+                    if (entered != null && mounted) {
+                      setState(() => _qty = entered);
+                    }
+                  }
+                : null,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+              child: Text(
+                '$_qty',
+                key: const Key('product-details-qty-value'),
+                style: TextStyle(
+                  fontWeight: FontWeight.bold,
+                  fontSize: 16,
+                  color: textColor,
+                ),
+              ),
+            ),
+          ),
           IconButton(
-            icon: const Icon(Icons.add),
-            onPressed: () => setState(() => _qty++),
+            key: const Key('quantity-increment-btn'),
+            icon: Icon(Icons.add, color: iconColor),
+            onPressed: enabled
+                ? () {
+                    if (maxStock != null && _qty >= maxStock) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(
+                          content: Text(
+                            'Entered quantity exceeds available stock ($maxStock).',
+                          ),
+                          duration: const Duration(seconds: 2),
+                          behavior: SnackBarBehavior.floating,
+                        ),
+                      );
+                      return;
+                    }
+                    setState(() => _qty++);
+                  }
+                : null,
           ),
         ],
       ),
@@ -1316,7 +1444,11 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
   ) {
     final l10n = AppLocalizations.of(context);
     final activeVariant = _selectedVariant ?? selectedVariant;
-    final inStock = activeVariant?.isInStock ?? p.isInStock;
+    final minQty = p.minimumQuantity > 0 ? p.minimumQuantity : 1;
+    final inStock = activeVariant != null
+        ? activeVariant.isAvailableForMinQty(minQty)
+        : p.isInStock;
+    final canPurchase = inStock;
 
     WishlistCubit? wishlistCubit;
     try {
@@ -1326,12 +1458,12 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
 
     return Row(
       children: [
-        _qtyPicker(),
+        _qtyPicker(enabled: canPurchase),
         const SizedBox(width: 14),
         Expanded(
           child: OutlinedButton(
             key: const Key('desktop-add-to-cart-btn'),
-            onPressed: inStock
+            onPressed: canPurchase
                 ? () {
                     Future<void> doAddToCart() async {
                       final currentVariant =
@@ -1375,18 +1507,14 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
                 borderRadius: BorderRadius.circular(10),
               ),
             ),
-            child: Text(
-              inStock
-                  ? l10n.addToCart
-                  : AppLocalizations.of(context).outOfStock2,
-            ),
+            child: Text(!canPurchase ? l10n.outOfStock2 : l10n.addToCart),
           ),
         ),
         const SizedBox(width: 10),
         Expanded(
           child: FilledButton.icon(
             key: const Key('desktop-buy-now-btn'),
-            onPressed: inStock
+            onPressed: canPurchase
                 ? () {
                     Future<void> doBuyNow() async {
                       final currentVariant =
@@ -1720,12 +1848,14 @@ class _StockLabel extends StatelessWidget {
   final bool inStock;
   final bool isUnlimited;
   final int stock;
+  final int minQuantity;
 
   const _StockLabel({
     super.key,
     required this.inStock,
     required this.isUnlimited,
     required this.stock,
+    this.minQuantity = 1,
   });
 
   static const _lowThreshold = 5;
@@ -1745,27 +1875,56 @@ class _StockLabel extends StatelessWidget {
       color = Colors.green.shade700;
     }
 
-    return Row(
-      key: const Key('stock-label'),
+    final hasInsufficientStockForMin = !isUnlimited && stock < minQuantity;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Icon(
-          !inStock
-              ? Icons.cancel_outlined
-              : (!isUnlimited && stock <= _lowThreshold)
-              ? Icons.error_outline
-              : Icons.check_circle_outline,
-          size: 17,
-          color: color,
+        Row(
+          key: const Key('stock-label'),
+          children: [
+            Icon(
+              !inStock
+                  ? Icons.cancel_outlined
+                  : (!isUnlimited && stock <= _lowThreshold)
+                  ? Icons.error_outline
+                  : Icons.check_circle_outline,
+              size: 17,
+              color: color,
+            ),
+            const SizedBox(width: 6),
+            Text(
+              text,
+              style: TextStyle(
+                fontSize: 13.5,
+                fontWeight: FontWeight.w700,
+                color: color,
+              ),
+            ),
+          ],
         ),
-        const SizedBox(width: 6),
-        Text(
-          text,
-          style: TextStyle(
-            fontSize: 13.5,
-            fontWeight: FontWeight.w700,
-            color: color,
+        if (hasInsufficientStockForMin) ...[
+          const SizedBox(height: 6),
+          Container(
+            key: const Key('stock-min-qty-unavailable-message'),
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+            decoration: BoxDecoration(
+              color: Colors.red.shade50,
+              borderRadius: BorderRadius.circular(8),
+              border: Border.all(color: Colors.red.shade200),
+            ),
+            child: Text(
+              stock > 0
+                  ? 'Currently unavailable. Minimum purchase quantity is $minQuantity, but only $stock ${stock == 1 ? 'item is' : 'items are'} available.'
+                  : 'Currently unavailable. Out of stock.',
+              style: TextStyle(
+                fontSize: 12.5,
+                color: Colors.red.shade800,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
           ),
-        ),
+        ],
       ],
     );
   }

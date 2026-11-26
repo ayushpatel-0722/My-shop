@@ -6,11 +6,13 @@ import 'package:myshop/app/l10n/locale_cubit.dart';
 
 import '../../app/routes/app_router.dart';
 import '../../app/theme/app_theme.dart';
+import '../../core/services/auth_session.dart';
 import '../../core/utils/auth_guard.dart';
 import '../../core/utils/responsive_extensions.dart';
 import '../../core/widgets/back_to_admin_button.dart';
 import '../auth/auth_cubit.dart';
 import '../auth/widgets/auth_bottom_sheet.dart';
+import '../checkout/cart/cart_cubit.dart';
 import '../marketplace/widgets/location_picker_sheet.dart';
 import '../marketplace/widgets/marketplace_bottom_nav.dart';
 import '../marketplace/widgets/web_header.dart';
@@ -102,6 +104,12 @@ class AccountScreen extends StatelessWidget {
       );
       if (ok != true) return;
       await authCubit.signOut();
+      if (context.mounted) {
+        try {
+          context.read<CartCubit>().clear();
+        } catch (_) {}
+        AuthSession.setActiveAddress(null);
+      }
     }
     if (context.mounted) context.go(AppRoutes.role);
   }
@@ -322,6 +330,8 @@ class AccountScreen extends StatelessWidget {
               ),
             ),
 
+
+
             if (user != null && (user.isAdmin || user.isEmployee)) ...[
               const SizedBox(height: 14),
               _sectionHeader(context, 'Portals & Admin'),
@@ -493,7 +503,13 @@ class AccountScreen extends StatelessWidget {
                 ),
                 onPressed: () async {
                   await authCubit.signOut();
-                  if (context.mounted) context.go(AppRoutes.home);
+                  if (context.mounted) {
+                    try {
+                      context.read<CartCubit>().clear();
+                    } catch (_) {}
+                    AuthSession.setActiveAddress(null);
+                    context.go(AppRoutes.home);
+                  }
                 },
                 icon: const Icon(Icons.logout),
                 label: Text(

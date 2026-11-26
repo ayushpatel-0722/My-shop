@@ -201,9 +201,11 @@ class _BootstrapState extends State<Bootstrap> {
     final previous = _lastUserId;
     if (id == previous) return;
     _lastUserId = id;
-    if (previous != null) {
+    if (previous != null || id == null) {
       SharedStreams.instance.clear();
       FirestoreCache.markForClearing();
+      _cartCubit.clear();
+      AuthSession.setActiveAddress(null);
     }
   }
 

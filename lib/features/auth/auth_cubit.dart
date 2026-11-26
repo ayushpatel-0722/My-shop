@@ -67,6 +67,18 @@ class AuthCubit extends Cubit<AuthState> {
     AuthSession.set(user, restoring: false);
   }
 
+  /// Creates a cubit that is unauthenticated (guest).
+  AuthCubit.unauthenticated()
+    : super(
+        const AuthState(
+          status: AuthStatus.unauthenticated,
+          user: null,
+          restoring: false,
+        ),
+      ) {
+    AuthSession.set(null, restoring: false);
+  }
+
   final _repo = repo;
   final _cache = SecureSessionCache.instance;
 
@@ -572,6 +584,7 @@ class AuthCubit extends Cubit<AuthState> {
       debugPrint('signOut repo error: $e');
     }
     await _cache.clear();
+    AuthSession.setActiveAddress(null);
     AuthSession.set(null, restoring: false);
     emit(const AuthState(status: AuthStatus.unauthenticated, restoring: false));
   }

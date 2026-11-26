@@ -6,6 +6,7 @@ import 'package:myshop/core/widgets/app_toast.dart';
 
 import '../../../app/l10n/app_localizations.dart';
 import '../../../app/routes/app_router.dart';
+import '../../../app/theme/app_theme.dart';
 import '../../../core/domain/order_status.dart';
 import '../../../core/models/order.dart';
 import '../../../core/services/service_locator.dart';
@@ -518,12 +519,33 @@ class _OrderTrackingScreenState extends State<OrderTrackingScreen> {
     );
   }
 
+  void _openProductDetails(BuildContext context, OrderItem item) {
+    final pid = item.productId.trim();
+    if (pid.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('This product is no longer available.'),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+      return;
+    }
+    context.push(AppRoutes.productPath(pid));
+  }
+
   Widget _itemsCard(BuildContext context, Order order) {
+    final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
+
     return Card(
       elevation: 0,
+      color: isDark ? AppTheme.surfaceDark : Colors.white,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(12),
-        side: const BorderSide(color: Color(0xFFE2E8F0)),
+        borderRadius: BorderRadius.circular(16),
+        side: BorderSide(
+          color: isDark ? const Color(0xFF334155) : const Color(0xFFE2E8F0),
+          width: 1,
+        ),
       ),
       child: Padding(
         padding: const EdgeInsets.all(16),
@@ -532,122 +554,216 @@ class _OrderTrackingScreenState extends State<OrderTrackingScreen> {
           children: [
             Row(
               children: [
-                Icon(
-                  Icons.shopping_bag_outlined,
-                  size: 20,
-                  color: Theme.of(context).colorScheme.primary,
+                Container(
+                  padding: const EdgeInsets.all(6),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFFFEBEA),
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: const Icon(
+                    Icons.shopping_bag_outlined,
+                    size: 18,
+                    color: Color(0xFFB3261E),
+                  ),
                 ),
-                const SizedBox(width: 8),
+                const SizedBox(width: 10),
                 Text(
                   'Ordered Items (${order.items.length})',
                   style: const TextStyle(
                     fontWeight: FontWeight.bold,
-                    fontSize: 14,
+                    fontSize: 15,
+                    color: Color(0xFF1E293B),
                   ),
                 ),
               ],
             ),
-            const Divider(height: 20),
-            for (final item in order.items)
-              Padding(
-                padding: const EdgeInsets.symmetric(vertical: 6),
-                child: Row(
-                  children: [
-                    if (item.image.isNotEmpty)
-                      ClipRRect(
-                        borderRadius: BorderRadius.circular(8),
-                        child: Image.network(
-                          item.image,
-                          width: 44,
-                          height: 44,
-                          fit: BoxFit.cover,
-                          errorBuilder: (_, _, _) => Container(
-                            width: 44,
-                            height: 44,
-                            decoration: BoxDecoration(
-                              color: Colors.grey.shade100,
-                              borderRadius: BorderRadius.circular(8),
-                            ),
-                            child: const Icon(
-                              Icons.shopping_bag_outlined,
-                              size: 20,
-                              color: Colors.grey,
-                            ),
-                          ),
-                        ),
-                      )
-                    else
-                      Container(
-                        width: 44,
-                        height: 44,
-                        decoration: BoxDecoration(
-                          color: Colors.grey.shade100,
-                          borderRadius: BorderRadius.circular(8),
-                        ),
-                        child: const Icon(
-                          Icons.shopping_bag_outlined,
-                          size: 20,
-                          color: Colors.grey,
-                        ),
+            const SizedBox(height: 12),
+            Divider(
+              height: 1,
+              color: isDark ? const Color(0xFF334155) : const Color(0xFFF1F5F9),
+            ),
+            const SizedBox(height: 8),
+            for (int i = 0; i < order.items.length; i++) ...[
+              if (i > 0)
+                Divider(
+                  height: 16,
+                  color: isDark ? const Color(0xFF1E293B) : const Color(0xFFF8FAFC),
+                ),
+              () {
+                final item = order.items[i];
+                return Material(
+                  color: Colors.transparent,
+                  borderRadius: BorderRadius.circular(12),
+                  child: InkWell(
+                    key: Key('order-item-${item.productId}'),
+                    borderRadius: BorderRadius.circular(12),
+                    onTap: () => _openProductDetails(context, item),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        vertical: 8,
+                        horizontal: 6,
                       ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.center,
                         children: [
-                          Text(
-                            item.name.isNotEmpty ? item.name : item.productId,
-                            style: const TextStyle(
-                              fontWeight: FontWeight.w600,
-                              fontSize: 13.5,
+                          GestureDetector(
+                            key: Key('order-item-image-${item.productId}'),
+                            onTap: () => _openProductDetails(context, item),
+                            child: Container(
+                              width: 52,
+                              height: 52,
+                              decoration: BoxDecoration(
+                                color: isDark
+                                    ? AppTheme.surfaceDark
+                                    : const Color(0xFFF8FAFC),
+                                borderRadius: BorderRadius.circular(10),
+                                border: Border.all(
+                                  color: isDark
+                                      ? const Color(0xFF334155)
+                                      : const Color(0xFFE2E8F0),
+                                  width: 0.8,
+                                ),
+                              ),
+                              child: ClipRRect(
+                                borderRadius: BorderRadius.circular(9),
+                                child: item.image.isNotEmpty
+                                    ? Image.network(
+                                        item.image,
+                                        width: 52,
+                                        height: 52,
+                                        fit: BoxFit.cover,
+                                        errorBuilder: (_, _, _) => const Icon(
+                                          Icons.shopping_bag_outlined,
+                                          size: 22,
+                                          color: Color(0xFF94A3B8),
+                                        ),
+                                      )
+                                    : const Icon(
+                                        Icons.shopping_bag_outlined,
+                                        size: 22,
+                                        color: Color(0xFF94A3B8),
+                                      ),
+                              ),
                             ),
                           ),
-                          if (item.variantTitle.isNotEmpty)
-                            Padding(
-                              padding: const EdgeInsets.only(top: 2),
-                              child: Container(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 6,
-                                  vertical: 2,
+                          const SizedBox(width: 14),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                GestureDetector(
+                                  key: Key('order-item-name-${item.productId}'),
+                                  onTap: () =>
+                                      _openProductDetails(context, item),
+                                  child: Text(
+                                    item.name.isNotEmpty
+                                        ? item.name
+                                        : item.productId,
+                                    maxLines: 2,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(
+                                      fontWeight: FontWeight.w600,
+                                      fontSize: 13.5,
+                                      height: 1.25,
+                                    ),
+                                  ),
                                 ),
-                                decoration: BoxDecoration(
-                                  color: const Color(0xFFF1F5F9),
-                                  borderRadius: BorderRadius.circular(4),
+                                if (item.variantTitle.isNotEmpty)
+                                  Padding(
+                                    padding: const EdgeInsets.only(top: 4),
+                                    child: Container(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 7,
+                                        vertical: 2,
+                                      ),
+                                      decoration: BoxDecoration(
+                                        color: isDark
+                                            ? const Color(0xFF334155)
+                                            : const Color(0xFFF1F5F9),
+                                        borderRadius: BorderRadius.circular(5),
+                                      ),
+                                      child: Text(
+                                        item.variantTitle,
+                                        style: TextStyle(
+                                          fontSize: 11,
+                                          fontWeight: FontWeight.w600,
+                                          color: isDark
+                                              ? const Color(0xFFCBD5E1)
+                                              : const Color(0xFF475569),
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                const SizedBox(height: 3),
+                                Text(
+                                  '${item.qty} × ${formatCurrency(item.unitPrice)}',
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w500,
+                                    color: theme.colorScheme.onSurfaceVariant,
+                                  ),
                                 ),
-                                child: Text(
-                                  item.variantTitle,
-                                  style: const TextStyle(
-                                    fontSize: 11,
-                                    fontWeight: FontWeight.w600,
-                                    color: Color(0xFF475569),
+                                AddOnLines(addOns: item.addOns),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          Column(
+                            crossAxisAlignment: CrossAxisAlignment.end,
+                            children: [
+                              Text(
+                                formatCurrency(item.itemTotal),
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.bold,
+                                  fontSize: 14.5,
+                                ),
+                              ),
+                              const SizedBox(height: 6),
+                              InkWell(
+                                key: Key(
+                                  'order-item-buy-again-${item.productId}',
+                                ),
+                                onTap: () => _openProductDetails(context, item),
+                                borderRadius: BorderRadius.circular(8),
+                                child: Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 8,
+                                    vertical: 4,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: const Color(0xFFFFEBEA),
+                                    borderRadius: BorderRadius.circular(6),
+                                  ),
+                                  child: const Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Text(
+                                        'Buy Again',
+                                        style: TextStyle(
+                                          fontSize: 11,
+                                          fontWeight: FontWeight.bold,
+                                          color: Color(0xFFB3261E),
+                                        ),
+                                      ),
+                                      SizedBox(width: 3),
+                                      Icon(
+                                        Icons.arrow_forward_ios_rounded,
+                                        size: 9,
+                                        color: Color(0xFFB3261E),
+                                      ),
+                                    ],
                                   ),
                                 ),
                               ),
-                            ),
-                          const SizedBox(height: 2),
-                          Text(
-                            '${item.qty} × ${formatCurrency(item.unitPrice)}',
-                            style: TextStyle(
-                              fontSize: 12,
-                              color: Theme.of(
-                                context,
-                              ).colorScheme.onSurfaceVariant,
-                            ),
+                            ],
                           ),
-                          AddOnLines(addOns: item.addOns),
                         ],
                       ),
                     ),
-                    Text(
-                      formatCurrency(item.itemTotal),
-                      style: const TextStyle(
-                        fontWeight: FontWeight.bold,
-                        fontSize: 14,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
+                  ),
+                );
+              }(),
+            ],
           ],
         ),
       ),

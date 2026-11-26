@@ -250,12 +250,28 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
           continue;
         }
         final snap = VariantSnapshot.fromVariant(latest, v);
+        final minQ = latest.minimumQuantity > 0 ? latest.minimumQuantity : 1;
+        if (!snap.isUnlimitedStock && snap.stock < minQ) {
+          _unavailable.add(item.cartKey);
+          messages.add(
+            '${item.product.name} is unavailable for minimum required quantity ($minQ).',
+          );
+          continue;
+        }
         var qty = item.qty;
+        if (qty < minQ) {
+          qty = minQ;
+          messages.add(
+            'Adjusted ${item.product.name} quantity to minimum required ($minQ).',
+          );
+        }
         if (!snap.isUnlimitedStock && snap.stock < qty) {
           qty = snap.stock < 0 ? 0 : snap.stock;
-          if (qty == 0) {
+          if (qty < minQ) {
             _unavailable.add(item.cartKey);
-            messages.add(l10n.isOutOfStock(item.product.name));
+            messages.add(
+              '${item.product.name} is unavailable for minimum required quantity ($minQ).',
+            );
             continue;
           }
           messages.add(
@@ -276,12 +292,28 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
         }
       } else {
         final snap = VariantSnapshot.fromProduct(latest);
+        final minQ = latest.minimumQuantity > 0 ? latest.minimumQuantity : 1;
+        if (!snap.isUnlimitedStock && snap.stock < minQ) {
+          _unavailable.add(item.cartKey);
+          messages.add(
+            '${item.product.name} is unavailable for minimum required quantity ($minQ).',
+          );
+          continue;
+        }
         var qty = item.qty;
+        if (qty < minQ) {
+          qty = minQ;
+          messages.add(
+            'Adjusted ${item.product.name} quantity to minimum required ($minQ).',
+          );
+        }
         if (!snap.isUnlimitedStock && snap.stock < qty) {
           qty = snap.stock < 0 ? 0 : snap.stock;
-          if (qty == 0) {
+          if (qty < minQ) {
             _unavailable.add(item.cartKey);
-            messages.add(l10n.isOutOfStock(item.product.name));
+            messages.add(
+              '${item.product.name} is unavailable for minimum required quantity ($minQ).',
+            );
             continue;
           }
           messages.add(
@@ -458,6 +490,23 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
         setState(() => _placing = false);
         _snack(l10n.noOrderItemsAreAvailable);
         return;
+      }
+
+      for (final item in latestItems) {
+        if (item.qty < item.minQty) {
+          setState(() => _placing = false);
+          _snack(
+            '${item.product.name} requires a minimum quantity of ${item.minQty}.',
+          );
+          return;
+        }
+        if (!item.isUnlimitedStock && item.stock < item.minQty) {
+          setState(() => _placing = false);
+          _snack(
+            '${item.product.name} is unavailable for minimum required quantity (${item.minQty}).',
+          );
+          return;
+        }
       }
 
       final bills = _bills(CartState(items: latestItems));

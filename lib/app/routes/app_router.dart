@@ -179,12 +179,23 @@ String? appRouteRedirect(String loc) {
   }
 
   // On app startup or browser reload:
-  // 1. If user is NOT logged in: land on Home Screen (/home) by default, or stay on public deep link.
-  // 2. If user IS logged in: any screen reload preserves/moves to respective home.
+  // 1. Initial boot / app launch at Splash route ('/') must render Splash screen.
+  //    Splash screen displays branding and then navigates to Shopper Home (/home).
+  // 2. Default app startup must ALWAYS be Shopper / User.
+  // 3. Admin / Employee users who reload in their allowed workspace can stay there,
+  //    but fresh app launch at '/' starts on Splash and proceeds to /home.
   if (!AuthSession.hasCompletedInitialBoot) {
     AuthSession.markBootCompleted();
+
+    // Splash screen is always allowed on initial boot
+    if (loc == AppRoutes.splash) {
+      return null;
+    }
+
     if (AuthSession.currentUser == null) {
       final allowedExact = {
+        AppRoutes.splash,
+        AppRoutes.home,
         AppRoutes.role,
         AppRoutes.adminLogin,
         AppRoutes.employeeLogin,
@@ -192,7 +203,6 @@ String? appRouteRedirect(String loc) {
         AppRoutes.userSignup,
         AppRoutes.adminSignup,
         AppRoutes.companyOnboarding,
-        AppRoutes.home,
         AppRoutes.search,
         AppRoutes.cart,
       };
@@ -217,30 +227,37 @@ String? appRouteRedirect(String loc) {
 
       if (!allowed) return AppRoutes.home;
     } else {
-      if (AuthSession.isAdmin) {
-        if (loc != AppRoutes.admin) return AppRoutes.admin;
-      } else if (AuthSession.isEmployee) {
-        final home = employeeHomeFor(AuthSession.currentUser!);
-        if (loc != home) return home;
-      } else {
-        if (loc != AppRoutes.home) return AppRoutes.home;
+      // Authenticated users:
+      // If launching on /home, allow home.
+      if (loc == AppRoutes.home) return null;
+
+      // If reloading on admin routes:
+      if (loc == AppRoutes.admin || loc.startsWith('${AppRoutes.admin}/')) {
+        if (AuthSession.isAdmin) return null;
+        if (AuthSession.isEmployee && _isEmployeeAdminRoute(loc)) return null;
+        return AppRoutes.home;
+      }
+
+      // If reloading on employee routes:
+      if (loc == AppRoutes.employeeHome ||
+          loc.startsWith('${AppRoutes.employeeHome}/')) {
+        if (AuthSession.isEmployee) return null;
+        return AppRoutes.home;
       }
     }
     return null;
   }
 
-  // If user is authenticated, redirect away from auth selection & login screens
+  // If user is authenticated, redirect away from shopper user login/signup
   if (AuthSession.currentUser != null) {
-    if (loc == AppRoutes.role ||
-        loc == AppRoutes.userLogin ||
-        loc == AppRoutes.userSignup ||
-        loc == AppRoutes.adminLogin ||
-        loc == AppRoutes.employeeLogin) {
-      if (AuthSession.isAdmin) return AppRoutes.admin;
-      if (AuthSession.isEmployee) {
-        return employeeHomeFor(AuthSession.currentUser!);
-      }
+    if (loc == AppRoutes.userLogin || loc == AppRoutes.userSignup) {
       return AppRoutes.home;
+    }
+    if (loc == AppRoutes.adminLogin && AuthSession.isAdmin) {
+      return AppRoutes.admin;
+    }
+    if (loc == AppRoutes.employeeLogin && AuthSession.isEmployee) {
+      return employeeHomeFor(AuthSession.currentUser!);
     }
   }
 
@@ -261,12 +278,12 @@ String? appRouteRedirect(String loc) {
     if (AuthSession.isEmployee) {
       return _isEmployeeAdminRoute(loc) ? null : AppRoutes.adminOrders;
     }
-    return AppRoutes.role;
+    return AppRoutes.home;
   }
   if ((loc == AppRoutes.employeeHome ||
           loc.startsWith('${AppRoutes.employeeHome}/')) &&
       !AuthSession.isEmployee) {
-    return AppRoutes.role;
+    return AppRoutes.home;
   }
   return null;
 }

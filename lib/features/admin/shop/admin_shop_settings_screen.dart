@@ -1,7 +1,7 @@
 import 'dart:convert';
-import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:myshop/core/widgets/app_toast.dart';
 
 import '../../../app/l10n/app_localizations.dart';
@@ -46,6 +46,7 @@ class _AdminShopSettingsScreenState extends State<AdminShopSettingsScreen> {
   final _phone = TextEditingController();
   final _location = TextEditingController();
   final _minOrder = TextEditingController();
+  final _defaultMinQty = TextEditingController(text: '1');
   final _handling = TextEditingController();
   final _deliveryMinutes = TextEditingController();
   final _logo = TextEditingController();
@@ -59,6 +60,7 @@ class _AdminShopSettingsScreenState extends State<AdminShopSettingsScreen> {
     _phone,
     _location,
     _minOrder,
+    _defaultMinQty,
     _handling,
     _deliveryMinutes,
     _logo,
@@ -145,6 +147,7 @@ class _AdminShopSettingsScreenState extends State<AdminShopSettingsScreen> {
     _phone.text = company.phone;
     _location.text = company.location;
     _minOrder.text = _trimNumber(company.minOrderAmount);
+    _defaultMinQty.text = '${company.defaultMinimumQuantity > 0 ? company.defaultMinimumQuantity : 1}';
     _handling.text = '${company.handlingMinutes}';
     _deliveryMinutes.text = '${company.deliveryMinutes}';
     _logo.text = company.logoUrl;
@@ -177,6 +180,8 @@ class _AdminShopSettingsScreenState extends State<AdminShopSettingsScreen> {
     ],
     weeklyHours: _week,
     minOrderAmount: double.tryParse(_minOrder.text.trim()) ?? 0,
+    defaultMinimumQuantity:
+        int.tryParse(_defaultMinQty.text.trim()) ?? 1,
     handlingMinutes: int.tryParse(_handling.text.trim()) ?? 0,
     deliveryMinutes: int.tryParse(_deliveryMinutes.text.trim()) ?? 0,
   );
@@ -349,6 +354,14 @@ class _AdminShopSettingsScreenState extends State<AdminShopSettingsScreen> {
     final n = int.tryParse(v?.trim() ?? '');
     if (n == null || n < 1 || n > 1440) {
       return AppLocalizations.of(context).shopMinutesInvalid;
+    }
+    return null;
+  }
+
+  String? _validateMinQty(String? v) {
+    final n = int.tryParse(v?.trim() ?? '');
+    if (n == null || n < 1) {
+      return 'Enter a valid minimum quantity (at least 1)';
     }
     return null;
   }
@@ -846,6 +859,21 @@ class _AdminShopSettingsScreenState extends State<AdminShopSettingsScreen> {
               helperText: l10n.shopDeliveryMinutesHelper,
               border: const OutlineInputBorder(),
             ),
+          ),
+        ),
+        const SizedBox(height: 14),
+        TextFormField(
+          key: const Key('shop-default-min-qty-field'),
+          controller: _defaultMinQty,
+          keyboardType: TextInputType.number,
+          inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+          validator: _validateMinQty,
+          decoration: const InputDecoration(
+            labelText: 'Default Minimum Product Quantity',
+            helperText:
+                'Default minimum purchase quantity applied to newly added products',
+            border: OutlineInputBorder(),
+            suffixText: 'units',
           ),
         ),
       ],

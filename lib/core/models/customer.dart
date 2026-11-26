@@ -105,16 +105,78 @@ class AddressEntry {
     return parts.isEmpty ? 'Ahmedabad, Gujarat' : parts.join(', ');
   }
 
-  /// Returns short summary e.g. "Green Valley, Ahmedabad" or "Ahmedabad - 380001"
+  /// Returns short summary e.g. "ABC Residency, Satellite" or "Satellite, Ahmedabad"
   String get shortLocation {
+    final h = houseNo.trim();
     final area = address.trim();
     final c = city.trim();
     final pin = pincode.trim();
-    if (area.isNotEmpty && c.isNotEmpty) return '$area, $c';
+
+    if (h.isNotEmpty && area.isNotEmpty && !h.toLowerCase().contains(area.toLowerCase())) {
+      return '$h, $area';
+    }
+    if (area.isNotEmpty && c.isNotEmpty && !area.toLowerCase().contains(c.toLowerCase())) {
+      return '$area, $c';
+    }
+    if (h.isNotEmpty && c.isNotEmpty) return '$h, $c';
     if (area.isNotEmpty) return area;
     if (c.isNotEmpty && pin.isNotEmpty) return '$c - $pin';
     if (c.isNotEmpty) return c;
     return formattedAddress;
+  }
+
+  /// Returns standard 3-tier delivery address formatting:
+  /// Line 1: Society / Building Name, House / Street
+  /// Line 2: Area / Sublocality, City
+  /// Line 3: State - Pincode
+  ///
+  /// Example:
+  /// ABC Residency,
+  /// Satellite, Ahmedabad,
+  /// Gujarat - 380015
+  String get completeDeliveryAddress {
+    final h = houseNo.trim();
+    final addr = address.trim();
+    final l2 = line2.trim();
+    final c = city.trim();
+    final st = state.trim();
+    final pin = pincode.trim();
+
+    final line1Components = <String>[];
+    if (h.isNotEmpty) line1Components.add(h);
+    if (l2.isNotEmpty && !line1Components.contains(l2)) line1Components.add(l2);
+
+    final line2Components = <String>[];
+    if (addr.isNotEmpty && !line1Components.contains(addr)) {
+      line2Components.add(addr);
+    }
+    if (c.isNotEmpty && !line2Components.contains(c) && !line1Components.contains(c)) {
+      line2Components.add(c);
+    }
+
+    String line3 = '';
+    if (st.isNotEmpty && pin.isNotEmpty) {
+      line3 = '$st - $pin';
+    } else if (st.isNotEmpty) {
+      line3 = st;
+    } else if (pin.isNotEmpty) {
+      line3 = pin;
+    }
+
+    final lines = <String>[
+      if (line1Components.isNotEmpty)
+        line2Components.isNotEmpty || line3.isNotEmpty
+            ? '${line1Components.join(', ')},'
+            : line1Components.join(', '),
+      if (line2Components.isNotEmpty)
+        line3.isNotEmpty
+            ? '${line2Components.join(', ')},'
+            : line2Components.join(', '),
+      if (line3.isNotEmpty) line3,
+    ];
+
+    if (lines.isEmpty) return formattedAddress;
+    return lines.join('\n');
   }
 
   AddressEntry copyWith({

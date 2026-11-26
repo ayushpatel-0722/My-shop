@@ -1,4 +1,5 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
@@ -41,6 +42,13 @@ class _AdminLoginScreenState extends State<AdminLoginScreen> {
     super.dispose();
   }
 
+  Widget _wrapAutofill({required Key key, required Widget child}) {
+    if (kIsWeb) {
+      return KeyedSubtree(key: key, child: child);
+    }
+    return AutofillGroup(key: key, child: child);
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
@@ -77,7 +85,7 @@ class _AdminLoginScreenState extends State<AdminLoginScreen> {
               ),
               const SizedBox(height: 20),
               if (_step == 1)
-                AutofillGroup(
+                _wrapAutofill(
                   key: const ValueKey('admin_step1_autofill_group'),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -116,7 +124,7 @@ class _AdminLoginScreenState extends State<AdminLoginScreen> {
                   ),
                 )
               else
-                AutofillGroup(
+                _wrapAutofill(
                   key: const ValueKey('admin_step2_autofill_group'),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,

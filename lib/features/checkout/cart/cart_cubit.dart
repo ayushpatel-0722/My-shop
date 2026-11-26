@@ -80,6 +80,11 @@ class CartCubit extends Cubit<CartState> {
       addOns: addOns,
     );
 
+    // Prevent adding to cart if item is out of stock (available stock < minimum quantity).
+    if (!line.isInStock) {
+      return;
+    }
+
     final i = items.indexWhere(
       (e) => e.cartKey == line.cartKey && e.companyId == resolvedCompanyId,
     );
@@ -120,15 +125,31 @@ class CartCubit extends Cubit<CartState> {
     emit(state.copyWith(items: items));
   }
 
-  /// −1 (no-op at quantity 1 — removing is an explicit action).
+  /// −1 (no-op at minimum quantity — removing is an explicit action).
   void decrementByCartKey(String cartKey) {
     final items = state.items
         .map(
-          (e) => e.cartKey == cartKey && e.qty > 1
+          (e) => e.cartKey == cartKey && e.qty > e.minQty
               ? e.copyWith(qty: e.qty - 1)
               : e,
         )
         .toList();
+    _persist(items);
+    emit(state.copyWith(items: items));
+  }
+
+  /// Manually updates line quantity clamped between minQty and maxQty.
+  void updateQuantityByCartKey(String cartKey, int quantity) {
+    final items = state.items.map((e) {
+      if (e.cartKey == cartKey) {
+        final minQ = e.minQty;
+        final maxQ = e.maxQty;
+        var valid = quantity < minQ ? minQ : quantity;
+        if (valid > maxQ) valid = maxQ;
+        return e.copyWith(qty: valid);
+      }
+      return e;
+    }).toList();
     _persist(items);
     emit(state.copyWith(items: items));
   }

@@ -146,15 +146,15 @@ void main() {
       expect(find.text('Liked Item 1'), findsOneWidget);
     });
 
-    testWidgets('the Saved card shows how many, and opens the list too', (
+    testWidgets('the Likes card shows how many, and opens the list too', (
       tester,
     ) async {
       await like(tester, 0);
       await like(tester, 1);
       await open(tester, const AccountScreen());
-      expect(find.text('Saved'), findsOneWidget);
+      expect(find.text('Likes'), findsOneWidget);
       expect(find.text('2'), findsOneWidget);
-      await tester.tap(find.text('Saved'));
+      await tester.tap(find.text('Likes'));
       await settle(tester);
       expect(find.byType(LikedProductsScreen), findsOneWidget);
     });

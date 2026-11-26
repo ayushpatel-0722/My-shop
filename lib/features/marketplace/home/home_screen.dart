@@ -1097,7 +1097,10 @@ class _HomeScreenState extends State<HomeScreen> {
     // code) get the card's full width instead of sharing it with the button.
     final copyButton = InkWell(
       onTap: () {
-        setState(() => _claimedVouchers.add(v.id));
+        setState(() {
+          _claimedVouchers.clear();
+          _claimedVouchers.add(v.id);
+        });
         onClaimed?.call();
         Clipboard.setData(ClipboardData(text: v.code));
         ScaffoldMessenger.of(context).hideCurrentSnackBar();
@@ -1113,9 +1116,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
-                    AppLocalizations.of(
-                      context,
-                    ).couponCopiedApplyAtCheckout(v.code),
+                    'Voucher "${v.code}" copied to clipboard! Apply at checkout',
                     overflow: TextOverflow.ellipsis,
                   ),
                 ),

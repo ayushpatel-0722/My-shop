@@ -46,6 +46,12 @@ class VariantSnapshot {
 
   bool get isInStock => isUnlimitedStock || stock > 0;
 
+  bool isAvailableForMinQty(int minQty) {
+    if (isUnlimitedStock) return true;
+    final effectiveMin = minQty > 0 ? minQty : 1;
+    return stock >= effectiveMin && stock > 0;
+  }
+
   /// Builds the snapshot of [variant] as sold with [product].
   ///
   /// The size of the pack comes from the variant's own `unitValue/unitType`;
@@ -144,6 +150,9 @@ class CartItem {
     this.addOns = const [],
   });
 
+  /// Effective minimum purchase quantity for this cart line.
+  int get minQty => product.minimumQuantity > 0 ? product.minimumQuantity : 1;
+
   /// Builds a line carrying a full snapshot of the selected variant.
   factory CartItem.fromSelection({
     required String companyId,
@@ -165,6 +174,7 @@ class CartItem {
         resolved = product.variants[idx];
       }
     }
+    final minQ = product.minimumQuantity > 0 ? product.minimumQuantity : 1;
     return CartItem(
       companyId: companyId,
       companyName: companyName,
@@ -172,7 +182,7 @@ class CartItem {
       variant: resolved != null
           ? VariantSnapshot.fromVariant(product, resolved)
           : VariantSnapshot.fromProduct(product),
-      qty: qty < 1 ? 1 : qty,
+      qty: qty < minQ ? minQ : qty,
       addOns: List<AddOnSnapshot>.unmodifiable(addOns),
     );
   }
@@ -363,10 +373,24 @@ class CartItem {
     return product.isUnlimitedStock ? null : product.stockQty;
   }
 
-  bool get isInStock => trackedStock == null || trackedStock! > 0;
+  bool get isUnlimitedStock => trackedStock == null;
+  int get stock => trackedStock ?? 99;
+
+  /// True when the line has sufficient stock to meet its minimum purchase quantity.
+  /// Availability condition:
+  /// `availableStock >= minimumQuantity` → In Stock
+  /// `availableStock < minimumQuantity` → Out of Stock
+  bool get isInStock {
+    if (isUnlimitedStock) return true;
+    return trackedStock != null && trackedStock! >= minQty && trackedStock! > 0;
+  }
 
   /// Largest quantity the stepper may reach (99 when stock is untracked).
-  int get maxQty => trackedStock == null ? 99 : trackedStock!.clamp(1, 99);
+  int get maxQty {
+    if (trackedStock == null) return 99;
+    if (trackedStock! < minQty) return 0;
+    return trackedStock!.clamp(0, 99);
+  }
 
   /// Amber chip text shown next to the stepper when stock is running out.
   ///

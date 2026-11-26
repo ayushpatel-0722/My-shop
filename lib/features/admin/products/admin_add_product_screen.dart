@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:uuid/uuid.dart';
 
@@ -70,6 +71,7 @@ class _AdminAddProductScreenState extends State<AdminAddProductScreen> {
   final _unitCtrl = TextEditingController(text: '1');
   final _unitTypeCtrl = TextEditingController(text: 'pieces');
   final _stockCtrl = TextEditingController(text: '10');
+  final _minQtyCtrl = TextEditingController(text: '1');
 
   // Stock inventory mode: 'specific' | 'unlimited' | 'out_of_stock'
   String _stockMode = 'specific';
@@ -158,8 +160,8 @@ class _AdminAddProductScreenState extends State<AdminAddProductScreen> {
           'PROD-${DateTime.now().millisecondsSinceEpoch.toString().substring(7)}';
     }
 
-    if (_companyName.isEmpty && _companyId.isNotEmpty) {
-      _loadCompanyName(_companyId);
+    if (_companyId.isNotEmpty) {
+      _loadCompanyDetails(_companyId);
     }
   }
 
@@ -261,6 +263,7 @@ class _AdminAddProductScreenState extends State<AdminAddProductScreen> {
         : p.unit.toString();
     _unitTypeCtrl.text = p.unitType.isNotEmpty ? p.unitType : 'pieces';
     _stockCtrl.text = p.stockQty.toString();
+    _minQtyCtrl.text = (p.minimumQuantity > 0 ? p.minimumQuantity : 1).toString();
 
     if (p.isUnlimitedStock) {
       _stockMode = 'unlimited';
@@ -316,8 +319,8 @@ class _AdminAddProductScreenState extends State<AdminAddProductScreen> {
         setState(() {
           _initFromProduct(p);
         });
-        if (_companyName.isEmpty && _companyId.isNotEmpty) {
-          _loadCompanyName(_companyId);
+        if (_companyId.isNotEmpty) {
+          _loadCompanyDetails(_companyId);
         }
       }
     } catch (_) {
@@ -327,11 +330,18 @@ class _AdminAddProductScreenState extends State<AdminAddProductScreen> {
     }
   }
 
-  Future<void> _loadCompanyName(String cid) async {
+  Future<void> _loadCompanyDetails(String cid) async {
     try {
       final comp = await repo.company(cid);
-      if (comp != null && comp.name.isNotEmpty && mounted) {
-        setState(() => _companyName = comp.name);
+      if (comp != null && mounted) {
+        if (_companyName.isEmpty && comp.name.isNotEmpty) {
+          setState(() => _companyName = comp.name);
+        }
+        if (!isEditMode) {
+          final defaultMin =
+              comp.defaultMinimumQuantity > 0 ? comp.defaultMinimumQuantity : 1;
+          _minQtyCtrl.text = '$defaultMin';
+        }
       }
     } catch (_) {}
   }
@@ -346,6 +356,7 @@ class _AdminAddProductScreenState extends State<AdminAddProductScreen> {
     _unitCtrl.dispose();
     _unitTypeCtrl.dispose();
     _stockCtrl.dispose();
+    _minQtyCtrl.dispose();
     _policyCtrl.dispose();
     for (final entry in _specControllers) {
       entry.key.dispose();
@@ -1995,6 +2006,7 @@ class _AdminAddProductScreenState extends State<AdminAddProductScreen> {
             allDetails[i].copyWith(order: i),
         ],
         policy: _policyCtrl.text.trim(),
+        minimumQuantity: int.tryParse(_minQtyCtrl.text.trim()) ?? 1,
         addOns: _addOns,
         addOnSelection: _addOnSelection,
       );
@@ -2657,6 +2669,33 @@ class _AdminAddProductScreenState extends State<AdminAddProductScreen> {
                             : null,
                       );
 
+                      final minQtyField = TextFormField(
+                        key: const Key('admin-product-min-qty-field'),
+                        controller: _minQtyCtrl,
+                        keyboardType: TextInputType.number,
+                        inputFormatters: [
+                          FilteringTextInputFormatter.digitsOnly,
+                        ],
+                        decoration: const InputDecoration(
+                          labelText: 'Minimum Purchase Quantity',
+                          hintText: 'e.g. 1, 5, 10',
+                          helperText:
+                              'Customers cannot purchase below this quantity',
+                          prefixIcon: Icon(Icons.shopping_cart_outlined),
+                          suffixText: 'units',
+                        ),
+                        validator: (v) {
+                          if (v == null || v.trim().isEmpty) {
+                            return 'Please enter minimum purchase quantity';
+                          }
+                          final n = int.tryParse(v.trim());
+                          if (n == null || n < 1) {
+                            return 'Minimum quantity must be at least 1';
+                          }
+                          return null;
+                        },
+                      );
+
                       return Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
@@ -2934,6 +2973,8 @@ class _AdminAddProductScreenState extends State<AdminAddProductScreen> {
                               );
                             }).toList(),
                           ),
+                          const SizedBox(height: 16),
+                          minQtyField,
                           const SizedBox(height: 16),
                           Material(
                             color: Colors.transparent,

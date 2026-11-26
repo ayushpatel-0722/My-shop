@@ -6,8 +6,11 @@ import 'package:myshop/core/services/auth_session.dart';
 import 'package:myshop/core/services/service_locator.dart';
 import 'package:myshop/main.dart';
 
+import 'package:shared_preferences/shared_preferences.dart';
+
 void main() {
   setUp(() {
+    SharedPreferences.setMockInitialValues({});
     AuthSession.set(null, restoring: false);
     AuthSession.hasCompletedInitialBoot = true;
   });
@@ -17,6 +20,7 @@ void main() {
 
     await tester.pumpWidget(const Bootstrap(firebaseReady: false));
     await tester.pumpAndSettle();
+    await tester.pump(const Duration(seconds: 2));
 
     expect(find.byType(MaterialApp), findsOneWidget);
   });

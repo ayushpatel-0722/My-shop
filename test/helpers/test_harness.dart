@@ -290,24 +290,12 @@ Widget buildTestApp(
 }) {
   final shell = MediaQuery(
     data: MediaQueryData(size: size),
-    child: MultiBlocProvider(
-      providers: [
-        if (authCubit != null)
-          BlocProvider<AuthCubit>.value(value: authCubit)
-        else if (user != null)
-          BlocProvider<AuthCubit>.value(value: AuthCubit.seeded(user)),
-        BlocProvider<CartCubit>.value(value: cartCubit ?? CartCubit()),
-        BlocProvider<WishlistCubit>.value(
-          value: wishlistCubit ?? WishlistCubit(),
-        ),
-        BlocProvider<LocaleCubit>(create: (_) => LocaleCubit()),
-      ],
-      child: child,
-    ),
+    child: child,
   );
 
+  final Widget app;
   if (withRouter) {
-    return MaterialApp.router(
+    app = MaterialApp.router(
       theme: AppTheme.light(),
       darkTheme: AppTheme.dark(),
       locale: const Locale('en'),
@@ -315,15 +303,32 @@ Widget buildTestApp(
       localizationsDelegates: AppLocalizations.localizationsDelegates,
       routerConfig: buildTestRouter(shell, extraRoutes: extraRoutes),
     );
+  } else {
+    app = MaterialApp(
+      theme: AppTheme.light(),
+      darkTheme: AppTheme.dark(),
+      locale: const Locale('en'),
+      supportedLocales: AppLocalizations.supportedLocales,
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      home: shell,
+    );
   }
 
-  return MaterialApp(
-    theme: AppTheme.light(),
-    darkTheme: AppTheme.dark(),
-    locale: const Locale('en'),
-    supportedLocales: AppLocalizations.supportedLocales,
-    localizationsDelegates: AppLocalizations.localizationsDelegates,
-    home: shell,
+  return MultiBlocProvider(
+    providers: [
+      if (authCubit != null)
+        BlocProvider<AuthCubit>.value(value: authCubit)
+      else if (user != null)
+        BlocProvider<AuthCubit>.value(value: AuthCubit.seeded(user))
+      else
+        BlocProvider<AuthCubit>.value(value: AuthCubit.unauthenticated()),
+      BlocProvider<CartCubit>.value(value: cartCubit ?? CartCubit()),
+      BlocProvider<WishlistCubit>.value(
+        value: wishlistCubit ?? WishlistCubit(),
+      ),
+      BlocProvider<LocaleCubit>(create: (_) => LocaleCubit()),
+    ],
+    child: app,
   );
 }
 
@@ -336,6 +341,7 @@ Future<void> pumpTestApp(
   CartCubit? cartCubit,
   WishlistCubit? wishlistCubit,
   Size size = const Size(1600, 2400),
+  List<GoRoute> extraRoutes = const <GoRoute>[],
 }) async {
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1.0;
@@ -351,6 +357,7 @@ Future<void> pumpTestApp(
       cartCubit: cartCubit,
       wishlistCubit: wishlistCubit,
       size: size,
+      extraRoutes: extraRoutes,
     ),
   );
   await tester.pumpAndSettle();

@@ -625,13 +625,15 @@ class _OrdersScreenState extends State<OrdersScreen> {
         color: isDark ? AppTheme.surfaceContainerDark : Colors.white,
         borderRadius: BorderRadius.circular(16),
         border: Border.all(
-          color: isDark ? AppTheme.borderDark : const Color(0xFFF0F2F5),
+          color: isDark ? AppTheme.borderDark : const Color(0xFFE2E8F0),
         ),
-        boxShadow: const [
+        boxShadow: [
           BoxShadow(
-            color: Color.fromRGBO(0, 0, 0, 0.03),
-            blurRadius: 10,
-            offset: Offset(0, 2),
+            color: isDark
+                ? const Color.fromRGBO(0, 0, 0, 0.22)
+                : const Color.fromRGBO(15, 23, 42, 0.05),
+            blurRadius: 12,
+            offset: const Offset(0, 3),
           ),
         ],
       ),
@@ -733,7 +735,7 @@ class _OrdersScreenState extends State<OrdersScreen> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   const Text(
-                    'TOTAL',
+                    'TOTAL AMOUNT',
                     style: TextStyle(
                       fontSize: 11,
                       fontWeight: FontWeight.w600,
@@ -742,27 +744,43 @@ class _OrdersScreenState extends State<OrdersScreen> {
                     ),
                   ),
                   const SizedBox(height: 3),
-                  Row(
-                    children: [
-                      Text(
-                        formatCurrency(order.totalAmount),
-                        style: TextStyle(
-                          fontSize: 14,
-                          fontWeight: FontWeight.bold,
-                          color: isDark
-                              ? Colors.white
-                              : const Color(0xFF1E2229),
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      _PaymentChip(paid: order.isPaid),
-                    ],
+                  Text(
+                    formatCurrency(order.totalAmount),
+                    style: TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.bold,
+                      color: isDark
+                          ? Colors.white
+                          : const Color(0xFF1E2229),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(width: 24),
+
+              // 3. Payment Status
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text(
+                    'PAYMENT STATUS',
+                    style: TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w600,
+                      color: Color(0xFF64748B),
+                      letterSpacing: 0.5,
+                    ),
+                  ),
+                  const SizedBox(height: 3),
+                  _PaymentChip(
+                    paid: order.isPaid,
+                    paymentStatus: order.paymentStatus,
                   ),
                 ],
               ),
               const SizedBox(width: 32),
 
-              // 3. Store Identity
+              // 4. Store Identity
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -923,28 +941,9 @@ class _OrdersScreenState extends State<OrdersScreen> {
                   ],
                 ],
               ),
-              const SizedBox(height: 8),
+              const SizedBox(height: 14),
 
-              // Status Progress Indicator
-              ClipRRect(
-                borderRadius: BorderRadius.circular(3),
-                child: LinearProgressIndicator(
-                  key: Key('order-progress-${order.id}'),
-                  value: OrderEta.progress(order.orderStatus),
-                  minHeight: 5,
-                  backgroundColor: isDark
-                      ? AppTheme.borderDark
-                      : const Color(0xFFF1F5F9),
-                  valueColor: AlwaysStoppedAnimation<Color>(
-                    order.isCancelled
-                        ? const Color(0xFFDC2626)
-                        : order.canBeReviewed
-                        ? const Color(0xFF1E8F66)
-                        : const Color(0xFFFF5247),
-                  ),
-                ),
-              ),
-              const SizedBox(height: 18),
+              // Items and Actions 2-Column Split
 
               // Items and Actions 2-Column Split
               Row(
@@ -1146,23 +1145,8 @@ class _OrdersScreenState extends State<OrdersScreen> {
         ),
         const SizedBox(height: 8),
 
-        // Buy It Again Button
-        OutlinedButton.icon(
-          key: Key('reorder-${order.id}'),
-          onPressed: () => _reorder(context, order),
-          icon: const Icon(Icons.refresh, size: 16),
-          label: Text(
-            l10n.reorder,
-            style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13),
-          ),
-          style: OutlinedButton.styleFrom(
-            visualDensity: VisualDensity.compact,
-            padding: const EdgeInsets.symmetric(vertical: 10),
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(8),
-            ),
-          ),
-        ),
+        // Buy It Again Button (scoped loading & stock/min-qty validation)
+        _ReorderButton(order: order, expanded: true),
 
         // Cancel Order Button
         if (order.isOpen) ...[
@@ -1238,8 +1222,20 @@ class _OrdersScreenState extends State<OrdersScreen> {
             child: OutlinedButton.icon(
               key: Key('rate-items-${order.id}'),
               onPressed: () => showOrderReviewSheet(context, order),
-              icon: Icon(Icons.star_outline, color: Colors.amber.shade700),
-              label: Text(AppLocalizations.of(context).reviewRateYourItems),
+              icon: Icon(Icons.star_outline, size: 16, color: Colors.amber.shade700),
+              label: Text(
+                AppLocalizations.of(context).reviewRateYourItems,
+                style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13),
+              ),
+              style: OutlinedButton.styleFrom(
+                foregroundColor: Colors.amber.shade900,
+                side: BorderSide(color: Colors.amber.shade600),
+                visualDensity: VisualDensity.compact,
+                padding: const EdgeInsets.symmetric(vertical: 10),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(8),
+                ),
+              ),
             ),
           ),
         ],
@@ -1256,13 +1252,17 @@ class _OrdersScreenState extends State<OrdersScreen> {
     required String userId,
     required bool canReview,
   }) {
+    final dividerColor =
+        isDark ? AppTheme.borderDark : const Color(0xFFF1F5F9);
+
     return Padding(
       padding: const EdgeInsets.all(16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Top row: store identity + payment hint + status.
+          // Top row: Order ID + Date/Time + Store on left, Order Status badge on right.
           Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               _StoreAvatar(
                 logoUrl: company?.logoUrl ?? '',
@@ -1270,90 +1270,63 @@ class _OrdersScreenState extends State<OrdersScreen> {
               ),
               const SizedBox(width: 10),
               Expanded(
-                child: Text(
-                  order.companyName.isEmpty
-                      ? AppLocalizations.of(context).store2
-                      : order.companyName,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontWeight: FontWeight.bold,
-                    fontSize: 15,
-                    color: isDark ? Colors.white : const Color(0xFF1E2229),
-                  ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      l10n.order3(order.reference),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontWeight: FontWeight.w700,
+                        fontSize: 15,
+                        color: isDark ? Colors.white : const Color(0xFF1E2229),
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      '${order.companyName.isEmpty ? l10n.store2 : order.companyName} • ${formatDate(order.createdAt)}',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w500,
+                        color: isDark
+                            ? const Color(0xFF94A3B8)
+                            : const Color(0xFF64748B),
+                      ),
+                    ),
+                  ],
                 ),
               ),
-              const SizedBox(width: 6),
-              _PaymentIcon(paid: order.isPaid),
               const SizedBox(width: 8),
               OrderStatusBadge(status: order.orderStatus),
             ],
           ),
-          const SizedBox(height: 10),
 
-          // Meta row: reference + date, progress bar along its edge.
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  Text(
-                    AppLocalizations.of(context).order3(order.reference),
-                    style: TextStyle(
-                      fontWeight: FontWeight.w600,
-                      fontSize: 13,
-                      color: isDark
-                          ? const Color(0xFFCBD5E1)
-                          : const Color(0xFF4B5563),
-                    ),
-                  ),
-                  const Spacer(),
-                  Text(
-                    formatDate(order.createdAt),
-                    style: const TextStyle(
-                      fontSize: 12,
-                      color: Color(0xFF9CA3AF),
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 8),
-              ClipRRect(
-                borderRadius: BorderRadius.circular(2),
-                child: LinearProgressIndicator(
-                  key: Key('order-progress-${order.id}'),
-                  value: OrderEta.progress(order.orderStatus),
-                  minHeight: 4,
-                  backgroundColor: isDark
-                      ? AppTheme.borderDark
-                      : const Color(0xFFF3F4F6),
-                  valueColor: AlwaysStoppedAnimation<Color>(
-                    order.isCancelled
-                        ? const Color(0xFFDC2626)
-                        : order.canBeReviewed
-                        ? const Color(0xFF1E8F66)
-                        : const Color(0xFFFF5247),
-                  ),
-                ),
-              ),
-            ],
+          // Divider 1: between Header and Items
+          Divider(
+            height: 24,
+            thickness: 1,
+            color: dividerColor,
           ),
-          const SizedBox(height: 12),
 
           // Item preview: thumbnails + "+N more".
           _ItemPreview(order: order, isDark: isDark),
-          const SizedBox(height: 12),
 
           // Delivery ETA while the parcel is actually moving.
           _etaLine(order, company),
 
           if (order.isCancelled) ...[
+            const SizedBox(height: 8),
             Container(
-              margin: const EdgeInsets.only(bottom: 10),
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
               decoration: BoxDecoration(
                 color: const Color(0xFFDC2626).withValues(alpha: 0.08),
                 borderRadius: BorderRadius.circular(6),
+                border: Border.all(
+                  color: const Color(0xFFDC2626).withValues(alpha: 0.2),
+                ),
               ),
               child: Row(
                 children: [
@@ -1378,84 +1351,256 @@ class _OrdersScreenState extends State<OrdersScreen> {
             ),
           ],
 
-          // Bottom row: total + payment status.
-          Row(
-            children: [
-              Text(
-                formatCurrency(order.totalAmount),
-                style: TextStyle(
-                  fontWeight: FontWeight.bold,
-                  fontSize: 16,
-                  color: isDark ? Colors.white : const Color(0xFF1E2229),
+          // Dedicated Rate Your Items Section on completed reviewable orders
+          if (canReview) ...[
+            const SizedBox(height: 12),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+              decoration: BoxDecoration(
+                color: isDark
+                    ? const Color(0xFF2E2415)
+                    : const Color(0xFFFFFBEB),
+                borderRadius: BorderRadius.circular(10),
+                border: Border.all(
+                  color: isDark
+                      ? const Color(0xFF6B4F1A)
+                      : const Color(0xFFFDE68A),
                 ),
               ),
-              const Spacer(),
-              _PaymentChip(paid: order.isPaid),
-            ],
+              child: Row(
+                children: [
+                  Icon(
+                    Icons.star_rounded,
+                    size: 20,
+                    color: Colors.amber.shade700,
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      'Rate your experience with these items',
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                        color: isDark
+                            ? const Color(0xFFFDE68A)
+                            : const Color(0xFF92400E),
+                      ),
+                    ),
+                  ),
+                  OutlinedButton.icon(
+                    key: Key('rate-items-${order.id}'),
+                    onPressed: () => showOrderReviewSheet(context, order),
+                    icon: Icon(
+                      Icons.star_outline,
+                      size: 14,
+                      color: Colors.amber.shade800,
+                    ),
+                    label: Text(
+                      AppLocalizations.of(context).reviewRateYourItems,
+                      style: const TextStyle(
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: Colors.amber.shade900,
+                      side: BorderSide(color: Colors.amber.shade600),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 4,
+                      ),
+                      minimumSize: const Size(0, 30),
+                      visualDensity: VisualDensity.compact,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+
+          // Divider 2: between Items/Reviews and Amount/Actions
+          // Open Order Actions: Track Order & Cancel / In Progress
+          if (order.isOpen) ...[
+            const SizedBox(height: 12),
+            Row(
+              children: [
+                Expanded(
+                  child: OutlinedButton.icon(
+                    icon: const Icon(Icons.info_outline, size: 15),
+                    label: Text(
+                      l10n.trackOrder,
+                      style: const TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    style: OutlinedButton.styleFrom(
+                      padding: const EdgeInsets.symmetric(
+                        vertical: 6,
+                        horizontal: 8,
+                      ),
+                      visualDensity: VisualDensity.compact,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                    ),
+                    onPressed: () => context.push(
+                      AppRoutes.orderPath(order.id, companyId: order.companyId),
+                    ),
+                  ),
+                ),
+                if (OrderStatusRules.isCustomerCancellable(order.orderStatus)) ...[
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: OutlinedButton.icon(
+                      key: Key('cancel-order-${order.id}'),
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: Theme.of(context).colorScheme.error,
+                        side: BorderSide(
+                          color: Theme.of(context)
+                              .colorScheme
+                              .error
+                              .withValues(alpha: 0.4),
+                        ),
+                        visualDensity: VisualDensity.compact,
+                        padding: const EdgeInsets.symmetric(
+                          vertical: 6,
+                          horizontal: 8,
+                        ),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                      ),
+                      icon: _cancellingOrderIds.contains(order.id)
+                          ? const SizedBox(
+                              width: 12,
+                              height: 12,
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            )
+                          : const Icon(Icons.cancel_outlined, size: 14),
+                      label: const Text(
+                        'Cancel Order',
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      onPressed: _cancellingOrderIds.contains(order.id)
+                          ? null
+                          : () => _confirmCancelOrder(context, order, userId),
+                    ),
+                  ),
+                ] else ...[
+                  const SizedBox(width: 8),
+                  Tooltip(
+                    message:
+                        OrderStatusRules.customerCancellationIneligibleReason(
+                          order.orderStatus,
+                        ) ??
+                        'Orders can only be cancelled while pending.',
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 6,
+                      ),
+                      decoration: BoxDecoration(
+                        color: Theme.of(context)
+                            .colorScheme
+                            .surfaceContainerHighest
+                            .withValues(alpha: 0.5),
+                        borderRadius: BorderRadius.circular(6),
+                      ),
+                      child: Text(
+                        'In Progress',
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: Theme.of(context).colorScheme.outline,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ],
+
+          // Divider 2: between Items/Reviews/OpenActions and Amount/Reorder
+          Divider(
+            height: 24,
+            thickness: 1,
+            color: dividerColor,
           ),
 
-          // Action row.
-          _actionRow(context, order),
+          // Bottom section: Total Amount & Payment Status + Re-order button.
+          Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            runSpacing: 12,
+            spacing: 12,
+            children: [
+              Wrap(
+                spacing: 20,
+                runSpacing: 8,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Total Amount',
+                        style: TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w600,
+                          color: isDark
+                              ? const Color(0xFF94A3B8)
+                              : const Color(0xFF64748B),
+                          letterSpacing: 0.3,
+                        ),
+                      ),
+                      const SizedBox(height: 3),
+                      Text(
+                        formatCurrency(order.totalAmount),
+                        style: TextStyle(
+                          fontWeight: FontWeight.bold,
+                          fontSize: 16,
+                          color: isDark ? Colors.white : const Color(0xFF1E2229),
+                        ),
+                      ),
+                    ],
+                  ),
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Payment Status',
+                        style: TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w600,
+                          color: isDark
+                              ? const Color(0xFF94A3B8)
+                              : const Color(0xFF64748B),
+                          letterSpacing: 0.3,
+                        ),
+                      ),
+                      const SizedBox(height: 3),
+                      _PaymentChip(
+                        paid: order.isPaid,
+                        paymentStatus: order.paymentStatus,
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+              _ReorderButton(order: order),
+            ],
+          ),
         ],
       ),
     );
-  }
-
-  Future<void> _reorder(BuildContext context, Order order) async {
-    final cart = context.read<CartCubit>();
-    var added = 0;
-    var missing = 0;
-
-    for (final line in order.items) {
-      final product = await repo.product(line.productId);
-      if (product == null) {
-        missing++;
-        continue;
-      }
-      final variant = line.variantSku.isEmpty
-          ? null
-          : product.variants.firstWhereOrNull((v) => v.sku == line.variantSku);
-      cart.add(
-        product,
-        variant: variant,
-        companyId: order.companyId,
-        companyName: order.companyName,
-        qty: line.qty,
-      );
-      added++;
-    }
-
-    if (!context.mounted) return;
-    final messenger = ScaffoldMessenger.of(context)..hideCurrentSnackBar();
-    if (added > 0) {
-      messenger.showAppToast(
-        SnackBar(
-          content: Text(
-            missing > 0
-                ? AppLocalizations.of(
-                    context,
-                  ).addedToCartNoLongerAvailable(added, '$missing')
-                : AppLocalizations.of(context).itemsAddedToCart(added),
-          ),
-          duration: const Duration(seconds: 2),
-          behavior: SnackBarBehavior.floating,
-          action: SnackBarAction(
-            label: AppLocalizations.of(context).viewCart,
-            onPressed: () => context.push(AppRoutes.cart),
-          ),
-        ),
-      );
-    } else {
-      messenger.showAppToast(
-        SnackBar(
-          content: Text(
-            AppLocalizations.of(context).theseProductsAreNoLongerAvailable,
-          ),
-          duration: const Duration(seconds: 2),
-          behavior: SnackBarBehavior.floating,
-        ),
-      );
-    }
   }
 
   /// The one-line ETA shown under the item preview for moving orders.
@@ -1482,104 +1627,6 @@ class _OrdersScreenState extends State<OrdersScreen> {
               color: pickup ? const Color(0xFF7C3AED) : const Color(0xFF2563EB),
             ),
           ),
-        ],
-      ),
-    );
-  }
-
-  /// Status-dependent actions: track, cancel, one-tap reorder, and the tappable
-  /// star-rating shortcut on completed-but-unreviewed orders.
-  Widget _actionRow(BuildContext context, Order order) {
-    final canReview = order.canBeReviewed;
-    final userId = context.read<AuthCubit>().currentUser?.id ?? '';
-
-    return Padding(
-      padding: const EdgeInsets.only(top: 8),
-      child: Row(
-        children: [
-          if (order.isOpen) ...[
-            TextButton.icon(
-              icon: const Icon(Icons.info_outline, size: 16),
-              label: Text(AppLocalizations.of(context).trackOrder),
-              onPressed: () => context.push(
-                AppRoutes.orderPath(order.id, companyId: order.companyId),
-              ),
-            ),
-            if (OrderStatusRules.isCustomerCancellable(order.orderStatus)) ...[
-              const SizedBox(width: 4),
-              OutlinedButton.icon(
-                key: Key('cancel-order-${order.id}'),
-                style: OutlinedButton.styleFrom(
-                  foregroundColor: Theme.of(context).colorScheme.error,
-                  side: BorderSide(
-                    color: Theme.of(
-                      context,
-                    ).colorScheme.error.withValues(alpha: 0.4),
-                  ),
-                  visualDensity: VisualDensity.compact,
-                  padding: const EdgeInsets.symmetric(horizontal: 10),
-                ),
-                icon: _cancellingOrderIds.contains(order.id)
-                    ? const SizedBox(
-                        width: 12,
-                        height: 12,
-                        child: CircularProgressIndicator(strokeWidth: 2),
-                      )
-                    : const Icon(Icons.cancel_outlined, size: 14),
-                label: const Text(
-                  'Cancel Order',
-                  style: TextStyle(fontSize: 12),
-                ),
-                onPressed: _cancellingOrderIds.contains(order.id)
-                    ? null
-                    : () => _confirmCancelOrder(context, order, userId),
-              ),
-            ] else ...[
-              const SizedBox(width: 4),
-              Tooltip(
-                message:
-                    OrderStatusRules.customerCancellationIneligibleReason(
-                      order.orderStatus,
-                    ) ??
-                    'Orders can only be cancelled while pending.',
-                child: Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 6,
-                    vertical: 2,
-                  ),
-                  decoration: BoxDecoration(
-                    color: Theme.of(context).colorScheme.surfaceContainerHighest
-                        .withValues(alpha: 0.5),
-                    borderRadius: BorderRadius.circular(4),
-                  ),
-                  child: Text(
-                    'In Progress',
-                    style: TextStyle(
-                      fontSize: 11,
-                      color: Theme.of(context).colorScheme.outline,
-                      fontWeight: FontWeight.w500,
-                    ),
-                  ),
-                ),
-              ),
-            ],
-          ],
-          const Spacer(),
-
-          // Rate directly from the card: tapping a star opens the review
-          // sheet pre-filled with that rating.
-          if (canReview) ...[
-            OutlinedButton.icon(
-              key: Key('rate-items-${order.id}'),
-              onPressed: () => showOrderReviewSheet(context, order),
-              icon: Icon(Icons.star_outline, color: Colors.amber.shade700),
-              label: Text(AppLocalizations.of(context).reviewRateYourItems),
-            ),
-            const SizedBox(width: 8),
-          ],
-
-          // One-tap reorder, available whatever the status.
-          _ReorderButton(order: order),
         ],
       ),
     );
@@ -1651,26 +1698,51 @@ class _PaymentIcon extends StatelessWidget {
   }
 }
 
-/// Small "Paid" / "Pay on delivery" chip in the bottom row.
+/// Payment Status chip indicating Paid, Payment Pending, Failed, or Refunded.
 class _PaymentChip extends StatelessWidget {
-  final bool paid;
+  final bool? paid;
+  final String? paymentStatus;
 
-  const _PaymentChip({required this.paid});
+  const _PaymentChip({this.paid, this.paymentStatus});
 
   @override
   Widget build(BuildContext context) {
-    final color = paid ? const Color(0xFF1E8F66) : const Color(0xFFD46B08);
-    final bg = paid ? const Color(0xFFE6F7F2) : const Color(0xFFFFF7E6);
+    final status = (paymentStatus ?? '').toLowerCase();
+    final isDone = (paid == true) || status == PaymentStatus.done;
+    final isFailed = status == PaymentStatus.failed;
+    final isRefunded = status == 'refunded';
+
+    final Color color;
+    final Color bg;
+    final String label;
+
+    if (isDone) {
+      color = const Color(0xFF1E8F66);
+      bg = const Color(0xFFE6F7F2);
+      label = AppLocalizations.of(context).paid;
+    } else if (isFailed) {
+      color = const Color(0xFFDC2626);
+      bg = const Color(0xFFFEE2E2);
+      label = 'Failed';
+    } else if (isRefunded) {
+      color = const Color(0xFF7C3AED);
+      bg = const Color(0xFFF3E8FF);
+      label = 'Refunded';
+    } else {
+      color = const Color(0xFFD46B08);
+      bg = const Color(0xFFFFF7E6);
+      label = 'Payment Pending';
+    }
+
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
       decoration: BoxDecoration(
         color: bg,
         borderRadius: BorderRadius.circular(6),
+        border: Border.all(color: color.withValues(alpha: 0.25)),
       ),
       child: Text(
-        paid
-            ? AppLocalizations.of(context).paid
-            : AppLocalizations.of(context).payOnDelivery,
+        label,
         style: TextStyle(
           fontSize: 10.5,
           fontWeight: FontWeight.bold,
@@ -1681,7 +1753,7 @@ class _PaymentChip extends StatelessWidget {
   }
 }
 
-/// Thumbnails of the first lines plus a "+N more" chip.
+/// Thumbnails of the first lines plus a "+N more" chip and item count summary.
 class _ItemPreview extends StatelessWidget {
   final Order order;
   final bool isDark;
@@ -1692,8 +1764,14 @@ class _ItemPreview extends StatelessWidget {
   Widget build(BuildContext context) {
     final shown = order.items.take(3).toList();
     final remaining = order.items.length - shown.length;
+    final totalQty = order.items.fold<int>(0, (sum, item) => sum + item.qty);
+    final firstItemName = order.items.isNotEmpty ? order.items.first.name : '';
+    final summaryText = order.items.length > 1
+        ? '$firstItemName + ${order.items.length - 1} more'
+        : firstItemName;
 
     return Row(
+      crossAxisAlignment: CrossAxisAlignment.center,
       children: [
         for (final line in shown)
           Padding(
@@ -1701,22 +1779,55 @@ class _ItemPreview extends StatelessWidget {
             child: _previewThumb(line.image, line.name, isDark),
           ),
         if (remaining > 0)
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
-            decoration: BoxDecoration(
-              color: isDark ? AppTheme.surfaceDark : const Color(0xFFF8FAFC),
-              borderRadius: BorderRadius.circular(8),
-              border: Border.all(
-                color: isDark ? AppTheme.borderDark : const Color(0xFFE2E8F0),
+          Padding(
+            padding: const EdgeInsets.only(right: 10),
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+              decoration: BoxDecoration(
+                color: isDark ? AppTheme.surfaceDark : const Color(0xFFF8FAFC),
+                borderRadius: BorderRadius.circular(10),
+                border: Border.all(
+                  color: isDark ? AppTheme.borderDark : const Color(0xFFE2E8F0),
+                ),
+              ),
+              child: Text(
+                AppLocalizations.of(context).more('$remaining'),
+                style: const TextStyle(
+                  fontSize: 11,
+                  fontWeight: FontWeight.w700,
+                  color: Color(0xFF64748B),
+                ),
               ),
             ),
-            child: Text(
-              AppLocalizations.of(context).more('$remaining'),
-              style: const TextStyle(
-                fontSize: 11,
-                fontWeight: FontWeight.w600,
-                color: Color(0xFF64748B),
-              ),
+          ),
+        if (order.items.isNotEmpty)
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  summaryText,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                    color: isDark ? Colors.white : const Color(0xFF1E2229),
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  '$totalQty ${totalQty == 1 ? 'item' : 'items'}',
+                  style: TextStyle(
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w500,
+                    color: isDark
+                        ? const Color(0xFF94A3B8)
+                        : const Color(0xFF64748B),
+                  ),
+                ),
+              ],
             ),
           ),
       ],
@@ -1724,18 +1835,27 @@ class _ItemPreview extends StatelessWidget {
   }
 
   Widget _previewThumb(String image, String name, bool isDark) {
-    return CircleAvatar(
-      radius: 15,
-      backgroundColor: isDark ? AppTheme.surfaceDark : const Color(0xFFF1F5F9),
-      child: ClipOval(
+    return Container(
+      width: 40,
+      height: 40,
+      decoration: BoxDecoration(
+        color: isDark ? AppTheme.surfaceDark : const Color(0xFFF1F5F9),
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(
+          color: isDark ? AppTheme.borderDark : const Color(0xFFE2E8F0),
+          width: 0.8,
+        ),
+      ),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(9),
         child: AppProductImage(
           url: image,
-          width: 30,
-          height: 30,
+          width: 40,
+          height: 40,
           fit: BoxFit.cover,
           fallback: const Icon(
             Icons.shopping_bag_outlined,
-            size: 14,
+            size: 18,
             color: Color(0xFF94A3B8),
           ),
         ),
@@ -1744,87 +1864,156 @@ class _ItemPreview extends StatelessWidget {
   }
 }
 
-/// Circular one-tap "add these same items to cart" button.
-class _ReorderButton extends StatelessWidget {
+/// One-tap "Re-order" button with scoped loading state, stock/min-qty validation, and toast feedback.
+class _ReorderButton extends StatefulWidget {
   final Order order;
+  final bool expanded;
 
-  const _ReorderButton({required this.order});
+  const _ReorderButton({required this.order, this.expanded = false});
+
+  @override
+  State<_ReorderButton> createState() => _ReorderButtonState();
+}
+
+class _ReorderButtonState extends State<_ReorderButton> {
+  bool _loading = false;
+
+  Future<void> _reorder() async {
+    if (_loading) return;
+    setState(() => _loading = true);
+
+    try {
+      final cart = context.read<CartCubit>();
+      var added = 0;
+      var missing = 0;
+
+      for (final line in widget.order.items) {
+        final product = await repo.product(line.productId);
+        if (product == null) {
+          missing++;
+          continue;
+        }
+        final variant = line.variantSku.isEmpty
+            ? null
+            : product.variants
+                .firstWhereOrNull((v) => v.sku == line.variantSku);
+
+        final minQty = product.minimumQuantity > 0 ? product.minimumQuantity : 1;
+        final isAvailable = variant != null
+            ? variant.isAvailableForMinQty(minQty)
+            : (product.isInStock &&
+                (product.isUnlimitedStock || product.stockQty >= minQty));
+        if (!isAvailable) {
+          missing++;
+          continue;
+        }
+
+        final isUnlimited =
+            variant != null ? variant.isUnlimitedStock : product.isUnlimitedStock;
+        final stockQty = variant != null ? variant.stockQty : product.stockQty;
+        var desiredQty = line.qty < minQty ? minQty : line.qty;
+        if (!isUnlimited && desiredQty > stockQty) {
+          desiredQty = stockQty;
+        }
+        if (desiredQty < minQty) {
+          missing++;
+          continue;
+        }
+
+        cart.add(
+          product,
+          variant: variant,
+          companyId: widget.order.companyId,
+          companyName: widget.order.companyName,
+          qty: desiredQty,
+        );
+        added++;
+      }
+
+      if (!mounted) return;
+      final messenger = ScaffoldMessenger.of(context)..hideCurrentSnackBar();
+      if (added > 0) {
+        messenger.showAppToast(
+          SnackBar(
+            content: Text(
+              missing > 0
+                  ? AppLocalizations.of(
+                      context,
+                    ).addedToCartNoLongerAvailable(added, '$missing')
+                  : AppLocalizations.of(context).itemsAddedToCart(added),
+            ),
+            duration: const Duration(seconds: 2),
+            behavior: SnackBarBehavior.floating,
+            action: SnackBarAction(
+              label: AppLocalizations.of(context).viewCart,
+              onPressed: () => context.push(AppRoutes.cart),
+            ),
+          ),
+        );
+      } else {
+        messenger.showAppToast(
+          SnackBar(
+            content: Text(
+              AppLocalizations.of(context).theseProductsAreNoLongerAvailable,
+            ),
+            duration: const Duration(seconds: 2),
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+      }
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showAppToast(
+          const SnackBar(
+            content: Text('Unable to re-order right now. Please try again.'),
+            duration: Duration(seconds: 2),
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+    } finally {
+      if (mounted) {
+        setState(() => _loading = false);
+      }
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
-    return Tooltip(
-      message: AppLocalizations.of(context).reorder,
-      child: InkWell(
-        borderRadius: BorderRadius.circular(16),
-        onTap: () => _reorder(context),
-        child: Container(
-          key: Key('reorder-${order.id}'),
-          padding: const EdgeInsets.all(6),
-          decoration: const BoxDecoration(
-            shape: BoxShape.circle,
-            color: Color(0xFFFFEBEA),
-          ),
-          child: const Icon(Icons.refresh, size: 16, color: Color(0xFFB3261E)),
+    final button = OutlinedButton.icon(
+      key: Key('reorder-${widget.order.id}'),
+      onPressed: _loading ? null : _reorder,
+      style: OutlinedButton.styleFrom(
+        foregroundColor: const Color(0xFFB3261E),
+        side: const BorderSide(color: Color(0xFFFFD6D3)),
+        padding: EdgeInsets.symmetric(
+          horizontal: 12,
+          vertical: widget.expanded ? 10 : 6,
+        ),
+        minimumSize: Size(0, widget.expanded ? 38 : 32),
+        visualDensity: VisualDensity.compact,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+      ),
+      icon: _loading
+          ? const SizedBox(
+              width: 14,
+              height: 14,
+              child: CircularProgressIndicator(
+                strokeWidth: 2,
+                valueColor: AlwaysStoppedAnimation<Color>(Color(0xFFB3261E)),
+              ),
+            )
+          : const Icon(Icons.refresh_rounded, size: 15),
+      label: Text(
+        _loading ? 'Adding...' : 'Re-order',
+        style: const TextStyle(
+          fontSize: 12.5,
+          fontWeight: FontWeight.w700,
         ),
       ),
     );
-  }
-
-  Future<void> _reorder(BuildContext context) async {
-    final cart = context.read<CartCubit>();
-    var added = 0;
-    var missing = 0;
-
-    for (final line in order.items) {
-      final product = await repo.product(line.productId);
-      if (product == null) {
-        missing++;
-        continue;
-      }
-      final variant = line.variantSku.isEmpty
-          ? null
-          : product.variants.firstWhereOrNull((v) => v.sku == line.variantSku);
-      cart.add(
-        product,
-        variant: variant,
-        companyId: order.companyId,
-        companyName: order.companyName,
-        qty: line.qty,
-      );
-      added++;
-    }
-
-    if (!context.mounted) return;
-    final messenger = ScaffoldMessenger.of(context)..hideCurrentSnackBar();
-    if (added > 0) {
-      messenger.showAppToast(
-        SnackBar(
-          content: Text(
-            missing > 0
-                ? AppLocalizations.of(
-                    context,
-                  ).addedToCartNoLongerAvailable(added, '$missing')
-                : AppLocalizations.of(context).itemsAddedToCart(added),
-          ),
-          duration: const Duration(seconds: 2),
-          behavior: SnackBarBehavior.floating,
-          action: SnackBarAction(
-            label: AppLocalizations.of(context).viewCart,
-            onPressed: () => context.push(AppRoutes.cart),
-          ),
-        ),
-      );
-    } else {
-      messenger.showAppToast(
-        SnackBar(
-          content: Text(
-            AppLocalizations.of(context).theseProductsAreNoLongerAvailable,
-          ),
-          duration: const Duration(seconds: 2),
-          behavior: SnackBarBehavior.floating,
-        ),
-      );
-    }
+    return widget.expanded ? SizedBox(width: double.infinity, child: button) : button;
   }
 }
 

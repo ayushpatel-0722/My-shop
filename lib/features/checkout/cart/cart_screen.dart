@@ -5,6 +5,7 @@ import 'package:myshop/app/theme/app_theme.dart';
 import 'package:myshop/core/utils/favorite_actions.dart';
 import 'package:myshop/core/widgets/addon_lines.dart';
 import 'package:myshop/core/widgets/app_toast.dart';
+import 'package:myshop/core/widgets/quantity_input_dialog.dart';
 import 'package:myshop/features/checkout/cart/wishlist_cubit.dart';
 
 import '../../../app/l10n/app_localizations.dart';
@@ -259,7 +260,7 @@ class CartScreen extends StatelessWidget {
                   borderRadius: BorderRadius.circular(12),
                 ),
               ),
-              onPressed: () => context.push(AppRoutes.checkout),
+              onPressed: () => _proceedToCheckout(context, state),
               child: Text(
                 l10n.checkout,
                 style: const TextStyle(
@@ -448,13 +449,41 @@ class CartScreen extends StatelessWidget {
               ),
             ),
             FilledButton(
-              onPressed: () => context.push(AppRoutes.checkout),
+              onPressed: () => _proceedToCheckout(context, state),
               child: Text(l10n.checkout),
             ),
           ],
         ),
       ),
     );
+  }
+
+  void _proceedToCheckout(BuildContext context, CartState state) {
+    for (final item in state.items) {
+      if (item.qty < item.minQty) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              '${item.product.name} requires a minimum quantity of ${item.minQty}.',
+            ),
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+        return;
+      }
+      if (!item.isUnlimitedStock && item.stock < item.minQty) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              '${item.product.name} is currently unavailable for its minimum required quantity (${item.minQty}).',
+            ),
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+        return;
+      }
+    }
+    context.push(AppRoutes.checkout);
   }
 }
 
@@ -471,39 +500,65 @@ class _CartLineCard extends StatelessWidget {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final canAdd = item.qty < item.maxQty;
     final stockWarning = item.stockWarningLabel();
+    final minQ = item.minQty;
 
     void removeLine() => cubit.removeByCartKey(item.cartKey);
 
     Future<void> handleDecrement() async {
-      if (item.qty > 1) {
+      if (item.qty > minQ) {
         cubit.decrementByCartKey(item.cartKey);
       } else {
-        final shouldRemove = await showDialog<bool>(
-          context: context,
-          builder: (ctx) => AlertDialog(
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(16),
+        if (minQ > 1) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(
+                'Minimum purchase quantity for this product is $minQ.',
+              ),
+              duration: const Duration(seconds: 2),
+              behavior: SnackBarBehavior.floating,
             ),
-            title: const Text('Remove item?'),
-            content: Text('Remove "${item.product.name}" from your cart?'),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.of(ctx).pop(false),
-                child: const Text('Cancel'),
+          );
+        } else {
+          final shouldRemove = await showDialog<bool>(
+            context: context,
+            builder: (ctx) => AlertDialog(
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(16),
               ),
-              TextButton(
-                onPressed: () => Navigator.of(ctx).pop(true),
-                style: TextButton.styleFrom(
-                  foregroundColor: const Color(0xFFDC2626),
+              title: const Text('Remove item?'),
+              content: Text('Remove "${item.product.name}" from your cart?'),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.of(ctx).pop(false),
+                  child: const Text('Cancel'),
                 ),
-                child: const Text('Remove'),
-              ),
-            ],
-          ),
-        );
-        if (shouldRemove == true && context.mounted) {
-          _removeWithOffers(context, removeLine);
+                TextButton(
+                  onPressed: () => Navigator.of(ctx).pop(true),
+                  style: TextButton.styleFrom(
+                    foregroundColor: const Color(0xFFDC2626),
+                  ),
+                  child: const Text('Remove'),
+                ),
+              ],
+            ),
+          );
+          if (shouldRemove == true && context.mounted) {
+            _removeWithOffers(context, removeLine);
+          }
         }
+      }
+    }
+
+    Future<void> handleEditQuantity() async {
+      final entered = await QuantityInputDialog.show(
+        context: context,
+        initialQuantity: item.qty,
+        minQuantity: item.minQty,
+        maxStock: item.maxQty,
+        productName: item.product.name,
+      );
+      if (entered != null && context.mounted) {
+        cubit.updateQuantityByCartKey(item.cartKey, entered);
       }
     }
 
@@ -687,6 +742,7 @@ class _CartLineCard extends StatelessWidget {
                         isDark: isDark,
                         onRemove: handleDecrement,
                         onAdd: () => cubit.incrementByCartKey(item.cartKey),
+                        onTapQty: handleEditQuantity,
                       ),
                       if (stockWarning != null) ...[
                         const SizedBox(width: 8),
@@ -830,6 +886,7 @@ class _Stepper extends StatelessWidget {
   final bool isDark;
   final VoidCallback onRemove;
   final VoidCallback onAdd;
+  final VoidCallback? onTapQty;
 
   const _Stepper({
     required this.qtyLabel,
@@ -839,6 +896,7 @@ class _Stepper extends StatelessWidget {
     required this.isDark,
     required this.onRemove,
     required this.onAdd,
+    this.onTapQty,
   });
 
   @override
@@ -867,18 +925,23 @@ class _Stepper extends StatelessWidget {
               child: Icon(Icons.remove, size: 16, color: canRemove ? fg : dim),
             ),
           ),
-          ConstrainedBox(
-            constraints: const BoxConstraints(minWidth: 28),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 4),
-              child: Text(
-                qtyLabel,
-                textAlign: TextAlign.center,
-                key: Key('stepper-qty-$cartKey'),
-                style: TextStyle(
-                  fontWeight: FontWeight.bold,
-                  fontSize: 13,
-                  color: isDark ? Colors.white : const Color(0xFF1E293B),
+          InkWell(
+            onTap: onTapQty,
+            key: Key('stepper-qty-tap-$cartKey'),
+            borderRadius: BorderRadius.circular(4),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minWidth: 28),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+                child: Text(
+                  qtyLabel,
+                  textAlign: TextAlign.center,
+                  key: Key('stepper-qty-$cartKey'),
+                  style: TextStyle(
+                    fontWeight: FontWeight.bold,
+                    fontSize: 13,
+                    color: isDark ? Colors.white : const Color(0xFF1E293B),
+                  ),
                 ),
               ),
             ),

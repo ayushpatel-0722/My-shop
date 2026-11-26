@@ -590,27 +590,49 @@ class _Toolbar extends StatelessWidget {
             ],
           ),
           const SizedBox(width: 4),
-          DropdownButtonHideUnderline(
-            child: DropdownButton<ProductSort>(
-              value: sort,
-              icon: const Icon(
-                Icons.sort_rounded,
-                size: 18,
-                color: Color(0xFF4B5563),
-              ),
+          PopupMenuButton<ProductSort>(
+            icon: const Icon(
+              Icons.filter_list_rounded,
+              size: 20,
+              color: Color(0xFF4B5563),
+            ),
+            tooltip: 'Filter',
+            shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(12),
-              items: [
-                for (final value in ProductSort.values)
-                  DropdownMenuItem<ProductSort>(
+            ),
+            onSelected: onSortChanged,
+            itemBuilder: (context) => [
+              for (final value in ProductSort.values)
+                if (value != ProductSort.relevance &&
+                    value != ProductSort.rating)
+                  PopupMenuItem<ProductSort>(
                     value: value,
-                    child: Text(
-                      value.label,
-                      style: const TextStyle(fontSize: 12.5),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            value.label,
+                            style: TextStyle(
+                              fontSize: 13,
+                              fontWeight: value == sort
+                                  ? FontWeight.bold
+                                  : FontWeight.normal,
+                              color: value == sort
+                                  ? const Color(0xFFFF5247)
+                                  : const Color(0xFF1E293B),
+                            ),
+                          ),
+                        ),
+                        if (value == sort)
+                          const Icon(
+                            Icons.check,
+                            size: 16,
+                            color: Color(0xFFFF5247),
+                          ),
+                      ],
                     ),
                   ),
-              ],
-              onChanged: onSortChanged,
-            ),
+            ],
           ),
         ],
       ),

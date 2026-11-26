@@ -19,6 +19,17 @@ class AuthSession with ChangeNotifier {
   static void set(AppUser? user, {bool restoring = false}) {
     currentUser = user;
     isRestoring = restoring;
+    if (user == null) {
+      _selectedAddress = null;
+      _guestActiveAddress = null;
+    }
+    instance.notifyListeners();
+  }
+
+  static void clearSession() {
+    currentUser = null;
+    _selectedAddress = null;
+    _guestActiveAddress = null;
     instance.notifyListeners();
   }
 

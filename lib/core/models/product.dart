@@ -285,6 +285,14 @@ class ProductVariant {
   });
 
   bool get isInStock => isUnlimitedStock || stockQty > 0;
+  int get stock => stockQty;
+
+  /// Checks if this variant has sufficient stock for the product's [minQty].
+  bool isAvailableForMinQty(int minQty) {
+    if (isUnlimitedStock) return true;
+    final effectiveMin = minQty > 0 ? minQty : 1;
+    return stockQty >= effectiveMin && stockQty > 0;
+  }
 
   /// Identity used inside cart keys and order snapshots.
   String get variantId {
@@ -366,7 +374,7 @@ class ProductVariant {
               if (rawSize.isNotEmpty) L10n.current.size: rawSize,
               if (rawColor.isNotEmpty) L10n.current.color: rawColor,
             },
-      stockQty: asInt(map['stockQty']),
+      stockQty: asInt(map['stockQty'] ?? map['stock']),
       isUnlimitedStock: asBool(map['isUnlimitedStock']),
       priceOverride: asDouble(map['priceOverride']),
       mrpOverride: asDouble(map['mrpOverride'] ?? map['mrp']),
@@ -520,6 +528,9 @@ class Product {
   /// existed have none stored and are published.
   final bool isPublished;
 
+  /// Minimum purchase quantity a customer must buy (defaults to 1).
+  final int minimumQuantity;
+
   /// Optional extras sold with the product (assembly, delivery, ...).
   final List<ProductAddOn> addOns;
 
@@ -551,6 +562,7 @@ class Product {
     this.isUnlimitedStock = false,
     this.isRecommended = false,
     this.isPublished = true,
+    this.minimumQuantity = 1,
     this.addOns = const [],
     this.addOnSelection = AddOnSelectionType.checkbox,
   });
@@ -567,7 +579,10 @@ class Product {
 
   bool get isDiscounted => discountAmt > 0 && discountAmt < amount;
 
-  bool get isInStock => isUnlimitedStock || stockQty > 0;
+  /// True when available stock is greater than or equal to [minimumQuantity]
+  /// and stock > 0 (or when stock is unlimited).
+  bool get isInStock => isProductAvailable(this);
+  int get stock => stockQty;
 
   /// True when stock tracking is on and the quantity is at or below [threshold].
   bool isLowStock({int threshold = 20}) =>
@@ -710,10 +725,11 @@ class Product {
     policy: asString(map['policy']),
     sku: asString(map['sku']),
     color: asString(map['color']),
-    stockQty: asInt(map['stockQty']),
+    stockQty: asInt(map['stockQty'] ?? map['stock']),
     isUnlimitedStock: asBool(map['isUnlimitedStock']),
     isRecommended: asBool(map['isRecommended']),
     isPublished: map['isPublished'] is bool ? map['isPublished'] as bool : true,
+    minimumQuantity: asInt(map['minimumQuantity'], 1) <= 0 ? 1 : asInt(map['minimumQuantity'], 1),
     addOns: asMapList(map['addOns']).map(ProductAddOn.fromMap).toList(),
     addOnSelection: AddOnSelectionType.normalize(map['addOnSelection']),
   );
@@ -742,6 +758,7 @@ class Product {
     'isUnlimitedStock': isUnlimitedStock,
     'isRecommended': isRecommended,
     'isPublished': isPublished,
+    'minimumQuantity': minimumQuantity,
     'addOns': addOns.map((e) => e.toMap()).toList(),
     'addOnSelection': addOnSelection,
   };
@@ -771,6 +788,7 @@ class Product {
     bool? isUnlimitedStock,
     bool? isRecommended,
     bool? isPublished,
+    int? minimumQuantity,
     List<ProductAddOn>? addOns,
     String? addOnSelection,
   }) {
@@ -799,8 +817,26 @@ class Product {
       isUnlimitedStock: isUnlimitedStock ?? this.isUnlimitedStock,
       isPublished: isPublished ?? this.isPublished,
       isRecommended: isRecommended ?? this.isRecommended,
+      minimumQuantity: minimumQuantity ?? this.minimumQuantity,
       addOns: addOns ?? this.addOns,
       addOnSelection: addOnSelection ?? this.addOnSelection,
     );
   }
 }
+
+/// Common product availability validation function.
+///
+/// A product is considered **In Stock** (available) if:
+/// - Its stock is unlimited (`isUnlimitedStock == true`), OR
+/// - Its available stock is at least its configured [Product.minimumQuantity]
+///   and available stock > 0.
+///
+/// Availability condition:
+/// `availableStock >= minimumQuantity` → In Stock
+/// `availableStock < minimumQuantity` → Out of Stock
+bool isProductAvailable(Product product) {
+  if (product.isUnlimitedStock) return true;
+  final minQty = product.minimumQuantity > 0 ? product.minimumQuantity : 1;
+  return product.stock >= minQty && product.stock > 0;
+}
+

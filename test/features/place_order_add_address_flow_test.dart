@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:myshop/core/models/customer.dart';
+import 'package:myshop/core/services/location_service.dart';
 import 'package:myshop/features/account/widgets/add_edit_address_dialog.dart';
 import 'package:myshop/features/checkout/payment/widgets/address_selector.dart';
 import 'package:myshop/features/marketplace/widgets/location_picker_sheet.dart';
@@ -263,6 +264,116 @@ void main() {
           ),
           findsOneWidget,
         );
+      },
+    );
+
+    testWidgets(
+      'Use Current Location populates fields, preserves coordinates, allows manual edit, and saves on submit',
+      (tester) async {
+        AddressEntry? savedResult;
+
+        await pumpTestApp(
+          tester,
+          Builder(
+            builder: (context) => Scaffold(
+              body: ElevatedButton(
+                onPressed: () async {
+                  savedResult = await AddEditAddressSheet.show(
+                    context,
+                    locationFetcher: () async => const LocationResult.success(
+                      AddressEntry(
+                        houseNo: 'Sun Residency',
+                        address: 'Satellite',
+                        line2: '100 Feet Road',
+                        city: 'Ahmedabad',
+                        state: 'Gujarat',
+                        pincode: '380015',
+                        lat: 23.0225,
+                        lng: 72.5714,
+                      ),
+                    ),
+                  );
+                },
+                child: const Text('Open Sheet'),
+              ),
+            ),
+          ),
+          user: TestHarness.shopper,
+        );
+
+        await tester.tap(find.text('Open Sheet'));
+        await tester.pumpAndSettle();
+
+        // Tap Use Current Location
+        await tester.tap(find.byKey(const Key('use-current-location-btn')));
+        await tester.pumpAndSettle();
+
+        // Sheet remains open (not auto-saved)
+        expect(find.byType(AddEditAddressSheet), findsOneWidget);
+        expect(
+          find.text('Current location fetched! Review details and save.'),
+          findsOneWidget,
+        );
+        expect(find.text('380015'), findsOneWidget);
+        expect(find.text('Ahmedabad'), findsOneWidget);
+        expect(find.text('Gujarat'), findsOneWidget);
+        expect(find.text('Sun Residency'), findsOneWidget);
+        expect(find.text('100 Feet Road, Satellite'), findsOneWidget);
+
+        // Manually edit House/Flat before saving
+        await tester.enterText(
+          find.widgetWithText(
+            TextFormField,
+            'Address Line 1 (House / Flat / Block) *',
+          ),
+          'Flat 301, Sun Residency',
+        );
+
+        await tester.ensureVisible(find.text('Save & Deliver Here'));
+        await tester.tap(find.text('Save & Deliver Here'));
+        await tester.pumpAndSettle();
+
+        expect(savedResult, isNotNull);
+        expect(savedResult!.houseNo, 'Flat 301, Sun Residency');
+        expect(savedResult!.pincode, '380015');
+        expect(savedResult!.city, 'Ahmedabad');
+        expect(savedResult!.state, 'Gujarat');
+        expect(savedResult!.lat, closeTo(23.0225, 0.0001));
+        expect(savedResult!.lng, closeTo(72.5714, 0.0001));
+      },
+    );
+
+    testWidgets(
+      'Use Current Location handles permission denied, permanently denied, and GPS disabled',
+      (tester) async {
+        // 1. GPS disabled
+        await pumpTestApp(
+          tester,
+          Builder(
+            builder: (context) => Scaffold(
+              body: ElevatedButton(
+                onPressed: () => AddEditAddressSheet.show(
+                  context,
+                  locationFetcher: () async => const LocationResult.failure(
+                    failureReason: LocationFailureReason.serviceDisabled,
+                    errorMessage: 'GPS is disabled.',
+                  ),
+                ),
+                child: const Text('Open GPS'),
+              ),
+            ),
+          ),
+          user: TestHarness.shopper,
+        );
+
+        await tester.tap(find.text('Open GPS'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(const Key('use-current-location-btn')));
+        await tester.pumpAndSettle();
+
+        expect(find.text('GPS is disabled.'), findsOneWidget);
+        expect(find.byKey(const Key('open-location-settings-btn')), findsOneWidget);
+        expect(find.text('Open GPS'), findsWidgets);
       },
     );
   });

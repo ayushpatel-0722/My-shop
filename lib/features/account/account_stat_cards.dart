@@ -148,11 +148,11 @@ class _AccountStatCardsState extends State<AccountStatCards> {
           },
         ),
         const SizedBox(width: 10),
-        // Saved: liked products.
+        // Likes: liked products.
         _card(
           context,
           key: const Key('stat-saved'),
-          label: 'Saved',
+          label: 'Likes',
           value: liked,
           onTap: () => AuthGuard.runWithAuth(
             context,

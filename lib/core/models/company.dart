@@ -36,6 +36,9 @@ class Company {
   /// Minimum order amount required for delivery (or 0 if no minimum).
   final double minOrderAmount;
 
+  /// Default minimum product quantity for newly created products in this shop.
+  final int defaultMinimumQuantity;
+
   /// How many products the shop may publish: its plan's number, else the
   /// platform-set `max_products`; never changed by the shop. Null: no limit.
   final int? maxProducts;
@@ -68,6 +71,7 @@ class Company {
     this.handlingMinutes = 45,
     this.deliveryMinutes = 30,
     this.minOrderAmount = 0.0,
+    this.defaultMinimumQuantity = 1,
     this.maxProducts,
     this.plan,
   });
@@ -112,6 +116,10 @@ class Company {
         (map['minOrder'] as num?)?.toDouble() ??
         (map['minOrderAmt'] as num?)?.toDouble() ??
         0.0,
+    defaultMinimumQuantity: _asIntWithDefault(
+      map['defaultMinimumQuantity'],
+      1,
+    ),
     maxProducts:
         SubscriptionPlan.fromId(map['plan'])?.maxProducts ??
         _planLimit(map['max_products']),
@@ -148,6 +156,7 @@ class Company {
     'handlingMinutes': handlingMinutes,
     'deliveryMinutes': deliveryMinutes,
     'minOrderAmount': minOrderAmount,
+    'defaultMinimumQuantity': defaultMinimumQuantity,
   };
 
   /// The only fields a shop admin may change from "Shop settings".
@@ -168,6 +177,7 @@ class Company {
     'handlingMinutes': handlingMinutes,
     'deliveryMinutes': deliveryMinutes,
     'minOrderAmount': minOrderAmount,
+    'defaultMinimumQuantity': defaultMinimumQuantity,
   };
 
   /// This company with the editable fields (see [toEditableMap]) taken from
@@ -186,6 +196,7 @@ class Company {
     handlingMinutes: edited.handlingMinutes,
     deliveryMinutes: edited.deliveryMinutes,
     minOrderAmount: edited.minOrderAmount,
+    defaultMinimumQuantity: edited.defaultMinimumQuantity,
   );
 
   Company copyWith({
@@ -212,6 +223,7 @@ class Company {
     int? handlingMinutes,
     int? deliveryMinutes,
     double? minOrderAmount,
+    int? defaultMinimumQuantity,
     int? maxProducts,
     SubscriptionPlan? plan,
   }) => Company(
@@ -238,6 +250,8 @@ class Company {
     handlingMinutes: handlingMinutes ?? this.handlingMinutes,
     deliveryMinutes: deliveryMinutes ?? this.deliveryMinutes,
     minOrderAmount: minOrderAmount ?? this.minOrderAmount,
+    defaultMinimumQuantity:
+        defaultMinimumQuantity ?? this.defaultMinimumQuantity,
     maxProducts: maxProducts ?? this.maxProducts,
     plan: plan ?? this.plan,
   );

@@ -7,6 +7,7 @@ import '../../../core/models/product.dart';
 import '../../../core/models/product_addon.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../core/widgets/app_product_image.dart';
+import '../../../core/widgets/quantity_input_dialog.dart';
 
 /// What the shopper confirmed in the add-on sheet.
 class AddOnChoice {
@@ -51,8 +52,10 @@ class AddOnSheet extends StatefulWidget {
     String symbol = '₹',
     AddOnAction action = AddOnAction.addToCart,
   }) async {
+    final minQ = product.minimumQuantity > 0 ? product.minimumQuantity : 1;
+    final effectiveQty = qty < minQ ? minQ : qty;
     if (!AddOnRules.hasAvailable(product)) {
-      return AddOnChoice(qty: qty < 1 ? 1 : qty);
+      return AddOnChoice(qty: effectiveQty);
     }
     return showModalBottomSheet<AddOnChoice>(
       context: context,
@@ -63,7 +66,7 @@ class AddOnSheet extends StatefulWidget {
       builder: (_) => AddOnSheet(
         product: product,
         variant: variant,
-        initialQty: qty,
+        initialQty: effectiveQty,
         symbol: symbol,
         action: action,
       ),
@@ -76,9 +79,16 @@ class AddOnSheet extends StatefulWidget {
 
 class _AddOnSheetState extends State<AddOnSheet> {
   List<String> _selected = [];
-  late int _qty = widget.initialQty < 1 ? 1 : widget.initialQty;
+  late int _qty;
   bool _busy = false;
   String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    final minQ = _product.minimumQuantity > 0 ? _product.minimumQuantity : 1;
+    _qty = widget.initialQty < minQ ? minQ : widget.initialQty;
+  }
 
   Product get _product => widget.product;
 
@@ -253,6 +263,7 @@ class _AddOnSheetState extends State<AddOnSheet> {
 
   Widget _qtyStepper() {
     final maxQty = _preview.maxQty;
+    final minQ = _product.minimumQuantity > 0 ? _product.minimumQuantity : 1;
     return Container(
       decoration: BoxDecoration(
         border: Border.all(color: Colors.grey.shade300),
@@ -265,9 +276,44 @@ class _AddOnSheetState extends State<AddOnSheet> {
             key: const Key('addon-qty-minus'),
             visualDensity: VisualDensity.compact,
             icon: const Icon(Icons.remove, size: 18),
-            onPressed: _qty > 1 ? () => setState(() => _qty--) : null,
+            onPressed: () {
+              if (_qty <= minQ) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(
+                    content: Text(
+                      'Minimum purchase quantity for this product is $minQ.',
+                    ),
+                    duration: const Duration(seconds: 2),
+                    behavior: SnackBarBehavior.floating,
+                  ),
+                );
+                return;
+              }
+              setState(() => _qty--);
+            },
           ),
-          Text('$_qty', style: const TextStyle(fontWeight: FontWeight.bold)),
+          InkWell(
+            borderRadius: BorderRadius.circular(4),
+            onTap: () async {
+              final entered = await QuantityInputDialog.show(
+                context: context,
+                initialQuantity: _qty,
+                minQuantity: minQ,
+                maxStock: maxQty,
+                productName: _product.name,
+              );
+              if (entered != null && mounted) {
+                setState(() => _qty = entered);
+              }
+            },
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+              child: Text(
+                '$_qty',
+                style: const TextStyle(fontWeight: FontWeight.bold),
+              ),
+            ),
+          ),
           IconButton(
             key: const Key('addon-qty-plus'),
             visualDensity: VisualDensity.compact,

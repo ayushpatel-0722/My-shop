@@ -10,47 +10,47 @@ void main() {
     AuthSession.hasCompletedInitialBoot = false;
   });
 
-  group('Reload and Boot Routing Rules', () {
-    test('Unauthenticated user reloading /admin-login redirects to /role', () {
+  group('Direct Shopper Startup & Routing Rules', () {
+    test('Initial boot at splash (/) is allowed to display branding and initialize', () {
       AuthSession.currentUser = null;
       AuthSession.isRestoring = false;
       AuthSession.hasCompletedInitialBoot = false;
 
-      // 1. Simulate reload arriving at /admin-login
-      final reloadRedirect = appRouteRedirect('/admin-login');
-      expect(reloadRedirect, equals(AppRoutes.role));
+      final redirect = appRouteRedirect(AppRoutes.splash);
+      expect(redirect, isNull);
+      expect(AuthSession.hasCompletedInitialBoot, isTrue);
+    });
+
+    test('Unauthenticated user reloading unpermitted route (/admin/settings) redirects to /home', () {
+      AuthSession.currentUser = null;
+      AuthSession.isRestoring = false;
+      AuthSession.hasCompletedInitialBoot = false;
+
+      final reloadRedirect = appRouteRedirect('/admin/settings');
+      expect(reloadRedirect, equals(AppRoutes.home));
+      expect(AuthSession.hasCompletedInitialBoot, isTrue);
+    });
+
+    test('LoggedIn Admin reloading admin screen (/admin/products) retains access', () {
+      const admin = AppUser(
+        id: 'adm_1',
+        name: 'Admin Test',
+        email: 'admin@myshop.com',
+        role: 'admin',
+        companyId: 'comp_1',
+      );
+      AuthSession.set(admin, restoring: false);
+      AuthSession.hasCompletedInitialBoot = false;
+
+      final reloadRedirect = appRouteRedirect('/admin/products');
+      expect(reloadRedirect, isNull);
       expect(AuthSession.hasCompletedInitialBoot, isTrue);
 
-      // 2. Subsequent in-app navigation to /admin-login from /role is allowed
-      final inAppRedirect = appRouteRedirect('/admin-login');
+      final inAppRedirect = appRouteRedirect('/admin/products');
       expect(inAppRedirect, isNull);
     });
 
-    test(
-      'LoggedIn Admin reloading any screen (/admin/products) moves to /admin',
-      () {
-        const admin = AppUser(
-          id: 'adm_1',
-          name: 'Admin Test',
-          email: 'admin@myshop.com',
-          role: 'admin',
-          companyId: 'comp_1',
-        );
-        AuthSession.set(admin, restoring: false);
-        AuthSession.hasCompletedInitialBoot = false;
-
-        // 1. Simulate reload arriving at /admin/products
-        final reloadRedirect = appRouteRedirect('/admin/products');
-        expect(reloadRedirect, equals(AppRoutes.admin));
-        expect(AuthSession.hasCompletedInitialBoot, isTrue);
-
-        // 2. Subsequent in-app navigation to /admin/products is allowed
-        final inAppRedirect = appRouteRedirect('/admin/products');
-        expect(inAppRedirect, isNull);
-      },
-    );
-
-    test('LoggedIn Shopper reloading any screen (/cart) moves to /home', () {
+    test('LoggedIn Shopper navigating or reloading /home stays on /home', () {
       const shopper = AppUser(
         id: 'user_1',
         name: 'Shopper Test',
@@ -61,49 +61,54 @@ void main() {
       AuthSession.set(shopper, restoring: false);
       AuthSession.hasCompletedInitialBoot = false;
 
-      // 1. Simulate reload arriving at /cart
-      final reloadRedirect = appRouteRedirect('/cart');
-      expect(reloadRedirect, equals(AppRoutes.home));
+      final reloadRedirect = appRouteRedirect('/home');
+      expect(reloadRedirect, isNull);
       expect(AuthSession.hasCompletedInitialBoot, isTrue);
 
-      // 2. Subsequent in-app navigation to /cart is allowed
-      final inAppRedirect = appRouteRedirect('/cart');
+      final inAppRedirect = appRouteRedirect('/home');
       expect(inAppRedirect, isNull);
     });
 
-    test(
-      'LoggedIn Employee reloading any screen moves to the orders pipeline',
-      () {
-        const employee = AppUser(
-          id: 'emp_1',
-          name: 'Employee Test',
-          email: 'employee@myshop.com',
-          role: 'employee',
-          companyId: 'comp_1',
-        );
-        AuthSession.set(employee, restoring: false);
-        AuthSession.hasCompletedInitialBoot = false;
+    test('LoggedIn Employee reloading order screen retains access to order pipeline', () {
+      const employee = AppUser(
+        id: 'emp_1',
+        name: 'Employee Test',
+        email: 'employee@myshop.com',
+        role: 'employee',
+        companyId: 'comp_1',
+      );
+      AuthSession.set(employee, restoring: false);
+      AuthSession.hasCompletedInitialBoot = false;
 
-        // 1. Simulate reload arriving at /employee/packing/123
-        final reloadRedirect = appRouteRedirect('/employee/packing/123');
-        expect(reloadRedirect, equals(AppRoutes.adminOrders));
-        expect(AuthSession.hasCompletedInitialBoot, isTrue);
+      final reloadRedirect = appRouteRedirect(AppRoutes.adminOrders);
+      expect(reloadRedirect, isNull);
+      expect(AuthSession.hasCompletedInitialBoot, isTrue);
 
-        // 2. Subsequent in-app navigation to the pipeline is allowed
-        expect(appRouteRedirect(AppRoutes.adminOrders), isNull);
-      },
-    );
+      expect(appRouteRedirect(AppRoutes.adminOrders), isNull);
+    });
 
-    test(
-      'Unauthenticated user cannot access /admin area during in-app navigation',
-      () {
-        AuthSession.currentUser = null;
-        AuthSession.isRestoring = false;
-        AuthSession.hasCompletedInitialBoot = true;
+    test('Unauthenticated user attempting to access /admin redirects to /home', () {
+      AuthSession.currentUser = null;
+      AuthSession.isRestoring = false;
+      AuthSession.hasCompletedInitialBoot = true;
 
-        final inAppRedirect = appRouteRedirect('/admin/products');
-        expect(inAppRedirect, equals(AppRoutes.role));
-      },
-    );
+      final inAppRedirect = appRouteRedirect('/admin/products');
+      expect(inAppRedirect, equals(AppRoutes.home));
+    });
+
+    test('Non-admin shopper attempting to access /admin redirects to /home', () {
+      const shopper = AppUser(
+        id: 'user_1',
+        name: 'Shopper',
+        email: 'shopper@myshop.com',
+        role: 'user',
+        companyId: '',
+      );
+      AuthSession.set(shopper, restoring: false);
+      AuthSession.hasCompletedInitialBoot = true;
+
+      final inAppRedirect = appRouteRedirect('/admin/products');
+      expect(inAppRedirect, equals(AppRoutes.home));
+    });
   });
 }

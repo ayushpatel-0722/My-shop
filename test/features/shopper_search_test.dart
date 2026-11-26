@@ -84,7 +84,12 @@ void main() {
     testWidgets(
       'shows discovery view with popular search chips when query is empty',
       (tester) async {
-        await pumpTestApp(tester, const SearchScreen());
+        await pumpTestApp(
+          tester,
+          const SearchScreen(
+            initialPopularQueries: ['Vegetables', 'Spices'],
+          ),
+        );
         await tester.pumpAndSettle();
 
         expect(find.text('Popular Searches'), findsOneWidget);
@@ -132,7 +137,12 @@ void main() {
     testWidgets('tapping a popular search tag executes search immediately', (
       tester,
     ) async {
-      await pumpTestApp(tester, const SearchScreen());
+      await pumpTestApp(
+        tester,
+        const SearchScreen(
+          initialPopularQueries: ['Vegetables', 'Spices'],
+        ),
+      );
       await tester.pumpAndSettle();
 
       await tester.tap(find.text('Vegetables'));
@@ -190,7 +200,10 @@ void main() {
       (tester) async {
         await pumpTestApp(
           tester,
-          const SearchScreen(initialQuery: 'NonExistentProduct123'),
+          const SearchScreen(
+            initialQuery: 'NonExistentProduct123',
+            initialPopularQueries: ['Vegetables', 'Spices'],
+          ),
         );
         await tester.pumpAndSettle();
 
