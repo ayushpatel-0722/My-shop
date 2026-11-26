@@ -1,7 +1,9 @@
-import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:myshop/app/l10n/app_localizations.dart';
+import 'package:myshop/core/constants/app_colors.dart';
+import 'package:myshop/core/constants/app_spacing.dart';
 import 'package:myshop/core/widgets/app_toast.dart';
 
 import '../../../app/routes/app_router.dart';
@@ -116,9 +118,8 @@ class _AdminAddDeliveryChargeScreenState
           content: Text(
             _isEdit
                 ? AppLocalizations.of(context).deliveryChargeUpdatedFor(pincode)
-                : AppLocalizations.of(
-                    context,
-                  ).deliveryChargeCreatedFor(pincode),
+                : AppLocalizations.of(context)
+                      .deliveryChargeCreatedFor(pincode),
           ),
         ),
       );
@@ -172,7 +173,7 @@ class _AdminAddDeliveryChargeScreenState
                             fontWeight: FontWeight.bold,
                           ),
                         ),
-                        const SizedBox(height: 14),
+                        AppSpacing.v14,
                         TextFormField(
                           controller: _pincodeCtrl,
                           keyboardType: TextInputType.number,
@@ -181,33 +182,29 @@ class _AdminAddDeliveryChargeScreenState
                             LengthLimitingTextInputFormatter(6),
                           ],
                           decoration: InputDecoration(
-                            labelText: AppLocalizations.of(
-                              context,
-                            ).postalPincode,
+                            labelText: AppLocalizations.of(context)
+                                .postalPincode,
                             hintText: AppLocalizations.of(context).eG380001,
                             prefixIcon: const Icon(Icons.pin_drop_outlined),
                             border: const OutlineInputBorder(),
-                            helperText: AppLocalizations.of(
-                              context,
-                            ).msg6DigitAreaCodeForDeliveryService,
+                            helperText: AppLocalizations.of(context)
+                                .msg6DigitAreaCodeForDeliveryService,
                             enabled: !_isEdit,
                           ),
                           validator: (value) {
                             final val = value?.trim() ?? '';
                             if (val.isEmpty) {
-                              return AppLocalizations.of(
-                                context,
-                              ).enterA6DigitPincode;
+                              return AppLocalizations.of(context)
+                                  .enterA6DigitPincode;
                             }
                             if (val.length != 6) {
-                              return AppLocalizations.of(
-                                context,
-                              ).pincodeMustBeExactly6Digits;
+                              return AppLocalizations.of(context)
+                                  .pincodeMustBeExactly6Digits;
                             }
                             return null;
                           },
                         ),
-                        const SizedBox(height: 16),
+                        AppSpacing.v16,
                         SwitchListTile(
                           contentPadding: EdgeInsets.zero,
                           title: Text(
@@ -216,9 +213,8 @@ class _AdminAddDeliveryChargeScreenState
                           ),
                           subtitle: Text(
                             _isServiceable
-                                ? AppLocalizations.of(
-                                    context,
-                                  ).ordersCanBeDeliveredToThisPincode
+                                ? AppLocalizations.of(context)
+                                      .ordersCanBeDeliveredToThisPincode
                                 : AppLocalizations.of(
                                     context,
                                   ).deliveryTemporarilySuspendedToThisPincode,
@@ -230,7 +226,7 @@ class _AdminAddDeliveryChargeScreenState
                       ],
                     ),
                   ),
-                  const SizedBox(height: 16),
+                  AppSpacing.v16,
                   ModernCard(
                     padding: EdgeInsets.all(isMobile ? 16 : 20),
                     child: Column(
@@ -243,7 +239,7 @@ class _AdminAddDeliveryChargeScreenState
                             fontWeight: FontWeight.bold,
                           ),
                         ),
-                        const SizedBox(height: 14),
+                        AppSpacing.v14,
                         SegmentedButton<DeliveryPricingType>(
                           segments: [
                             ButtonSegment(
@@ -266,7 +262,7 @@ class _AdminAddDeliveryChargeScreenState
                             setState(() => _pricingType = set.first);
                           },
                         ),
-                        const SizedBox(height: 18),
+                        AppSpacing.v18,
                         if (_pricingType == DeliveryPricingType.paid) ...[
                           TextFormField(
                             controller: _chargeCtrl,
@@ -275,9 +271,8 @@ class _AdminAddDeliveryChargeScreenState
                               FilteringTextInputFormatter.digitsOnly,
                             ],
                             decoration: InputDecoration(
-                              labelText: AppLocalizations.of(
-                                context,
-                              ).standardDeliveryCharge,
+                              labelText: AppLocalizations.of(context)
+                                  .standardDeliveryCharge,
                               hintText: AppLocalizations.of(context).eG40,
                               prefixIcon: const Icon(Icons.currency_rupee),
                               border: const OutlineInputBorder(),
@@ -286,21 +281,19 @@ class _AdminAddDeliveryChargeScreenState
                               if (_pricingType == DeliveryPricingType.paid) {
                                 final v = val?.trim() ?? '';
                                 if (v.isEmpty) {
-                                  return AppLocalizations.of(
-                                    context,
-                                  ).enterDeliveryCharge;
+                                  return AppLocalizations.of(context)
+                                      .enterDeliveryCharge;
                                 }
                                 final num = double.tryParse(v);
                                 if (num == null || num < 0) {
-                                  return AppLocalizations.of(
-                                    context,
-                                  ).enterAValidAmount;
+                                  return AppLocalizations.of(context)
+                                      .enterAValidAmount;
                                 }
                               }
                               return null;
                             },
                           ),
-                          const SizedBox(height: 16),
+                          AppSpacing.v16,
                           TextFormField(
                             controller: _freeAboveCtrl,
                             keyboardType: TextInputType.number,
@@ -308,12 +301,10 @@ class _AdminAddDeliveryChargeScreenState
                               FilteringTextInputFormatter.digitsOnly,
                             ],
                             decoration: InputDecoration(
-                              labelText: AppLocalizations.of(
-                                context,
-                              ).freeDeliveryForOrdersAboveOptional,
-                              hintText: AppLocalizations.of(
-                                context,
-                              ).eG499LeaveBlankIfNoFreeTier,
+                              labelText: AppLocalizations.of(context)
+                                  .freeDeliveryForOrdersAboveOptional,
+                              hintText: AppLocalizations.of(context)
+                                  .eG499LeaveBlankIfNoFreeTier,
                               prefixIcon: const Icon(Icons.card_giftcard),
                               border: const OutlineInputBorder(),
                               helperText: AppLocalizations.of(
@@ -325,26 +316,26 @@ class _AdminAddDeliveryChargeScreenState
                           Container(
                             padding: const EdgeInsets.all(12),
                             decoration: BoxDecoration(
-                              color: Colors.green.withValues(alpha: 0.1),
+                              color: AppColors.green.withValues(alpha: 0.1),
                               borderRadius: BorderRadius.circular(8),
                               border: Border.all(
-                                color: Colors.green.withValues(alpha: 0.3),
+                                color: AppColors.green.withValues(alpha: 0.3),
                               ),
                             ),
                             child: Row(
                               children: [
                                 const Icon(
                                   Icons.check_circle_outline,
-                                  color: Colors.green,
+                                  color: AppColors.green,
                                 ),
-                                const SizedBox(width: 10),
+                                AppSpacing.h10,
                                 Expanded(
                                   child: Text(
                                     AppLocalizations.of(
                                       context,
                                     ).deliveryWillAlwaysBeFree0ForAllOrdersToThisPincode,
                                     style: const TextStyle(
-                                      color: Colors.green,
+                                      color: AppColors.green,
                                       fontWeight: FontWeight.w600,
                                       fontSize: 13,
                                     ),
@@ -357,7 +348,7 @@ class _AdminAddDeliveryChargeScreenState
                       ],
                     ),
                   ),
-                  const SizedBox(height: 16),
+                  AppSpacing.v16,
                   ModernCard(
                     padding: EdgeInsets.all(isMobile ? 16 : 20),
                     child: Column(
@@ -370,27 +361,24 @@ class _AdminAddDeliveryChargeScreenState
                             fontWeight: FontWeight.bold,
                           ),
                         ),
-                        const SizedBox(height: 14),
+                        AppSpacing.v14,
                         TextFormField(
                           controller: _estimatedDaysCtrl,
                           decoration: InputDecoration(
-                            labelText: AppLocalizations.of(
-                              context,
-                            ).estimatedDeliveryTimeOptional,
-                            hintText: AppLocalizations.of(
-                              context,
-                            ).eG12DaysSameDay3045Mins,
+                            labelText: AppLocalizations.of(context)
+                                .estimatedDeliveryTimeOptional,
+                            hintText: AppLocalizations.of(context)
+                                .eG12DaysSameDay3045Mins,
                             prefixIcon: const Icon(Icons.timer_outlined),
                             border: const OutlineInputBorder(),
-                            helperText: AppLocalizations.of(
-                              context,
-                            ).displayedToCustomersOnCheckoutProductPages,
+                            helperText: AppLocalizations.of(context)
+                                .displayedToCustomersOnCheckoutProductPages,
                           ),
                         ),
                       ],
                     ),
                   ),
-                  const SizedBox(height: 24),
+                  AppSpacing.v24,
                   FilledButton.icon(
                     style: FilledButton.styleFrom(
                       padding: const EdgeInsets.symmetric(vertical: 14),
@@ -401,7 +389,7 @@ class _AdminAddDeliveryChargeScreenState
                             height: 20,
                             child: CircularProgressIndicator(
                               strokeWidth: 2,
-                              color: Colors.white,
+                              color: AppColors.white,
                             ),
                           )
                         : const Icon(Icons.save),
@@ -409,12 +397,10 @@ class _AdminAddDeliveryChargeScreenState
                       _isSaving
                           ? AppLocalizations.of(context).saving
                           : (_isEdit
-                                ? AppLocalizations.of(
-                                    context,
-                                  ).updateDeliveryCharge
-                                : AppLocalizations.of(
-                                    context,
-                                  ).saveDeliveryCharge),
+                                ? AppLocalizations.of(context)
+                                      .updateDeliveryCharge
+                                : AppLocalizations.of(context)
+                                      .saveDeliveryCharge),
                       style: const TextStyle(
                         fontSize: 16,
                         fontWeight: FontWeight.bold,

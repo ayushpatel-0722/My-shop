@@ -1,6 +1,8 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:myshop/app/l10n/app_localizations.dart';
+import 'package:myshop/core/constants/app_colors.dart';
+import 'package:myshop/core/constants/app_spacing.dart';
 import 'package:myshop/core/services/auth_session.dart';
 import 'package:myshop/core/utils/favorite_actions.dart';
 import 'package:myshop/features/auth/widgets/auth_bottom_sheet.dart';
@@ -55,7 +57,8 @@ class _ProductCardState extends State<ProductCard> {
     final company = widget.company;
     final symbol = company?.currencySymbol ?? '₹';
     final minQ = product.minimumQuantity > 0 ? product.minimumQuantity : 1;
-    final soldOut = !product.isInStock ||
+    final soldOut =
+        !product.isInStock ||
         (!product.isUnlimitedStock && product.stock < minQ);
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
@@ -81,12 +84,12 @@ class _ProductCardState extends State<ProductCard> {
           0,
         ),
         decoration: BoxDecoration(
-          color: isDark ? const Color(0xFF1E293B) : Colors.white,
+          color: isDark ? AppColors.slate800 : AppColors.white,
           borderRadius: BorderRadius.circular(16),
           border: Border.all(
             color: (_isHovered && isDesktop)
-                ? const Color(0xFFFF5247).withValues(alpha: 0.45)
-                : (isDark ? const Color(0xFF334155) : const Color(0xFFE2E6EC)),
+                ? AppColors.primary.withValues(alpha: 0.45)
+                : (isDark ? AppColors.slate700 : const Color(0xFFE2E6EC)),
             width: 1,
           ),
           boxShadow: (_isHovered && isDesktop)
@@ -135,24 +138,23 @@ class _ProductCardState extends State<ProductCard> {
                             vertical: isDesktop ? 4 : 3.5,
                           ),
                           decoration: BoxDecoration(
-                            color: const Color(0xFFFF5247),
+                            color: AppColors.primary,
                             borderRadius: BorderRadius.circular(6),
                             boxShadow: [
                               BoxShadow(
-                                color: const Color(
-                                  0xFFFF5247,
-                                ).withValues(alpha: 0.35),
+                                color: AppColors.primary.withValues(
+                                  alpha: 0.35,
+                                ),
                                 blurRadius: 6,
                                 offset: const Offset(0, 2),
                               ),
                             ],
                           ),
                           child: Text(
-                            AppLocalizations.of(
-                              context,
-                            ).off2('${_discountPercent()}'),
+                            AppLocalizations.of(context)
+                                .off2('${_discountPercent()}'),
                             style: TextStyle(
-                              color: Colors.white,
+                              color: AppColors.white,
                               fontSize: context.discountLabelSize,
                               fontWeight: FontWeight.w800,
                               letterSpacing: 0.2,
@@ -172,7 +174,7 @@ class _ProductCardState extends State<ProductCard> {
                     if (soldOut)
                       Positioned.fill(
                         child: Container(
-                          color: (isDark ? Colors.black : Colors.white)
+                          color: (isDark ? AppColors.black : AppColors.white)
                               .withValues(alpha: 0.65),
                           alignment: Alignment.center,
                           child: Container(
@@ -181,7 +183,7 @@ class _ProductCardState extends State<ProductCard> {
                               vertical: 3.5,
                             ),
                             decoration: BoxDecoration(
-                              color: const Color(0xFFB3261E),
+                              color: AppColors.errorDeep,
                               borderRadius: BorderRadius.circular(4),
                             ),
                             child: Text(
@@ -189,7 +191,7 @@ class _ProductCardState extends State<ProductCard> {
                               style: TextStyle(
                                 fontSize: isDesktop ? 10.5 : 9.5,
                                 fontWeight: FontWeight.w800,
-                                color: Colors.white,
+                                color: AppColors.white,
                               ),
                             ),
                           ),
@@ -202,12 +204,10 @@ class _ProductCardState extends State<ProductCard> {
                         bottom: 8,
                         right: 8,
                         child: Material(
-                          color: const Color(0xFFFF5247),
+                          color: AppColors.primary,
                           shape: const CircleBorder(),
                           elevation: 3,
-                          shadowColor: const Color(
-                            0xFFFF5247,
-                          ).withValues(alpha: 0.4),
+                          shadowColor: AppColors.primary.withValues(alpha: 0.4),
                           child: InkWell(
                             customBorder: const CircleBorder(),
                             onTap: () {
@@ -228,7 +228,7 @@ class _ProductCardState extends State<ProductCard> {
                               padding: EdgeInsets.all(isDesktop ? 8.5 : 7.0),
                               child: Icon(
                                 Icons.add,
-                                color: Colors.white,
+                                color: AppColors.white,
                                 size: isDesktop ? 22 : 19,
                               ),
                             ),
@@ -264,7 +264,7 @@ class _ProductCardState extends State<ProductCard> {
                           style: TextStyle(
                             fontSize: isDesktop ? 10.5 : 9.5,
                             fontWeight: FontWeight.w700,
-                            color: const Color(0xFF3D38D9),
+                            color: AppColors.secondary,
                             letterSpacing: 0.5,
                           ),
                         ),
@@ -285,7 +285,7 @@ class _ProductCardState extends State<ProductCard> {
                         ),
                       ),
                     ),
-                    const SizedBox(height: 3),
+                    AppSpacing.v3,
 
                     // Unit & Rating
                     Row(
@@ -319,7 +319,7 @@ class _ProductCardState extends State<ProductCard> {
                                 size: isDesktop ? 14 : 12,
                                 color: const Color(0xFF0CA678),
                               ),
-                              const SizedBox(width: 2),
+                              AppSpacing.h2,
                               Text(
                                 '4.5',
                                 style: TextStyle(
@@ -333,7 +333,7 @@ class _ProductCardState extends State<ProductCard> {
                         ),
                       ],
                     ),
-                    const SizedBox(height: 4),
+                    AppSpacing.v4,
 
                     // Price Row (Selling Price + Strikethrough MRP)
                     FittedBox(
@@ -352,12 +352,12 @@ class _ProductCardState extends State<ProductCard> {
                             ),
                           ),
                           if (product.isDiscounted) ...[
-                            const SizedBox(width: 5),
+                            AppSpacing.h5,
                             Text(
                               formatCurrency(product.amount, symbol: symbol),
                               style: TextStyle(
                                 fontSize: context.originalPriceSize,
-                                color: const Color(0xFF94A3B8),
+                                color: AppColors.slate400,
                                 decoration: TextDecoration.lineThrough,
                               ),
                             ),
@@ -366,7 +366,7 @@ class _ProductCardState extends State<ProductCard> {
                       ),
                     ),
                     if (product.isDiscounted) ...[
-                      const SizedBox(height: 2),
+                      AppSpacing.v2,
                       Text(
                         AppLocalizations.of(context).save2(
                           formatCurrency(
@@ -392,10 +392,13 @@ class _ProductCardState extends State<ProductCard> {
       ),
     );
 
+    // Own paint layer: a card repaints (hover, wishlist) without repainting
+    // its neighbours, and scrolling moves cached layers.
+    final isolated = RepaintBoundary(child: card);
     if (widget.width != null) {
-      return SizedBox(width: widget.width, child: card);
+      return SizedBox(width: widget.width, child: isolated);
     }
-    return card;
+    return isolated;
   }
 
   int _discountPercent() {
@@ -406,8 +409,9 @@ class _ProductCardState extends State<ProductCard> {
 
   Future<void> _doAddToCart(BuildContext context) async {
     final cart = context.read<CartCubit>();
-    final minQ =
-        widget.product.minimumQuantity > 0 ? widget.product.minimumQuantity : 1;
+    final minQ = widget.product.minimumQuantity > 0
+        ? widget.product.minimumQuantity
+        : 1;
     final choice = await AddOnSheet.pick(
       context,
       product: widget.product,
@@ -437,12 +441,12 @@ class _ProductCardState extends State<ProductCard> {
         wishlistCubit?.state.contains(widget.product.id) ?? false;
 
     return Material(
-      color: (isDark ? const Color(0xFF1E293B) : Colors.white).withValues(
+      color: (isDark ? AppColors.slate800 : AppColors.white).withValues(
         alpha: 0.9,
       ),
       shape: const CircleBorder(),
       elevation: 2,
-      shadowColor: Colors.black26,
+      shadowColor: AppColors.black26,
       child: InkWell(
         customBorder: const CircleBorder(),
         onTap: () {
@@ -453,8 +457,8 @@ class _ProductCardState extends State<ProductCard> {
           child: Icon(
             inWishlist ? Icons.favorite_rounded : Icons.favorite_border_rounded,
             color: inWishlist
-                ? const Color(0xFFFF5247)
-                : (isDark ? Colors.white70 : const Color(0xFF64748B)),
+                ? AppColors.primary
+                : (isDark ? AppColors.white70 : AppColors.slate500),
             size: isDesktop ? 18 : 16,
           ),
         ),
@@ -480,24 +484,24 @@ class _ProductCardState extends State<ProductCard> {
             Container(
               padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(
-                color: const Color(0xFFFFEBEA),
+                color: AppColors.primarySoft,
                 shape: BoxShape.circle,
                 border: Border.all(
-                  color: const Color(0xFFFF5247).withValues(alpha: 0.15),
+                  color: AppColors.primary.withValues(alpha: 0.15),
                   width: 1.5,
                 ),
               ),
               child: Icon(
                 _iconFor(product.categoryId),
                 size: 32,
-                color: const Color(0xFFFF5247),
+                color: AppColors.primary,
               ),
             ),
-            const SizedBox(height: 6),
+            AppSpacing.v6,
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
               decoration: BoxDecoration(
-                color: Colors.white,
+                color: AppColors.white,
                 borderRadius: BorderRadius.circular(10),
                 border: Border.all(color: const Color(0xFFECEEF1)),
               ),

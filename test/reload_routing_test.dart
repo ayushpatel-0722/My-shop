@@ -31,24 +31,27 @@ void main() {
       expect(AuthSession.hasCompletedInitialBoot, isTrue);
     });
 
-    test('LoggedIn Admin reloading admin screen (/admin/products) retains access', () {
-      const admin = AppUser(
-        id: 'adm_1',
-        name: 'Admin Test',
-        email: 'admin@myshop.com',
-        role: 'admin',
-        companyId: 'comp_1',
-      );
-      AuthSession.set(admin, restoring: false);
-      AuthSession.hasCompletedInitialBoot = false;
+    test(
+      'LoggedIn Admin reloading admin screen (/admin/products) retains access',
+      () {
+        const admin = AppUser(
+          id: 'adm_1',
+          name: 'Admin Test',
+          email: 'admin@myshop.com',
+          role: 'admin',
+          companyId: 'comp_1',
+        );
+        AuthSession.set(admin, restoring: false);
+        AuthSession.hasCompletedInitialBoot = false;
 
-      final reloadRedirect = appRouteRedirect('/admin/products');
-      expect(reloadRedirect, isNull);
-      expect(AuthSession.hasCompletedInitialBoot, isTrue);
+        final reloadRedirect = appRouteRedirect('/admin/products');
+        expect(reloadRedirect, isNull);
+        expect(AuthSession.hasCompletedInitialBoot, isTrue);
 
-      final inAppRedirect = appRouteRedirect('/admin/products');
-      expect(inAppRedirect, isNull);
-    });
+        final inAppRedirect = appRouteRedirect('/admin/products');
+        expect(inAppRedirect, isNull);
+      },
+    );
 
     test('LoggedIn Shopper navigating or reloading /home stays on /home', () {
       const shopper = AppUser(
@@ -87,28 +90,34 @@ void main() {
       expect(appRouteRedirect(AppRoutes.adminOrders), isNull);
     });
 
-    test('Unauthenticated user attempting to access /admin redirects to /home', () {
-      AuthSession.currentUser = null;
-      AuthSession.isRestoring = false;
-      AuthSession.hasCompletedInitialBoot = true;
+    test(
+      'Unauthenticated user attempting to access /admin redirects to /home',
+      () {
+        AuthSession.currentUser = null;
+        AuthSession.isRestoring = false;
+        AuthSession.hasCompletedInitialBoot = true;
 
-      final inAppRedirect = appRouteRedirect('/admin/products');
-      expect(inAppRedirect, equals(AppRoutes.home));
-    });
+        final inAppRedirect = appRouteRedirect('/admin/products');
+        expect(inAppRedirect, equals(AppRoutes.home));
+      },
+    );
 
-    test('Non-admin shopper attempting to access /admin redirects to /home', () {
-      const shopper = AppUser(
-        id: 'user_1',
-        name: 'Shopper',
-        email: 'shopper@myshop.com',
-        role: 'user',
-        companyId: '',
-      );
-      AuthSession.set(shopper, restoring: false);
-      AuthSession.hasCompletedInitialBoot = true;
+    test(
+      'Non-admin shopper attempting to access /admin redirects to /home',
+      () {
+        const shopper = AppUser(
+          id: 'user_1',
+          name: 'Shopper',
+          email: 'shopper@myshop.com',
+          role: 'user',
+          companyId: '',
+        );
+        AuthSession.set(shopper, restoring: false);
+        AuthSession.hasCompletedInitialBoot = true;
 
-      final inAppRedirect = appRouteRedirect('/admin/products');
-      expect(inAppRedirect, equals(AppRoutes.home));
-    });
+        final inAppRedirect = appRouteRedirect('/admin/products');
+        expect(inAppRedirect, equals(AppRoutes.home));
+      },
+    );
   });
 }

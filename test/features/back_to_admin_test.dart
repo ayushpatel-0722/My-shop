@@ -1,6 +1,7 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:myshop/app/l10n/app_delegates.dart';
 import 'package:myshop/app/l10n/app_localizations.dart';
 import 'package:myshop/core/widgets/back_to_admin_button.dart';
 import 'package:myshop/features/marketplace/categories/categories_screen.dart';
@@ -9,8 +10,8 @@ import 'package:myshop/features/product/search/search_screen.dart';
 
 import '../helpers/test_harness.dart';
 
-/// An admin previewing the shopper app gets a "back to admin" icon in the
-/// shopper app bars, and only an admin does.
+/// An admin or employee previewing the shopper app gets a "back to console"
+/// icon in the shopper app bars; shoppers and visitors never do.
 void main() {
   setUp(() {
     TestHarness.setupPlatformChannels();
@@ -38,13 +39,18 @@ void main() {
           path: '/admin',
           builder: (_, _) => const Scaffold(body: Text('admin console page')),
         ),
+        GoRoute(
+          path: '/admin/orders',
+          builder: (_, _) =>
+              const Scaffold(body: Text('employee console page')),
+        ),
       ],
     );
     await tester.pumpWidget(
       MaterialApp.router(
         routerConfig: router,
         supportedLocales: AppLocalizations.supportedLocales,
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        localizationsDelegates: appLocalizationsDelegates,
       ),
     );
     await tester.pumpAndSettle();
@@ -64,7 +70,6 @@ void main() {
 
   for (final entry in {
     'a shopper': TestHarness.shopper,
-    'an employee': TestHarness.employee,
     'a signed-out visitor': null,
   }.entries) {
     testWidgets('${entry.key} never sees the icon', (tester) async {
@@ -73,6 +78,18 @@ void main() {
       expect(button, findsNothing);
     });
   }
+
+  testWidgets('an employee sees the icon and it opens the employee console', (
+    tester,
+  ) async {
+    TestHarness.signIn(TestHarness.employee);
+    await pumpButtonInRouter(tester);
+    expect(button, findsOneWidget);
+
+    await tester.tap(button);
+    await tester.pumpAndSettle();
+    expect(find.text('employee console page'), findsOneWidget);
+  });
 
   testWidgets('the icon appears when the admin signs in and goes when they '
       'sign out', (tester) async {

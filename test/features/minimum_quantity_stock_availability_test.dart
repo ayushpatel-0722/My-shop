@@ -1,5 +1,5 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:myshop/core/database/mock_app_repository.dart';
 import 'package:myshop/core/domain/quantity_validator.dart';
 import 'package:myshop/core/models/cart_item.dart';
@@ -181,24 +181,27 @@ void main() {
         expect(cartCubit.state.items.first.isInStock, isTrue);
       });
 
-      test('CartItem.isInStock is false when trackedStock is less than minQty', () {
-        const p = Product(
-          id: 'p1',
-          companyId: 'c1',
-          name: 'Item',
-          stockQty: 10,
-          minimumQuantity: 20,
-          amount: 50,
-        );
-        final item = CartItem.fromSelection(
-          companyId: 'c1',
-          companyName: 'Company 1',
-          product: p,
-          qty: 20,
-        );
-        expect(item.isInStock, isFalse);
-        expect(item.maxQty, 0);
-      });
+      test(
+        'CartItem.isInStock is false when trackedStock is less than minQty',
+        () {
+          const p = Product(
+            id: 'p1',
+            companyId: 'c1',
+            name: 'Item',
+            stockQty: 10,
+            minimumQuantity: 20,
+            amount: 50,
+          );
+          final item = CartItem.fromSelection(
+            companyId: 'c1',
+            companyName: 'Company 1',
+            product: p,
+            qty: 20,
+          );
+          expect(item.isInStock, isFalse);
+          expect(item.maxQty, 0);
+        },
+      );
     });
 
     group('Product Details Screen UI Integration', () {
@@ -219,107 +222,137 @@ void main() {
 
       tearDown(() => TestHarness.signOut());
 
-      testWidgets('Displays Out of Stock and specific unavailable message when stock < minimumQuantity', (tester) async {
-        TestHarness.signIn(TestHarness.shopper);
+      testWidgets(
+        'Displays Out of Stock and specific unavailable message when stock < minimumQuantity',
+        (tester) async {
+          TestHarness.signIn(TestHarness.shopper);
 
-        // Product with stock 20, minimumQuantity 50
-        await repo.saveProduct(
-          const Product(
-            id: 'spice-20-50',
-            companyId: 'comp-test',
-            name: 'Special Saffron',
-            stockQty: 20,
-            minimumQuantity: 50,
-            amount: 150,
-            discountAmt: 140,
-            isPublished: true,
-          ),
-        );
+          // Product with stock 20, minimumQuantity 50
+          await repo.saveProduct(
+            const Product(
+              id: 'spice-20-50',
+              companyId: 'comp-test',
+              name: 'Special Saffron',
+              stockQty: 20,
+              minimumQuantity: 50,
+              amount: 150,
+              discountAmt: 140,
+              isPublished: true,
+            ),
+          );
 
-        await pumpTestApp(
-          tester,
-          const ProductDetailsScreen(productId: 'spice-20-50'),
-          user: TestHarness.shopper,
-          cartCubit: CartCubit(),
-          wishlistCubit: WishlistCubit(),
-        );
-        await tester.pumpAndSettle();
+          await pumpTestApp(
+            tester,
+            const ProductDetailsScreen(productId: 'spice-20-50'),
+            user: TestHarness.shopper,
+            cartCubit: CartCubit(),
+            wishlistCubit: WishlistCubit(),
+          );
+          await tester.pumpAndSettle();
 
-        // 1. Verify "Out of Stock" status is displayed
-        expect(find.text('Out of Stock'), findsWidgets);
+          // 1. Verify "Out of Stock" status is displayed
+          expect(find.text('Out of Stock'), findsWidgets);
 
-        // 2. Verify clear unavailable message with min quantity and available stock
-        expect(
-          find.byKey(const Key('stock-min-qty-unavailable-message')),
-          findsOneWidget,
-        );
-        expect(
-          find.text('Currently unavailable. Minimum purchase quantity is 50, but only 20 items are available.'),
-          findsOneWidget,
-        );
+          // 2. Verify clear unavailable message with min quantity and available stock
+          expect(
+            find.byKey(const Key('stock-min-qty-unavailable-message')),
+            findsOneWidget,
+          );
+          expect(
+            find.text(
+              'Currently unavailable. Minimum purchase quantity is 50, but only 20 items are available.',
+            ),
+            findsOneWidget,
+          );
 
-        // 3. Verify Quantity selector interaction is disabled (cannot open dialog)
-        await tester.tap(find.byKey(const Key('quantity-selector-text')).first);
-        await tester.pumpAndSettle();
-        expect(find.byType(QuantityInputDialog), findsNothing);
+          // 3. Verify Quantity selector interaction is disabled (cannot open dialog)
+          await tester.tap(
+            find.byKey(const Key('quantity-selector-text')).first,
+          );
+          await tester.pumpAndSettle();
+          expect(find.byType(QuantityInputDialog), findsNothing);
 
-        // 4. Verify Add to Cart button is disabled
-        final addToCartFinder = find.widgetWithText(OutlinedButton, 'Out of Stock');
-        expect(addToCartFinder, findsOneWidget);
-        final addToCartButton = tester.widget<OutlinedButton>(addToCartFinder);
-        expect(addToCartButton.onPressed, isNull);
-      });
+          // 4. Verify Add to Cart button is disabled
+          final addToCartFinder = find.widgetWithText(
+            OutlinedButton,
+            'Out of Stock',
+          );
+          expect(addToCartFinder, findsOneWidget);
+          final addToCartButton = tester.widget<OutlinedButton>(
+            addToCartFinder,
+          );
+          expect(addToCartButton.onPressed, isNull);
+        },
+      );
 
-      testWidgets('Displays In Stock, initializes to minimumQuantity and allows interactions when stock >= minimumQuantity', (tester) async {
-        TestHarness.signIn(TestHarness.shopper);
+      testWidgets(
+        'Displays In Stock, initializes to minimumQuantity and allows interactions when stock >= minimumQuantity',
+        (tester) async {
+          TestHarness.signIn(TestHarness.shopper);
 
-        // Product with stock 50, minimumQuantity 10
-        await repo.saveProduct(
-          const Product(
-            id: 'spice-50-10',
-            companyId: 'comp-test',
-            name: 'Organic Turmeric',
-            stockQty: 50,
-            minimumQuantity: 10,
-            amount: 80,
-            discountAmt: 70,
-            isPublished: true,
-          ),
-        );
+          // Product with stock 50, minimumQuantity 10
+          await repo.saveProduct(
+            const Product(
+              id: 'spice-50-10',
+              companyId: 'comp-test',
+              name: 'Organic Turmeric',
+              stockQty: 50,
+              minimumQuantity: 10,
+              amount: 80,
+              discountAmt: 70,
+              isPublished: true,
+            ),
+          );
 
-        await pumpTestApp(
-          tester,
-          const ProductDetailsScreen(productId: 'spice-50-10'),
-          user: TestHarness.shopper,
-          cartCubit: CartCubit(),
-          wishlistCubit: WishlistCubit(),
-        );
-        await tester.pumpAndSettle();
+          await pumpTestApp(
+            tester,
+            const ProductDetailsScreen(productId: 'spice-50-10'),
+            user: TestHarness.shopper,
+            cartCubit: CartCubit(),
+            wishlistCubit: WishlistCubit(),
+          );
+          await tester.pumpAndSettle();
 
-        // 1. Verify "In Stock" is displayed
-        expect(find.text('In Stock'), findsAtLeastNWidgets(1));
+          // 1. Verify "In Stock" is displayed
+          expect(find.text('In Stock'), findsAtLeastNWidgets(1));
 
-        // 2. Initial selected quantity is initialized to minimumQuantity (10)
-        expect(find.byKey(const Key('product-details-qty-value')), findsAtLeastNWidgets(1));
-        expect(find.text('10'), findsAtLeastNWidgets(1));
+          // 2. Initial selected quantity is initialized to minimumQuantity (10)
+          expect(
+            find.byKey(const Key('product-details-qty-value')),
+            findsAtLeastNWidgets(1),
+          );
+          expect(find.text('10'), findsAtLeastNWidgets(1));
 
-        // 3. Decrementing at minimumQuantity does not reduce below minimumQuantity
-        await tester.tap(find.byKey(const Key('quantity-decrement-btn')).first);
-        await tester.pumpAndSettle();
-        expect(find.text('10'), findsAtLeastNWidgets(1));
-        expect(find.text('Minimum purchase quantity for this product is 10.'), findsOneWidget);
+          // 3. Decrementing at minimumQuantity does not reduce below minimumQuantity
+          await tester.tap(
+            find.byKey(const Key('quantity-decrement-btn')).first,
+          );
+          await tester.pumpAndSettle();
+          expect(find.text('10'), findsAtLeastNWidgets(1));
+          expect(
+            find.text('Minimum purchase quantity for this product is 10.'),
+            findsOneWidget,
+          );
 
-        // 4. Incrementing increases quantity
-        await tester.tap(find.byKey(const Key('quantity-increment-btn')).first);
-        await tester.pumpAndSettle();
-        expect(find.text('11'), findsAtLeastNWidgets(1));
+          // 4. Incrementing increases quantity
+          await tester.tap(
+            find.byKey(const Key('quantity-increment-btn')).first,
+          );
+          await tester.pumpAndSettle();
+          expect(find.text('11'), findsAtLeastNWidgets(1));
 
-        // 5. Add to Cart button is enabled
-        final addToCartFinder = find.widgetWithText(OutlinedButton, 'Add to Cart');
-        expect(addToCartFinder, findsOneWidget);
-        final addToCartButton = tester.widget<OutlinedButton>(addToCartFinder);
-        expect(addToCartButton.onPressed, isNotNull);
-      });
+          // 5. Add to Cart button is enabled
+          final addToCartFinder = find.widgetWithText(
+            OutlinedButton,
+            'Add to Cart',
+          );
+          expect(addToCartFinder, findsOneWidget);
+          final addToCartButton = tester.widget<OutlinedButton>(
+            addToCartFinder,
+          );
+          expect(addToCartButton.onPressed, isNotNull);
+        },
+      );
     });
   });
 }

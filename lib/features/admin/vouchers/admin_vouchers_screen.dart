@@ -1,6 +1,8 @@
-import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:myshop/app/l10n/app_localizations.dart';
+import 'package:myshop/core/constants/app_colors.dart';
+import 'package:myshop/core/constants/app_spacing.dart';
 import 'package:myshop/core/widgets/app_toast.dart';
 
 import '../../../app/routes/app_router.dart';
@@ -146,9 +148,8 @@ class _AdminVouchersScreenState extends State<AdminVouchersScreen> {
                   }
                   return _EmptyState(
                     message: AppLocalizations.of(context).noVouchersYet,
-                    detail: AppLocalizations.of(
-                      context,
-                    ).createYourFirstCouponCodeToRunAPromotionForThisStore,
+                    detail: AppLocalizations.of(context)
+                        .createYourFirstCouponCodeToRunAPromotionForThisStore,
                     actionLabel: AppLocalizations.of(context).createVoucher2,
                     onAction: () => _openEditor(null),
                   );
@@ -156,12 +157,10 @@ class _AdminVouchersScreenState extends State<AdminVouchersScreen> {
                 if (list.isEmpty) {
                   return _EmptyState(
                     icon: Icons.filter_alt_off_outlined,
-                    message: AppLocalizations.of(
-                      context,
-                    ).noVouchersMatchTheseFilters,
-                    detail: AppLocalizations.of(
-                      context,
-                    ).tryClearingTheSearchBoxOrChoosingAll,
+                    message: AppLocalizations.of(context)
+                        .noVouchersMatchTheseFilters,
+                    detail: AppLocalizations.of(context)
+                        .tryClearingTheSearchBoxOrChoosingAll,
                   );
                 }
 
@@ -169,7 +168,7 @@ class _AdminVouchersScreenState extends State<AdminVouchersScreen> {
                   padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
                   children: [
                     _SummaryRow(vouchers: all),
-                    const SizedBox(height: 12),
+                    AppSpacing.v12,
                     for (final v in list) ...[
                       _VoucherTile(
                         key: Key('voucher-tile-${v.id}'),
@@ -179,7 +178,7 @@ class _AdminVouchersScreenState extends State<AdminVouchersScreen> {
                         onToggle: (value) =>
                             repo.saveVoucher(v.copyWith(isActive: value)),
                       ),
-                      const SizedBox(height: 10),
+                      AppSpacing.v10,
                     ],
                   ],
                 );
@@ -230,11 +229,10 @@ class _AdminVouchersScreenState extends State<AdminVouchersScreen> {
       builder: (ctx) => AlertDialog(
         title: Text(AppLocalizations.of(context).deleteVoucher2),
         content: Text(
-          AppLocalizations.of(
-            context,
-          ).willBeRemovedShoppersWhoSavedThisCodeWillNoLongerGetTheDiscount(
-            voucher.normalizedCode,
-          ),
+          AppLocalizations.of(context)
+              .willBeRemovedShoppersWhoSavedThisCodeWillNoLongerGetTheDiscount(
+                voucher.normalizedCode,
+              ),
         ),
         actions: [
           TextButton(
@@ -297,34 +295,34 @@ class _SummaryRow extends StatelessWidget {
             label: AppLocalizations.of(context).totalAmount,
             value: '${vouchers.length}',
             icon: Icons.local_offer_outlined,
-            color: Colors.indigo,
+            color: AppColors.indigo,
           ),
         ),
-        const SizedBox(width: 8),
+        AppSpacing.h8,
         Expanded(
           child: _StatCard(
             label: AppLocalizations.of(context).live2,
             value: '$active',
             icon: Icons.check_circle_outline,
-            color: Colors.green,
+            color: AppColors.green,
           ),
         ),
-        const SizedBox(width: 8),
+        AppSpacing.h8,
         Expanded(
           child: _StatCard(
             label: AppLocalizations.of(context).paused,
             value: '$paused',
             icon: Icons.pause_circle_outline,
-            color: Colors.orange,
+            color: AppColors.orange,
           ),
         ),
-        const SizedBox(width: 8),
+        AppSpacing.h8,
         Expanded(
           child: _StatCard(
             label: AppLocalizations.of(context).expired,
             value: '$expired',
             icon: Icons.event_busy_outlined,
-            color: Colors.redAccent,
+            color: AppColors.redAccent,
           ),
         ),
       ],
@@ -358,7 +356,7 @@ class _StatCard extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Icon(icon, size: isDesktop ? 22 : 18, color: color),
-            const SizedBox(height: 6),
+            AppSpacing.v6,
             Text(
               value,
               style: TextStyle(
@@ -370,7 +368,7 @@ class _StatCard extends StatelessWidget {
               label,
               style: TextStyle(
                 fontSize: isDesktop ? 13 : 11,
-                color: Colors.grey,
+                color: AppColors.grey,
               ),
             ),
           ],
@@ -403,12 +401,12 @@ class _VoucherTile extends StatelessWidget {
     final exhausted = voucher.isExhausted;
 
     final statusColor = !voucher.isActive
-        ? Colors.orange
+        ? AppColors.orange
         : expired
-        ? Colors.redAccent
+        ? AppColors.redAccent
         : exhausted
-        ? Colors.purple
-        : Colors.green;
+        ? AppColors.purple
+        : AppColors.green;
     final statusLabel = !voucher.isActive
         ? AppLocalizations.of(context).paused
         : expired
@@ -418,9 +416,8 @@ class _VoucherTile extends StatelessWidget {
         : AppLocalizations.of(context).active;
 
     final usage = voucher.maxUses > 0
-        ? AppLocalizations.of(
-            context,
-          ).uses('${voucher.usageCount}', '${voucher.maxUses}')
+        ? AppLocalizations.of(context)
+              .uses('${voucher.usageCount}', '${voucher.maxUses}')
         : AppLocalizations.of(context).usesUnlimited('${voucher.usageCount}');
 
     return ModernCard(
@@ -450,7 +447,7 @@ class _VoucherTile extends StatelessWidget {
                     ),
                   ),
                 ),
-                const SizedBox(width: 8),
+                AppSpacing.h8,
                 Container(
                   padding: EdgeInsets.symmetric(
                     horizontal: isDesktop ? 10 : 8,
@@ -479,14 +476,14 @@ class _VoucherTile extends StatelessWidget {
                   icon: Icon(
                     Icons.delete_outline,
                     size: isDesktop ? 22 : 20,
-                    color: Colors.redAccent,
+                    color: AppColors.redAccent,
                   ),
                   tooltip: AppLocalizations.of(context).deleteVoucher,
                   onPressed: onDelete,
                 ),
               ],
             ),
-            const SizedBox(height: 8),
+            AppSpacing.v8,
             Text(
               '${voucher.discountLabel} · ${voucher.typeLabel}',
               style: TextStyle(
@@ -494,7 +491,7 @@ class _VoucherTile extends StatelessWidget {
                 fontWeight: FontWeight.w600,
               ),
             ),
-            const SizedBox(height: 4),
+            AppSpacing.v4,
             Text(
               AppLocalizations.of(context).minOrder4(
                 voucher.minOrderAmt.toStringAsFixed(0),
@@ -508,10 +505,10 @@ class _VoucherTile extends StatelessWidget {
               ),
               style: TextStyle(
                 fontSize: isDesktop ? 13.5 : 12,
-                color: Colors.grey,
+                color: AppColors.grey,
               ),
             ),
-            const SizedBox(height: 2),
+            AppSpacing.v2,
             Text(
               AppLocalizations.of(context).perShopperExpires(
                 usage,
@@ -523,11 +520,11 @@ class _VoucherTile extends StatelessWidget {
               ),
               style: TextStyle(
                 fontSize: isDesktop ? 13 : 12,
-                color: Colors.grey,
+                color: AppColors.grey,
               ),
             ),
             if (voucher.maxUses > 0) ...[
-              const SizedBox(height: 8),
+              AppSpacing.v8,
               ClipRRect(
                 borderRadius: BorderRadius.circular(4),
                 child: LinearProgressIndicator(
@@ -537,7 +534,9 @@ class _VoucherTile extends StatelessWidget {
                             .clamp(0.0, 1.0)
                             .toDouble(),
                   minHeight: 6,
-                  color: exhausted ? Colors.purple : theme.colorScheme.primary,
+                  color: exhausted
+                      ? AppColors.purple
+                      : theme.colorScheme.primary,
                   backgroundColor: theme.colorScheme.surfaceContainerHighest,
                 ),
               ),
@@ -590,21 +589,21 @@ class _EmptyState extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(icon, size: 56, color: Colors.grey),
-            const SizedBox(height: 14),
+            Icon(icon, size: 56, color: AppColors.grey),
+            AppSpacing.v14,
             Text(
               message,
               style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
               textAlign: TextAlign.center,
             ),
-            const SizedBox(height: 6),
+            AppSpacing.v6,
             Text(
               detail,
               textAlign: TextAlign.center,
-              style: const TextStyle(color: Colors.grey),
+              style: const TextStyle(color: AppColors.grey),
             ),
             if (actionLabel != null && onAction != null) ...[
-              const SizedBox(height: 18),
+              AppSpacing.v18,
               FilledButton.icon(
                 onPressed: onAction,
                 icon: const Icon(Icons.add),
@@ -767,12 +766,10 @@ class _VoucherEditorSheetState extends State<_VoucherEditorSheet> {
         SnackBar(
           content: Text(
             _isEdit
-                ? AppLocalizations.of(
-                    context,
-                  ).voucherUpdated(voucher.normalizedCode)
-                : AppLocalizations.of(
-                    context,
-                  ).voucherCreated(voucher.normalizedCode),
+                ? AppLocalizations.of(context)
+                      .voucherUpdated(voucher.normalizedCode)
+                : AppLocalizations.of(context)
+                      .voucherCreated(voucher.normalizedCode),
           ),
         ),
       );
@@ -804,7 +801,7 @@ class _VoucherEditorSheetState extends State<_VoucherEditorSheet> {
                   : AppLocalizations.of(context).createVoucher2,
               style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
             ),
-            const SizedBox(height: 14),
+            AppSpacing.v14,
             TextField(
               key: const Key('voucher-code-field'),
               controller: _codeCtrl,
@@ -816,7 +813,7 @@ class _VoucherEditorSheetState extends State<_VoucherEditorSheet> {
                 helperText: AppLocalizations.of(context).lettersAndNumbersOnly,
               ),
             ),
-            const SizedBox(height: 12),
+            AppSpacing.v12,
             DropdownButtonFormField<String>(
               initialValue: _type,
               decoration: InputDecoration(
@@ -832,7 +829,7 @@ class _VoucherEditorSheetState extends State<_VoucherEditorSheet> {
               onChanged: (v) => setState(() => _type = v ?? _type),
             ),
             if (_type != VoucherType.freeShipping) ...[
-              const SizedBox(height: 12),
+              AppSpacing.v12,
               TextField(
                 key: const Key('voucher-value-field'),
                 controller: _valueCtrl,
@@ -847,7 +844,7 @@ class _VoucherEditorSheetState extends State<_VoucherEditorSheet> {
                 ),
               ),
             ],
-            const SizedBox(height: 12),
+            AppSpacing.v12,
             TextField(
               key: const Key('voucher-min-field'),
               controller: _minCtrl,
@@ -859,7 +856,7 @@ class _VoucherEditorSheetState extends State<_VoucherEditorSheet> {
                 errorText: _errors['minOrderAmt'],
               ),
             ),
-            const SizedBox(height: 12),
+            AppSpacing.v12,
             Row(
               children: [
                 Expanded(
@@ -873,7 +870,7 @@ class _VoucherEditorSheetState extends State<_VoucherEditorSheet> {
                     ),
                   ),
                 ),
-                const SizedBox(width: 12),
+                AppSpacing.h12,
                 Expanded(
                   child: TextField(
                     key: const Key('voucher-max-uses-field'),
@@ -887,7 +884,7 @@ class _VoucherEditorSheetState extends State<_VoucherEditorSheet> {
                 ),
               ],
             ),
-            const SizedBox(height: 12),
+            AppSpacing.v12,
             DropdownButtonFormField<String>(
               initialValue: _appliesTo,
               decoration: InputDecoration(
@@ -926,7 +923,7 @@ class _VoucherEditorSheetState extends State<_VoucherEditorSheet> {
                     ..addAll(ids);
                 }),
               ),
-            const SizedBox(height: 8),
+            AppSpacing.v8,
             ListTile(
               contentPadding: EdgeInsets.zero,
               leading: const Icon(Icons.event),
@@ -934,9 +931,8 @@ class _VoucherEditorSheetState extends State<_VoucherEditorSheet> {
               subtitle: Text(
                 _expiryDate == null
                     ? AppLocalizations.of(context).noExpiry
-                    : DateFormat(
-                        AppLocalizations.of(context).ddMmmYyyy,
-                      ).format(_expiryDate!),
+                    : DateFormat(AppLocalizations.of(context).ddMmmYyyy)
+                          .format(_expiryDate!),
               ),
               trailing: Row(
                 mainAxisSize: MainAxisSize.min,
@@ -983,7 +979,7 @@ class _VoucherEditorSheetState extends State<_VoucherEditorSheet> {
               value: _isActive,
               onChanged: (v) => setState(() => _isActive = v),
             ),
-            const SizedBox(height: 12),
+            AppSpacing.v12,
             FilledButton(
               key: const Key('voucher-save-button'),
               onPressed: _saving ? null : _save,
@@ -1050,7 +1046,7 @@ class _CategoryPickerState extends State<_CategoryPicker> {
             AppLocalizations.of(context).categories,
             style: const TextStyle(fontSize: 12),
           ),
-          const SizedBox(height: 6),
+          AppSpacing.v6,
           StreamBuilder<List<Category>>(
             stream: repo.categories(companyId: widget.companyId),
             builder: (context, snap) {
@@ -1058,7 +1054,7 @@ class _CategoryPickerState extends State<_CategoryPicker> {
               if (list.isEmpty) {
                 return Text(
                   AppLocalizations.of(context).noCategoriesFoundForThisStore,
-                  style: const TextStyle(fontSize: 12, color: Colors.grey),
+                  style: const TextStyle(fontSize: 12, color: AppColors.grey),
                 );
               }
               return Wrap(
@@ -1135,7 +1131,7 @@ class _ProductPickerState extends State<_ProductPicker> {
             AppLocalizations.of(context).products,
             style: const TextStyle(fontSize: 12),
           ),
-          const SizedBox(height: 6),
+          AppSpacing.v6,
           StreamBuilder<List<Product>>(
             stream: repo.products(
               companyId: widget.companyId,
@@ -1146,7 +1142,7 @@ class _ProductPickerState extends State<_ProductPicker> {
               if (list.isEmpty) {
                 return Text(
                   AppLocalizations.of(context).noProductsFoundForThisStore,
-                  style: const TextStyle(fontSize: 12, color: Colors.grey),
+                  style: const TextStyle(fontSize: 12, color: AppColors.grey),
                 );
               }
               return Wrap(

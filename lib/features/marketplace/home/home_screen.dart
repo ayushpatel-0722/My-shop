@@ -1,10 +1,12 @@
 import 'dart:async';
 import 'dart:convert';
 
-import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:myshop/core/constants/app_colors.dart';
+import 'package:myshop/core/constants/app_spacing.dart';
 import 'package:myshop/core/widgets/app_toast.dart';
 import 'package:myshop/core/widgets/category_image.dart';
 import 'package:myshop/features/product/widgets/add_on_sheet.dart';
@@ -74,7 +76,8 @@ class _HomeScreenState extends State<HomeScreen> {
   final _carouselCtrl = PageController();
   final _scrollCtrl = ScrollController();
   final _categoryKey = GlobalKey();
-  int _carouselIndex = 0;
+  // A notifier, not setState: a swipe repaints only the dots, not the page.
+  final ValueNotifier<int> _carouselIndex = ValueNotifier<int>(0);
   String? _selectedShopId;
 
   // The data sources are opened once, not on every rebuild (a rebuild used to
@@ -153,7 +156,7 @@ class _HomeScreenState extends State<HomeScreen> {
   // Pastel background colors for category circles
   static const _pastelColors = [
     Color(0xFFE6F7F2), // Mint Green
-    Color(0xFFFFEBEA), // Soft Coral
+    AppColors.primarySoft, // Soft Coral
     Color(0xFFEBF5FF), // Soft Ice Blue
     Color(0xFFF3E8FF), // Lavender
     Color(0xFFFFF0E6), // Soft Peach
@@ -231,6 +234,9 @@ class _HomeScreenState extends State<HomeScreen> {
         top: false,
         child: CustomScrollView(
           controller: _scrollCtrl,
+          // Build a little beyond the screen so cards are ready before they
+          // scroll into view (less pop-in / flicker while scrolling).
+          scrollCacheExtent: const ScrollCacheExtent.pixels(1000),
           slivers: [
             // Mobile-only: Vibrant Coral Header & Embedded Search
             if (!isDesktop)
@@ -309,7 +315,7 @@ class _HomeScreenState extends State<HomeScreen> {
     return Container(
       decoration: const BoxDecoration(
         gradient: LinearGradient(
-          colors: [Color(0xFFFF5247), Color(0xFFD6281C)],
+          colors: [AppColors.primary, Color(0xFFD6281C)],
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
         ),
@@ -344,10 +350,10 @@ class _HomeScreenState extends State<HomeScreen> {
                     children: [
                       const Icon(
                         Icons.location_on,
-                        color: Colors.white,
+                        color: AppColors.white,
                         size: 20,
                       ),
-                      const SizedBox(width: 6),
+                      AppSpacing.h6,
                       Expanded(
                         child: InkWell(
                           onTap: () => _showLocationPicker(context),
@@ -373,7 +379,7 @@ class _HomeScreenState extends State<HomeScreen> {
                                       maxLines: 1,
                                       overflow: TextOverflow.ellipsis,
                                       style: const TextStyle(
-                                        color: Colors.white,
+                                        color: AppColors.white,
                                         fontSize: 13.5,
                                         fontWeight: FontWeight.bold,
                                       ),
@@ -381,7 +387,7 @@ class _HomeScreenState extends State<HomeScreen> {
                                   ),
                                   const Icon(
                                     Icons.keyboard_arrow_down,
-                                    color: Colors.white,
+                                    color: AppColors.white,
                                     size: 16,
                                   ),
                                 ],
@@ -392,16 +398,16 @@ class _HomeScreenState extends State<HomeScreen> {
                       ),
 
                       // Admins previewing the shopper app get a way back.
-                      const BackToAdminButton(color: Colors.white),
+                      const BackToAdminButton(color: AppColors.white),
 
                       // Notification Icon with Badge
                       IconButton(
                         icon: const Badge(
                           smallSize: 8,
-                          backgroundColor: Colors.white,
+                          backgroundColor: AppColors.white,
                           child: Icon(
                             Icons.notifications_outlined,
-                            color: Colors.white,
+                            color: AppColors.white,
                             size: 22,
                           ),
                         ),
@@ -418,15 +424,15 @@ class _HomeScreenState extends State<HomeScreen> {
                               label: Text(
                                 '$count',
                                 style: const TextStyle(
-                                  color: Color(0xFFFF5247),
+                                  color: AppColors.primary,
                                   fontWeight: FontWeight.bold,
                                   fontSize: 10,
                                 ),
                               ),
-                              backgroundColor: Colors.white,
+                              backgroundColor: AppColors.white,
                               child: const Icon(
                                 Icons.shopping_cart_outlined,
-                                color: Colors.white,
+                                color: AppColors.white,
                                 size: 22,
                               ),
                             ),
@@ -444,16 +450,16 @@ class _HomeScreenState extends State<HomeScreen> {
                           decoration: BoxDecoration(
                             shape: BoxShape.circle,
                             border: Border.all(
-                              color: Colors.white70,
+                              color: AppColors.white70,
                               width: 1.5,
                             ),
                           ),
                           child: const CircleAvatar(
                             radius: 14,
-                            backgroundColor: Colors.white24,
+                            backgroundColor: AppColors.white24,
                             child: Icon(
                               Icons.person,
-                              color: Colors.white,
+                              color: AppColors.white,
                               size: 18,
                             ),
                           ),
@@ -461,7 +467,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       ),
                     ],
                   ),
-                  const SizedBox(height: 14),
+                  AppSpacing.v14,
 
                   // Search Bar Pill
                   InkWell(
@@ -473,7 +479,7 @@ class _HomeScreenState extends State<HomeScreen> {
                         vertical: 10,
                       ),
                       decoration: BoxDecoration(
-                        color: Colors.white,
+                        color: AppColors.white,
                         borderRadius: BorderRadius.circular(28),
                         boxShadow: const [
                           BoxShadow(
@@ -487,17 +493,16 @@ class _HomeScreenState extends State<HomeScreen> {
                         children: [
                           const Icon(
                             Icons.search,
-                            color: Color(0xFFFF5247),
+                            color: AppColors.primary,
                             size: 22,
                           ),
-                          const SizedBox(width: 8),
+                          AppSpacing.h8,
                           Expanded(
                             child: Text(
-                              AppLocalizations.of(
-                                context,
-                              ).searchProductsCategoriesOrStores,
+                              AppLocalizations.of(context)
+                                  .searchProductsCategoriesOrStores,
                               style: const TextStyle(
-                                color: Color(0xFF9CA3AF),
+                                color: AppColors.gray400,
                                 fontSize: 14,
                               ),
                             ),
@@ -511,7 +516,7 @@ class _HomeScreenState extends State<HomeScreen> {
                             child: const Icon(
                               Icons.tune,
                               size: 16,
-                              color: Color(0xFF4B5563),
+                              color: AppColors.gray600,
                             ),
                           ),
                         ],
@@ -569,7 +574,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   child: PageView.builder(
                     controller: _carouselCtrl,
                     itemCount: totalCards,
-                    onPageChanged: (i) => setState(() => _carouselIndex = i),
+                    onPageChanged: (i) => _carouselIndex.value = i,
                     itemBuilder: (context, i) =>
                         _adBannerCard(context, list[i]),
                   ),
@@ -579,27 +584,30 @@ class _HomeScreenState extends State<HomeScreen> {
             if (totalCards > 1)
               Padding(
                 padding: const EdgeInsets.only(top: 2, bottom: 6),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: List.generate(
-                    totalCards,
-                    (i) => AnimatedContainer(
-                      duration: const Duration(milliseconds: 250),
-                      curve: Curves.easeOut,
-                      margin: const EdgeInsets.symmetric(horizontal: 3),
-                      width: i == _carouselIndex ? 22 : 7,
-                      height: 7,
-                      decoration: BoxDecoration(
-                        color: i == _carouselIndex
-                            ? const Color(0xFFFF5247)
-                            : const Color(0xFFD1D5DB),
-                        borderRadius: BorderRadius.circular(4),
+                child: ValueListenableBuilder<int>(
+                  valueListenable: _carouselIndex,
+                  builder: (context, current, _) => Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: List.generate(
+                      totalCards,
+                      (i) => AnimatedContainer(
+                        duration: const Duration(milliseconds: 250),
+                        curve: Curves.easeOut,
+                        margin: const EdgeInsets.symmetric(horizontal: 3),
+                        width: i == current ? 22 : 7,
+                        height: 7,
+                        decoration: BoxDecoration(
+                          color: i == current
+                              ? AppColors.primary
+                              : const Color(0xFFD1D5DB),
+                          borderRadius: BorderRadius.circular(4),
+                        ),
                       ),
                     ),
                   ),
                 ),
               ),
-            const SizedBox(height: 6),
+            AppSpacing.v6,
           ],
         );
       },
@@ -640,9 +648,8 @@ class _HomeScreenState extends State<HomeScreen> {
           } catch (_) {}
         }
         if (!ok && mounted) {
-          ScaffoldMessenger.of(
-            context,
-          ).showSnackBar(SnackBar(content: Text("Couldn't open $target")));
+          ScaffoldMessenger.of(context)
+              .showSnackBar(SnackBar(content: Text("Couldn't open $target")));
         }
     }
   }
@@ -693,7 +700,7 @@ class _HomeScreenState extends State<HomeScreen> {
     return Container(
       decoration: const BoxDecoration(
         gradient: LinearGradient(
-          colors: [Color(0xFF3D38D9), Color(0xFF6366F1)],
+          colors: [AppColors.secondary, Color(0xFF6366F1)],
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
         ),
@@ -702,14 +709,14 @@ class _HomeScreenState extends State<HomeScreen> {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            const Icon(Icons.campaign, size: 36, color: Colors.white),
-            const SizedBox(height: 6),
+            const Icon(Icons.campaign, size: 36, color: AppColors.white),
+            AppSpacing.v6,
             Text(
               ad.actionTarget.isNotEmpty
                   ? ad.actionTarget
                   : AppLocalizations.of(context).specialMarketplaceOffer,
               style: const TextStyle(
-                color: Colors.white,
+                color: AppColors.white,
                 fontWeight: FontWeight.bold,
                 fontSize: 15,
               ),
@@ -790,9 +797,9 @@ class _HomeScreenState extends State<HomeScreen> {
                     onViewAll: () => context.go(AppRoutes.categories),
                   ),
                 ),
-                const SizedBox(height: 12),
+                AppSpacing.v12,
                 _categoryRailContent(list),
-                const SizedBox(height: 22),
+                AppSpacing.v22,
               ],
             );
           },
@@ -842,24 +849,22 @@ class _HomeScreenState extends State<HomeScreen> {
         physics: const BouncingScrollPhysics(),
         padding: const EdgeInsets.symmetric(horizontal: 16),
         itemCount: list.length,
-        separatorBuilder: (_, _) => const SizedBox(width: 14),
+        separatorBuilder: (_, _) => AppSpacing.h14,
         itemBuilder: (context, i) {
           final cat = list[i];
           final bgColor = _pastelColors[i % _pastelColors.length];
 
           return Material(
-            color: Colors.transparent,
+            color: AppColors.transparent,
             child: InkWell(
               onTap: () => context.push(
                 '${AppRoutes.categoryPath(cat.id)}?name=${Uri.encodeComponent(cat.name)}',
               ),
               borderRadius: BorderRadius.circular(20),
-              splashColor: Theme.of(
-                context,
-              ).primaryColor.withValues(alpha: 0.12),
-              highlightColor: Theme.of(
-                context,
-              ).primaryColor.withValues(alpha: 0.06),
+              splashColor: Theme.of(context).primaryColor
+                  .withValues(alpha: 0.12),
+              highlightColor: Theme.of(context).primaryColor
+                  .withValues(alpha: 0.06),
               child: SizedBox(
                 width: 98,
                 child: Column(
@@ -872,7 +877,7 @@ class _HomeScreenState extends State<HomeScreen> {
                         color: bgColor,
                         borderRadius: BorderRadius.circular(22),
                         border: Border.all(
-                          color: Colors.white.withValues(alpha: 0.9),
+                          color: AppColors.white.withValues(alpha: 0.9),
                           width: 1.5,
                         ),
                         boxShadow: const [
@@ -888,7 +893,7 @@ class _HomeScreenState extends State<HomeScreen> {
                         child: _buildCategoryIcon(cat),
                       ),
                     ),
-                    const SizedBox(height: 8),
+                    AppSpacing.v8,
                     SizedBox(
                       height: 34,
                       child: Center(
@@ -901,7 +906,7 @@ class _HomeScreenState extends State<HomeScreen> {
                             fontSize: 12.5,
                             fontWeight: FontWeight.w600,
                             letterSpacing: -0.1,
-                            color: Color(0xFF1E2229),
+                            color: AppColors.textPrimary,
                             height: 1.15,
                           ),
                         ),
@@ -919,7 +924,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
   Widget _buildCategoryGridItem(Category cat, Color bgColor) {
     return Material(
-      color: Colors.transparent,
+      color: AppColors.transparent,
       child: InkWell(
         onTap: () => context.push(
           '${AppRoutes.categoryPath(cat.id)}?name=${Uri.encodeComponent(cat.name)}',
@@ -936,7 +941,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     color: bgColor,
                     borderRadius: BorderRadius.circular(16),
                     border: Border.all(
-                      color: Colors.white.withValues(alpha: 0.9),
+                      color: AppColors.white.withValues(alpha: 0.9),
                       width: 1.5,
                     ),
                     boxShadow: const [
@@ -954,7 +959,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 ),
               ),
             ),
-            const SizedBox(height: 6),
+            AppSpacing.v6,
             Text(
               cat.name,
               maxLines: 2,
@@ -963,7 +968,7 @@ class _HomeScreenState extends State<HomeScreen> {
               style: const TextStyle(
                 fontSize: 12,
                 fontWeight: FontWeight.w600,
-                color: Color(0xFF1E2229),
+                color: AppColors.textPrimary,
                 height: 1.2,
               ),
             ),
@@ -988,7 +993,7 @@ class _HomeScreenState extends State<HomeScreen> {
         name.contains('wear')) {
       return const Icon(
         Icons.checkroom_rounded,
-        color: Color(0xFFFF5247),
+        color: AppColors.primary,
         size: 30,
       );
     } else if (name.contains('coffee') ||
@@ -1028,7 +1033,7 @@ class _HomeScreenState extends State<HomeScreen> {
     }
     return const Icon(
       Icons.category_rounded,
-      color: Color(0xFFFF5247),
+      color: AppColors.primary,
       size: 30,
     );
   }
@@ -1060,9 +1065,9 @@ class _HomeScreenState extends State<HomeScreen> {
                     _showAllVouchersSheet(context, vouchers, initialList: list),
               ),
             ),
-            const SizedBox(height: 10),
+            AppSpacing.v10,
             _vouchersRailContent(list),
-            const SizedBox(height: 20),
+            AppSpacing.v20,
           ],
         );
       },
@@ -1077,7 +1082,7 @@ class _HomeScreenState extends State<HomeScreen> {
         scrollDirection: Axis.horizontal,
         padding: const EdgeInsets.symmetric(horizontal: 16),
         itemCount: list.length,
-        separatorBuilder: (_, _) => const SizedBox(width: 12),
+        separatorBuilder: (_, _) => AppSpacing.h12,
         itemBuilder: (context, i) => _voucherCard(context, list[i]),
       ),
     );
@@ -1110,10 +1115,10 @@ class _HomeScreenState extends State<HomeScreen> {
               children: [
                 const Icon(
                   Icons.check_circle_rounded,
-                  color: Colors.white,
+                  color: AppColors.white,
                   size: 18,
                 ),
-                const SizedBox(width: 8),
+                AppSpacing.h8,
                 Expanded(
                   child: Text(
                     'Voucher "${v.code}" copied to clipboard! Apply at checkout',
@@ -1122,7 +1127,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 ),
               ],
             ),
-            backgroundColor: const Color(0xFF1E8F66),
+            backgroundColor: AppColors.success,
             behavior: SnackBarBehavior.floating,
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(10),
@@ -1135,9 +1140,9 @@ class _HomeScreenState extends State<HomeScreen> {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
         decoration: BoxDecoration(
-          color: isClaimed ? const Color(0xFFEFFAF5) : const Color(0xFFFF5247),
+          color: isClaimed ? const Color(0xFFEFFAF5) : AppColors.primary,
           borderRadius: BorderRadius.circular(20),
-          border: isClaimed ? Border.all(color: const Color(0xFF1E8F66)) : null,
+          border: isClaimed ? Border.all(color: AppColors.success) : null,
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
@@ -1145,15 +1150,15 @@ class _HomeScreenState extends State<HomeScreen> {
             Icon(
               isClaimed ? Icons.check : Icons.copy_rounded,
               size: 12,
-              color: isClaimed ? const Color(0xFF1E8F66) : Colors.white,
+              color: isClaimed ? AppColors.success : AppColors.white,
             ),
-            const SizedBox(width: 4),
+            AppSpacing.h4,
             Text(
               isClaimed
                   ? AppLocalizations.of(context).copied
                   : AppLocalizations.of(context).copy,
               style: TextStyle(
-                color: isClaimed ? const Color(0xFF1E8F66) : Colors.white,
+                color: isClaimed ? AppColors.success : AppColors.white,
                 fontSize: 10,
                 fontWeight: FontWeight.bold,
               ),
@@ -1170,18 +1175,18 @@ class _HomeScreenState extends State<HomeScreen> {
         vertical: isSheet ? 12 : 10,
       ),
       decoration: BoxDecoration(
-        color: isDark ? AppTheme.surfaceContainerDark : Colors.white,
+        color: isDark ? AppTheme.surfaceContainerDark : AppColors.white,
         borderRadius: BorderRadius.circular(14),
         border: Border.all(
           color: isClaimed
-              ? const Color(0xFF1E8F66).withValues(alpha: 0.5)
+              ? AppColors.success.withValues(alpha: 0.5)
               : (isDark ? const Color(0xFF3B4F6C) : const Color(0xFFFFD6D3)),
           width: 1.2,
         ),
         boxShadow: [
           BoxShadow(
             color: isDark
-                ? Colors.black.withValues(alpha: 0.2)
+                ? AppColors.black.withValues(alpha: 0.2)
                 : const Color.fromRGBO(0, 0, 0, 0.03),
             blurRadius: 8,
             offset: const Offset(0, 2),
@@ -1197,18 +1202,16 @@ class _HomeScreenState extends State<HomeScreen> {
             decoration: BoxDecoration(
               color: isClaimed
                   ? const Color(0xFFEFFAF5)
-                  : const Color(0xFFFFEBEA),
+                  : AppColors.primarySoft,
               borderRadius: BorderRadius.circular(10),
             ),
             child: Icon(
               Icons.confirmation_number_outlined,
-              color: isClaimed
-                  ? const Color(0xFF1E8F66)
-                  : const Color(0xFFFF5247),
+              color: isClaimed ? AppColors.success : AppColors.primary,
               size: 21,
             ),
           ),
-          const SizedBox(width: 10),
+          AppSpacing.h10,
 
           // Center Info
           Expanded(
@@ -1226,19 +1229,19 @@ class _HomeScreenState extends State<HomeScreen> {
                           fontWeight: FontWeight.bold,
                           fontSize: 13.5,
                           color: isDark
-                              ? Colors.white
-                              : const Color(0xFF1E2229),
+                              ? AppColors.white
+                              : AppColors.textPrimary,
                           height: 1.2,
                         ),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                       ),
                     ),
-                    const SizedBox(width: 8),
+                    AppSpacing.h8,
                     copyButton,
                   ],
                 ),
-                const SizedBox(height: 2),
+                AppSpacing.v2,
                 // Which shop this is for, and what it applies to.
                 VoucherTargetLine(
                   voucher: v,
@@ -1246,10 +1249,10 @@ class _HomeScreenState extends State<HomeScreen> {
                   style: TextStyle(
                     fontSize: 11,
                     fontWeight: FontWeight.w600,
-                    color: isDark ? Colors.white70 : const Color(0xFF475569),
+                    color: isDark ? AppColors.white70 : AppColors.slate600,
                   ),
                 ),
-                const SizedBox(height: 3),
+                AppSpacing.v3,
                 Align(
                   alignment: Alignment.centerLeft,
                   child: Container(
@@ -1266,10 +1269,10 @@ class _HomeScreenState extends State<HomeScreen> {
                       borderRadius: BorderRadius.circular(6),
                       border: Border.all(
                         color: isClaimed
-                            ? const Color(0xFF1E8F66).withValues(alpha: 0.3)
+                            ? AppColors.success.withValues(alpha: 0.3)
                             : (isDark
                                   ? const Color(0xFF3B4F6C)
-                                  : const Color(0xFFE5E7EB)),
+                                  : AppColors.gray200),
                         width: 0.8,
                       ),
                     ),
@@ -1278,8 +1281,8 @@ class _HomeScreenState extends State<HomeScreen> {
                       style: TextStyle(
                         fontSize: 11,
                         color: isClaimed
-                            ? const Color(0xFF1E8F66)
-                            : const Color(0xFFFF5247),
+                            ? AppColors.success
+                            : AppColors.primary,
                         fontWeight: FontWeight.bold,
                         letterSpacing: 0.4,
                       ),
@@ -1288,18 +1291,17 @@ class _HomeScreenState extends State<HomeScreen> {
                     ),
                   ),
                 ),
-                const SizedBox(height: 3),
+                AppSpacing.v3,
                 Text(
                   v.minOrderAmt > 0
-                      ? AppLocalizations.of(
-                          context,
-                        ).minOrder3(v.minOrderAmt.toStringAsFixed(0))
+                      ? AppLocalizations.of(context)
+                            .minOrder3(v.minOrderAmt.toStringAsFixed(0))
                       : (v.firstTimeOnly
                             ? AppLocalizations.of(context).firstOrderOnly
                             : AppLocalizations.of(context).onAllOrders),
                   style: TextStyle(
                     fontSize: 10.5,
-                    color: isDark ? Colors.white70 : const Color(0xFF6B7280),
+                    color: isDark ? AppColors.white70 : AppColors.gray500,
                     fontWeight: FontWeight.w500,
                   ),
                   maxLines: 1,
@@ -1341,9 +1343,9 @@ class _HomeScreenState extends State<HomeScreen> {
                 onViewAll: () => _showAllShopsSheet(context, list),
               ),
             ),
-            const SizedBox(height: 12),
+            AppSpacing.v12,
             _shopsNearYouRailContent(list),
-            const SizedBox(height: 24),
+            AppSpacing.v24,
           ],
         );
       },
@@ -1358,7 +1360,7 @@ class _HomeScreenState extends State<HomeScreen> {
         physics: const BouncingScrollPhysics(),
         padding: const EdgeInsets.symmetric(horizontal: 16),
         itemCount: list.length,
-        separatorBuilder: (_, _) => const SizedBox(width: 14),
+        separatorBuilder: (_, _) => AppSpacing.h14,
         itemBuilder: (context, i) => _shopCard(context, list[i], i),
       ),
     );
@@ -1415,10 +1417,10 @@ class _HomeScreenState extends State<HomeScreen> {
                     begin: Alignment.topCenter,
                     end: Alignment.bottomCenter,
                     colors: [
-                      Colors.transparent,
-                      Colors.black.withValues(alpha: 0.05),
-                      Colors.black.withValues(alpha: 0.72),
-                      Colors.black.withValues(alpha: 0.94),
+                      AppColors.transparent,
+                      AppColors.black.withValues(alpha: 0.05),
+                      AppColors.black.withValues(alpha: 0.72),
+                      AppColors.black.withValues(alpha: 0.94),
                     ],
                     stops: const [0.0, 0.4, 0.72, 1.0],
                   ),
@@ -1440,7 +1442,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       style: const TextStyle(
                         fontWeight: FontWeight.w800,
                         fontSize: 14,
-                        color: Colors.white,
+                        color: AppColors.white,
                         letterSpacing: -0.2,
                       ),
                     ),
@@ -1476,7 +1478,7 @@ class _HomeScreenState extends State<HomeScreen> {
                                 size: 14,
                                 color: Color(0xFFFFC107),
                               ),
-                              const SizedBox(width: 3),
+                              AppSpacing.h3,
                               Flexible(
                                 child: Text(
                                   '${avgRating.toStringAsFixed(1)} ($countStr)',
@@ -1496,14 +1498,14 @@ class _HomeScreenState extends State<HomeScreen> {
                     ),
 
                     // Store Category / Details
-                    const SizedBox(height: 2),
+                    AppSpacing.v2,
                     Text(
                       categoryOrDetails,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
                         fontSize: 11,
-                        color: Color(0xFFE2E8F0),
+                        color: AppColors.slate200,
                         fontWeight: FontWeight.w400,
                       ),
                     ),
@@ -1534,7 +1536,7 @@ class _HomeScreenState extends State<HomeScreen> {
           style: const TextStyle(
             fontSize: 32,
             fontWeight: FontWeight.bold,
-            color: Colors.white30,
+            color: AppColors.white30,
           ),
         ),
       ),
@@ -1651,7 +1653,7 @@ class _HomeScreenState extends State<HomeScreen> {
                         title: AppLocalizations.of(context).trendingNow2,
                       ),
                     ),
-                    const SizedBox(height: 6),
+                    AppSpacing.v6,
                     ReplayStreamBuilder<List<Company>>(
                       stream: repo.companies(),
                       builder: (context, compSnap) {
@@ -1707,7 +1709,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       },
                     ),
                     content,
-                    const SizedBox(height: 22),
+                    AppSpacing.v22,
                   ],
                 );
               },
@@ -1875,7 +1877,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     onViewAll: () => context.push(AppRoutes.search),
                   ),
                 ),
-                const SizedBox(height: 10),
+                AppSpacing.v10,
                 _buildProductGridView(productsToShow),
                 // More products follow as the shopper scrolls on. A still icon,
                 // not a spinner: an endless animation would keep the page
@@ -1887,7 +1889,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     child: Center(
                       child: Icon(
                         Icons.keyboard_arrow_down_rounded,
-                        color: Color(0xFF94A3B8),
+                        color: AppColors.slate400,
                       ),
                     ),
                   ),
@@ -1957,9 +1959,9 @@ class _HomeScreenState extends State<HomeScreen> {
     if (isDesktop) {
       showDialog(
         context: context,
-        barrierColor: Colors.black54,
+        barrierColor: AppColors.black54,
         builder: (ctx) => Dialog(
-          backgroundColor: Colors.transparent,
+          backgroundColor: AppColors.transparent,
           elevation: 0,
           insetPadding: const EdgeInsets.symmetric(
             horizontal: 24,
@@ -1971,7 +1973,7 @@ class _HomeScreenState extends State<HomeScreen> {
               maxHeight: MediaQuery.sizeOf(context).height * 0.85,
             ),
             decoration: BoxDecoration(
-              color: isDark ? AppTheme.surfaceDark : Colors.white,
+              color: isDark ? AppTheme.surfaceDark : AppColors.white,
               borderRadius: BorderRadius.circular(24),
               boxShadow: const [
                 BoxShadow(
@@ -1996,7 +1998,7 @@ class _HomeScreenState extends State<HomeScreen> {
       showModalBottomSheet(
         context: context,
         isScrollControlled: true,
-        backgroundColor: Colors.transparent,
+        backgroundColor: AppColors.transparent,
         builder: (ctx) => DraggableScrollableSheet(
           initialChildSize: 0.65,
           minChildSize: 0.4,
@@ -2004,7 +2006,7 @@ class _HomeScreenState extends State<HomeScreen> {
           expand: false,
           builder: (_, scrollController) => Container(
             decoration: BoxDecoration(
-              color: isDark ? AppTheme.surfaceDark : Colors.white,
+              color: isDark ? AppTheme.surfaceDark : AppColors.white,
               borderRadius: const BorderRadius.vertical(
                 top: Radius.circular(24),
               ),
@@ -2050,12 +2052,12 @@ class _HomeScreenState extends State<HomeScreen> {
               width: 44,
               height: 4,
               decoration: BoxDecoration(
-                color: isDark ? Colors.white24 : const Color(0xFFE5E7EB),
+                color: isDark ? AppColors.white24 : AppColors.gray200,
                 borderRadius: BorderRadius.circular(2),
               ),
             ),
           ),
-          const SizedBox(height: 14),
+          AppSpacing.v14,
         ],
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -2067,16 +2069,16 @@ class _HomeScreenState extends State<HomeScreen> {
                     width: 38,
                     height: 38,
                     decoration: BoxDecoration(
-                      color: const Color(0xFFFFEBEA),
+                      color: AppColors.primarySoft,
                       borderRadius: BorderRadius.circular(10),
                     ),
                     child: const Icon(
                       Icons.local_offer_rounded,
-                      color: Color(0xFFFF5247),
+                      color: AppColors.primary,
                       size: 20,
                     ),
                   ),
-                  const SizedBox(width: 12),
+                  AppSpacing.h12,
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -2087,21 +2089,21 @@ class _HomeScreenState extends State<HomeScreen> {
                             fontSize: isDesktop ? 20 : 18,
                             fontWeight: FontWeight.bold,
                             color: isDark
-                                ? Colors.white
-                                : const Color(0xFF1E2229),
+                                ? AppColors.white
+                                : AppColors.textPrimary,
                             letterSpacing: -0.3,
                           ),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                         ),
-                        const SizedBox(height: 2),
+                        AppSpacing.v2,
                         Text(
                           'Tap copy to apply code at checkout',
                           style: TextStyle(
                             fontSize: 12,
                             color: isDark
-                                ? Colors.white60
-                                : const Color(0xFF6B7280),
+                                ? AppColors.white60
+                                : AppColors.gray500,
                           ),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
@@ -2112,24 +2114,24 @@ class _HomeScreenState extends State<HomeScreen> {
                 ],
               ),
             ),
-            const SizedBox(width: 8),
+            AppSpacing.h8,
             IconButton(
               icon: Icon(
                 Icons.close_rounded,
                 size: 22,
-                color: isDark ? Colors.white70 : const Color(0xFF64748B),
+                color: isDark ? AppColors.white70 : AppColors.slate500,
               ),
               onPressed: () => Navigator.pop(ctx),
             ),
           ],
         ),
-        const SizedBox(height: 14),
+        AppSpacing.v14,
         Divider(
           height: 1,
           thickness: 1,
-          color: isDark ? Colors.white12 : const Color(0xFFF1F5F9),
+          color: isDark ? AppColors.white12 : AppColors.slate100,
         ),
-        const SizedBox(height: 14),
+        AppSpacing.v14,
         Expanded(
           child: ReplayStreamBuilder<List<Voucher>>(
             stream: vouchers,
@@ -2164,30 +2166,30 @@ class _HomeScreenState extends State<HomeScreen> {
                             Icons.confirmation_number_outlined,
                             size: 32,
                             color: isDark
-                                ? Colors.white38
-                                : const Color(0xFF9CA3AF),
+                                ? AppColors.white38
+                                : AppColors.gray400,
                           ),
                         ),
-                        const SizedBox(height: 16),
+                        AppSpacing.v16,
                         Text(
                           l10n.noVouchersAvailableRightNow,
                           style: TextStyle(
                             fontSize: 15,
                             fontWeight: FontWeight.w600,
                             color: isDark
-                                ? Colors.white
+                                ? AppColors.white
                                 : const Color(0xFF374151),
                           ),
                           textAlign: TextAlign.center,
                         ),
-                        const SizedBox(height: 6),
+                        AppSpacing.v6,
                         Text(
                           'Check back soon for special promotions & discounts',
                           style: TextStyle(
                             fontSize: 13,
                             color: isDark
-                                ? Colors.white60
-                                : const Color(0xFF6B7280),
+                                ? AppColors.white60
+                                : AppColors.gray500,
                           ),
                           textAlign: TextAlign.center,
                         ),
@@ -2201,7 +2203,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   return ListView.separated(
                     controller: scrollController,
                     itemCount: list.length,
-                    separatorBuilder: (_, _) => const SizedBox(height: 12),
+                    separatorBuilder: (_, _) => AppSpacing.v12,
                     itemBuilder: (context, i) => _voucherCard(
                       context,
                       list[i],
@@ -2225,9 +2227,9 @@ class _HomeScreenState extends State<HomeScreen> {
     if (isDesktop) {
       showDialog(
         context: context,
-        barrierColor: Colors.black54,
+        barrierColor: AppColors.black54,
         builder: (ctx) => Dialog(
-          backgroundColor: Colors.transparent,
+          backgroundColor: AppColors.transparent,
           elevation: 0,
           insetPadding: const EdgeInsets.symmetric(
             horizontal: 24,
@@ -2239,7 +2241,7 @@ class _HomeScreenState extends State<HomeScreen> {
               maxHeight: MediaQuery.sizeOf(context).height * 0.85,
             ),
             decoration: BoxDecoration(
-              color: isDark ? AppTheme.surfaceDark : Colors.white,
+              color: isDark ? AppTheme.surfaceDark : AppColors.white,
               borderRadius: BorderRadius.circular(24),
               boxShadow: const [
                 BoxShadow(
@@ -2263,7 +2265,7 @@ class _HomeScreenState extends State<HomeScreen> {
       showModalBottomSheet(
         context: context,
         isScrollControlled: true,
-        backgroundColor: Colors.transparent,
+        backgroundColor: AppColors.transparent,
         builder: (ctx) => DraggableScrollableSheet(
           initialChildSize: 0.7,
           minChildSize: 0.4,
@@ -2271,7 +2273,7 @@ class _HomeScreenState extends State<HomeScreen> {
           expand: false,
           builder: (sheetContext, scrollController) => Container(
             decoration: BoxDecoration(
-              color: isDark ? AppTheme.surfaceDark : Colors.white,
+              color: isDark ? AppTheme.surfaceDark : AppColors.white,
               borderRadius: const BorderRadius.vertical(
                 top: Radius.circular(24),
               ),
@@ -2316,7 +2318,7 @@ class _HomeScreenState extends State<HomeScreen> {
               height: 4,
               margin: const EdgeInsets.only(bottom: 14),
               decoration: BoxDecoration(
-                color: isDark ? Colors.white24 : Colors.grey.shade300,
+                color: isDark ? AppColors.white24 : AppColors.grey.shade300,
                 borderRadius: BorderRadius.circular(2),
               ),
             ),
@@ -2334,17 +2336,17 @@ class _HomeScreenState extends State<HomeScreen> {
                     style: TextStyle(
                       fontSize: isDesktop ? 20 : 18,
                       fontWeight: FontWeight.bold,
-                      color: isDark ? Colors.white : const Color(0xFF1E2229),
+                      color: isDark ? AppColors.white : AppColors.textPrimary,
                     ),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                   ),
-                  const SizedBox(height: 2),
+                  AppSpacing.v2,
                   Text(
                     l10n.verifiedLocalMerchants,
                     style: TextStyle(
                       fontSize: 12,
-                      color: isDark ? Colors.white60 : const Color(0xFF64748B),
+                      color: isDark ? AppColors.white60 : AppColors.slate500,
                     ),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
@@ -2352,23 +2354,23 @@ class _HomeScreenState extends State<HomeScreen> {
                 ],
               ),
             ),
-            const SizedBox(width: 8),
+            AppSpacing.h8,
             IconButton(
               icon: Icon(
                 Icons.close_rounded,
-                color: isDark ? Colors.white70 : const Color(0xFF64748B),
+                color: isDark ? AppColors.white70 : AppColors.slate500,
               ),
               onPressed: () => Navigator.pop(ctx),
             ),
           ],
         ),
-        const SizedBox(height: 12),
+        AppSpacing.v12,
         Divider(
           height: 1,
           thickness: 1,
-          color: isDark ? Colors.white12 : const Color(0xFFF1F5F9),
+          color: isDark ? AppColors.white12 : AppColors.slate100,
         ),
-        const SizedBox(height: 12),
+        AppSpacing.v12,
         Expanded(
           child: ReplayStreamBuilder<List<Company>>(
             stream: repo.companies(),
@@ -2384,7 +2386,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   child: Text(
                     l10n.noShopsAvailable,
                     style: TextStyle(
-                      color: isDark ? Colors.white70 : const Color(0xFF64748B),
+                      color: isDark ? AppColors.white70 : AppColors.slate500,
                     ),
                   ),
                 );
@@ -2392,7 +2394,7 @@ class _HomeScreenState extends State<HomeScreen> {
               return ListView.separated(
                 controller: scrollController,
                 itemCount: list.length,
-                separatorBuilder: (_, _) => const SizedBox(height: 10),
+                separatorBuilder: (_, _) => AppSpacing.v10,
                 itemBuilder: (context, i) {
                   final c = list[i];
                   final isOpen = c.isOpenNow();
@@ -2404,20 +2406,18 @@ class _HomeScreenState extends State<HomeScreen> {
                     ),
                     tileColor: isDark
                         ? AppTheme.surfaceContainerDark
-                        : Colors.white,
+                        : AppColors.white,
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(14),
                       side: BorderSide(
-                        color: isDark
-                            ? Colors.white12
-                            : const Color(0xFFE5E7EB),
+                        color: isDark ? AppColors.white12 : AppColors.gray200,
                       ),
                     ),
                     leading: Container(
                       width: 52,
                       height: 52,
                       decoration: BoxDecoration(
-                        color: const Color(0xFFFFEBEA),
+                        color: AppColors.primarySoft,
                         borderRadius: BorderRadius.circular(12),
                       ),
                       child: ClipRRect(
@@ -2444,16 +2444,16 @@ class _HomeScreenState extends State<HomeScreen> {
                               fontWeight: FontWeight.bold,
                               fontSize: 14.5,
                               color: isDark
-                                  ? Colors.white
-                                  : const Color(0xFF1E2229),
+                                  ? AppColors.white
+                                  : AppColors.textPrimary,
                             ),
                             overflow: TextOverflow.ellipsis,
                           ),
                         ),
-                        const SizedBox(width: 4),
+                        AppSpacing.h4,
                         const Icon(
                           Icons.verified,
-                          color: Color(0xFF1E8F66),
+                          color: AppColors.success,
                           size: 15,
                         ),
                       ],
@@ -2471,28 +2471,28 @@ class _HomeScreenState extends State<HomeScreen> {
                               style: TextStyle(
                                 fontSize: 12,
                                 color: isDark
-                                    ? Colors.white70
-                                    : const Color(0xFF64748B),
+                                    ? AppColors.white70
+                                    : AppColors.slate500,
                               ),
                             ),
-                          const SizedBox(height: 2),
+                          AppSpacing.v2,
                           Row(
                             children: [
                               Icon(
                                 Icons.circle,
                                 size: 8,
                                 color: isOpen
-                                    ? const Color(0xFF1E8F66)
-                                    : Colors.grey,
+                                    ? AppColors.success
+                                    : AppColors.grey,
                               ),
-                              const SizedBox(width: 4),
+                              AppSpacing.h4,
                               Text(
                                 isOpen ? l10n.openNow2 : l10n.closed,
                                 style: TextStyle(
                                   fontSize: 11.5,
                                   color: isOpen
-                                      ? const Color(0xFF1E8F66)
-                                      : Colors.grey,
+                                      ? AppColors.success
+                                      : AppColors.grey,
                                   fontWeight: FontWeight.w600,
                                 ),
                               ),
@@ -2503,7 +2503,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     ),
                     trailing: Icon(
                       Icons.chevron_right,
-                      color: isDark ? Colors.white38 : Colors.grey,
+                      color: isDark ? AppColors.white38 : AppColors.grey,
                     ),
                     onTap: () {
                       Navigator.pop(ctx);
@@ -2544,13 +2544,13 @@ class _HomeScreenState extends State<HomeScreen> {
       context: context,
       isDismissible: true,
       isScrollControlled: true,
-      backgroundColor: Colors.transparent,
+      backgroundColor: AppColors.transparent,
       builder: (sheetContext) => StatefulBuilder(
         builder: (ctx, setModalState) {
           final bottomInset = MediaQuery.of(ctx).viewInsets.bottom;
           return Container(
             decoration: const BoxDecoration(
-              color: Colors.white,
+              color: AppColors.white,
               borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
             ),
             padding: EdgeInsets.fromLTRB(24, 20, 24, bottomInset + 24),
@@ -2565,20 +2565,19 @@ class _HomeScreenState extends State<HomeScreen> {
                       width: 40,
                       height: 4,
                       decoration: BoxDecoration(
-                        color: Colors.grey.shade300,
+                        color: AppColors.grey.shade300,
                         borderRadius: BorderRadius.circular(2),
                       ),
                     ),
                   ),
-                  const SizedBox(height: 20),
+                  AppSpacing.v20,
                   Row(
                     children: [
                       Container(
                         padding: const EdgeInsets.all(12),
                         decoration: BoxDecoration(
-                          color: const Color(
-                            0xFFFF5252,
-                          ).withValues(alpha: 0.12),
+                          color: const Color(0xFFFF5252)
+                              .withValues(alpha: 0.12),
                           shape: BoxShape.circle,
                         ),
                         child: const Icon(
@@ -2587,7 +2586,7 @@ class _HomeScreenState extends State<HomeScreen> {
                           size: 26,
                         ),
                       ),
-                      const SizedBox(width: 14),
+                      AppSpacing.h14,
                       Expanded(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
@@ -2599,14 +2598,13 @@ class _HomeScreenState extends State<HomeScreen> {
                                 fontWeight: FontWeight.bold,
                               ),
                             ),
-                            const SizedBox(height: 2),
+                            AppSpacing.v2,
                             Text(
-                              AppLocalizations.of(
-                                context,
-                              ).forInstantOrderUpdatesDeliverySms,
+                              AppLocalizations.of(context)
+                                  .forInstantOrderUpdatesDeliverySms,
                               style: const TextStyle(
                                 fontSize: 13,
-                                color: Colors.black54,
+                                color: AppColors.black54,
                               ),
                             ),
                           ],
@@ -2614,7 +2612,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       ),
                     ],
                   ),
-                  const SizedBox(height: 20),
+                  AppSpacing.v20,
                   TextFormField(
                     controller: mobileCtrl,
                     keyboardType: TextInputType.phone,
@@ -2624,9 +2622,8 @@ class _HomeScreenState extends State<HomeScreen> {
                       hintText: '9876543210',
                       prefixText: '+91  ',
                       prefixIcon: const Icon(Icons.phone),
-                      helperText: AppLocalizations.of(
-                        context,
-                      ).enterYour10DigitIndianMobileNumber,
+                      helperText: AppLocalizations.of(context)
+                          .enterYour10DigitIndianMobileNumber,
                       border: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(14),
                       ),
@@ -2644,18 +2641,17 @@ class _HomeScreenState extends State<HomeScreen> {
                           ? raw.substring(1)
                           : raw;
                       if (!RegExp(r'^[6-9]\d{9}$').hasMatch(digits)) {
-                        return AppLocalizations.of(
-                          context,
-                        ).enterAValid10DigitMobileNumber;
+                        return AppLocalizations.of(context)
+                            .enterAValid10DigitMobileNumber;
                       }
                       return null;
                     },
                   ),
-                  const SizedBox(height: 22),
+                  AppSpacing.v22,
                   ElevatedButton(
                     style: ElevatedButton.styleFrom(
                       backgroundColor: const Color(0xFFFF5252),
-                      foregroundColor: Colors.white,
+                      foregroundColor: AppColors.white,
                       padding: const EdgeInsets.symmetric(vertical: 14),
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(14),
@@ -2685,7 +2681,7 @@ class _HomeScreenState extends State<HomeScreen> {
                                   content: Text(
                                     l10n.mobileNumberSavedSuccessfully,
                                   ),
-                                  backgroundColor: Colors.green,
+                                  backgroundColor: AppColors.green,
                                 ),
                               );
                             }
@@ -2696,7 +2692,7 @@ class _HomeScreenState extends State<HomeScreen> {
                             width: 20,
                             child: CircularProgressIndicator(
                               strokeWidth: 2,
-                              color: Colors.white,
+                              color: AppColors.white,
                             ),
                           )
                         : Text(
@@ -2707,7 +2703,7 @@ class _HomeScreenState extends State<HomeScreen> {
                             ),
                           ),
                   ),
-                  const SizedBox(height: 10),
+                  AppSpacing.v10,
                   TextButton(
                     onPressed: () {
                       if (Navigator.of(sheetContext).canPop()) {
@@ -2716,7 +2712,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     },
                     child: Text(
                       AppLocalizations.of(context).maybeLater,
-                      style: const TextStyle(color: Colors.black54),
+                      style: const TextStyle(color: AppColors.black54),
                     ),
                   ),
                 ],
@@ -2779,7 +2775,7 @@ class TrendingVerticalProductCard extends StatelessWidget {
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: AppColors.white,
         borderRadius: BorderRadius.circular(16),
         border: Border.all(color: const Color(0xFFF0F2F5)),
         boxShadow: const [
@@ -2791,7 +2787,7 @@ class TrendingVerticalProductCard extends StatelessWidget {
         ],
       ),
       child: Material(
-        color: Colors.transparent,
+        color: AppColors.transparent,
         child: InkWell(
           onTap: () => context.push(AppRoutes.productPath(product.id)),
           borderRadius: BorderRadius.circular(16),
@@ -2824,13 +2820,13 @@ class TrendingVerticalProductCard extends StatelessWidget {
                               vertical: 2.5,
                             ),
                             decoration: BoxDecoration(
-                              color: const Color(0xFFFF5247),
+                              color: AppColors.primary,
                               borderRadius: BorderRadius.circular(6),
                             ),
                             child: Text(
                               '$discount% OFF',
                               style: const TextStyle(
-                                color: Colors.white,
+                                color: AppColors.white,
                                 fontSize: 9.5,
                                 fontWeight: FontWeight.w800,
                               ),
@@ -2841,7 +2837,7 @@ class TrendingVerticalProductCard extends StatelessWidget {
                         Positioned.fill(
                           child: Container(
                             decoration: BoxDecoration(
-                              color: Colors.white.withValues(alpha: 0.7),
+                              color: AppColors.white.withValues(alpha: 0.7),
                               borderRadius: BorderRadius.circular(12),
                             ),
                             alignment: Alignment.center,
@@ -2851,7 +2847,7 @@ class TrendingVerticalProductCard extends StatelessWidget {
                                 vertical: 3,
                               ),
                               decoration: BoxDecoration(
-                                color: const Color(0xFFB3261E),
+                                color: AppColors.errorDeep,
                                 borderRadius: BorderRadius.circular(4),
                               ),
                               child: Text(
@@ -2859,7 +2855,7 @@ class TrendingVerticalProductCard extends StatelessWidget {
                                 style: const TextStyle(
                                   fontSize: 9,
                                   fontWeight: FontWeight.bold,
-                                  color: Colors.white,
+                                  color: AppColors.white,
                                 ),
                               ),
                             ),
@@ -2888,7 +2884,7 @@ class TrendingVerticalProductCard extends StatelessWidget {
                           height: 1.25,
                         ),
                       ),
-                      const SizedBox(height: 4),
+                      AppSpacing.v4,
 
                       // Pack / Unit & Variant Indicator
                       Wrap(
@@ -2923,14 +2919,14 @@ class TrendingVerticalProductCard extends StatelessWidget {
                                 style: TextStyle(
                                   fontSize: isDesktop ? 11 : 10,
                                   fontWeight: FontWeight.w600,
-                                  color: const Color(0xFF3D38D9),
+                                  color: AppColors.secondary,
                                 ),
                               ),
                             ),
                           ],
                         ],
                       ),
-                      const SizedBox(height: 6),
+                      AppSpacing.v6,
 
                       // Price, MRP & Savings
                       Wrap(
@@ -2951,7 +2947,7 @@ class TrendingVerticalProductCard extends StatelessWidget {
                               formatCurrency(product.amount, symbol: symbol),
                               style: TextStyle(
                                 fontSize: isDesktop ? 12.5 : 11.5,
-                                color: const Color(0xFF94A3B8),
+                                color: AppColors.slate400,
                                 decoration: TextDecoration.lineThrough,
                               ),
                             ),
@@ -2966,7 +2962,7 @@ class TrendingVerticalProductCard extends StatelessWidget {
                           ],
                         ],
                       ),
-                      const SizedBox(height: 8),
+                      AppSpacing.v8,
 
                       // Action Button
                       Align(
@@ -2977,15 +2973,15 @@ class TrendingVerticalProductCard extends StatelessWidget {
                                 style: const TextStyle(
                                   fontSize: 12,
                                   fontWeight: FontWeight.w600,
-                                  color: Color(0xFFDC2626),
+                                  color: AppColors.danger,
                                 ),
                               )
                             : product.variants.isNotEmpty
                             ? OutlinedButton.icon(
                                 style: OutlinedButton.styleFrom(
-                                  foregroundColor: const Color(0xFFFF5247),
+                                  foregroundColor: AppColors.primary,
                                   side: const BorderSide(
-                                    color: Color(0xFFFF5247),
+                                    color: AppColors.primary,
                                   ),
                                   padding: EdgeInsets.symmetric(
                                     horizontal: isDesktop ? 16 : 12,
@@ -3010,8 +3006,8 @@ class TrendingVerticalProductCard extends StatelessWidget {
                               )
                             : ElevatedButton.icon(
                                 style: ElevatedButton.styleFrom(
-                                  backgroundColor: const Color(0xFFFF5247),
-                                  foregroundColor: Colors.white,
+                                  backgroundColor: AppColors.primary,
+                                  foregroundColor: AppColors.white,
                                   padding: EdgeInsets.symmetric(
                                     horizontal: isDesktop ? 18 : 14,
                                     vertical: isDesktop ? 6 : 4,
@@ -3067,7 +3063,7 @@ class _TrendingCategoryCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: AppColors.white,
         borderRadius: BorderRadius.circular(16),
         border: Border.all(
           color: const Color(0xFFFF8C00).withValues(alpha: 0.25),
@@ -3082,7 +3078,7 @@ class _TrendingCategoryCard extends StatelessWidget {
         ],
       ),
       child: Material(
-        color: Colors.transparent,
+        color: AppColors.transparent,
         child: InkWell(
           onTap: onTap,
           borderRadius: BorderRadius.circular(16),
@@ -3109,13 +3105,13 @@ class _TrendingCategoryCard extends StatelessWidget {
                       Icon(
                         Icons.local_fire_department,
                         size: 11,
-                        color: Colors.white,
+                        color: AppColors.white,
                       ),
-                      SizedBox(width: 3),
+                      AppSpacing.h3,
                       Text(
                         'TRENDING CATEGORY',
                         style: TextStyle(
-                          color: Colors.white,
+                          color: AppColors.white,
                           fontSize: 8.5,
                           fontWeight: FontWeight.w800,
                           letterSpacing: 0.3,
@@ -3124,7 +3120,7 @@ class _TrendingCategoryCard extends StatelessWidget {
                     ],
                   ),
                 ),
-                const SizedBox(height: 10),
+                AppSpacing.v10,
 
                 // Category Image / Visual Box
                 Expanded(
@@ -3142,7 +3138,7 @@ class _TrendingCategoryCard extends StatelessWidget {
                     ),
                   ),
                 ),
-                const SizedBox(height: 10),
+                AppSpacing.v10,
 
                 // Category Title
                 Text(
@@ -3152,11 +3148,11 @@ class _TrendingCategoryCard extends StatelessWidget {
                   style: const TextStyle(
                     fontSize: 13,
                     fontWeight: FontWeight.bold,
-                    color: Color(0xFF1E2229),
+                    color: AppColors.textPrimary,
                     height: 1.2,
                   ),
                 ),
-                const SizedBox(height: 8),
+                AppSpacing.v8,
 
                 // Action Call to Action
                 Container(
@@ -3177,7 +3173,7 @@ class _TrendingCategoryCard extends StatelessWidget {
                           color: Color(0xFFE8590C),
                         ),
                       ),
-                      SizedBox(width: 3),
+                      AppSpacing.h3,
                       Icon(
                         Icons.arrow_forward_rounded,
                         size: 11,
@@ -3221,7 +3217,7 @@ class _TrendingCategoryCard extends StatelessWidget {
       child: Icon(
         Icons.category_rounded,
         size: 38,
-        color: Colors.orange.shade300,
+        color: AppColors.orange.shade300,
       ),
     );
   }

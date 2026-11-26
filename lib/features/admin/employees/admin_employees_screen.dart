@@ -1,6 +1,8 @@
-import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:myshop/app/l10n/app_localizations.dart';
+import 'package:myshop/core/constants/app_colors.dart';
+import 'package:myshop/core/constants/app_spacing.dart';
 import 'package:myshop/core/widgets/app_toast.dart';
 
 import '../../../app/routes/app_router.dart';
@@ -24,9 +26,8 @@ class AdminEmployeesScreen extends StatelessWidget {
       builder: (ctx) => AlertDialog(
         title: Text(AppLocalizations.of(context).deleteEmployeeAccount),
         content: Text(
-          AppLocalizations.of(
-            context,
-          ).areYouSureYouWantToRemoveFromTheCompany(emp.name, emp.email),
+          AppLocalizations.of(context)
+              .areYouSureYouWantToRemoveFromTheCompany(emp.name, emp.email),
         ),
         actions: [
           TextButton(
@@ -34,7 +35,7 @@ class AdminEmployeesScreen extends StatelessWidget {
             child: Text(AppLocalizations.of(context).cancel),
           ),
           FilledButton(
-            style: FilledButton.styleFrom(backgroundColor: Colors.red),
+            style: FilledButton.styleFrom(backgroundColor: AppColors.red),
             onPressed: () => Navigator.of(ctx).pop(true),
             child: Text(AppLocalizations.of(context).delete),
           ),
@@ -51,7 +52,7 @@ class AdminEmployeesScreen extends StatelessWidget {
               content: Text(
                 AppLocalizations.of(context).employeeDeleted(emp.name),
               ),
-              backgroundColor: Colors.green.shade700,
+              backgroundColor: AppColors.green.shade700,
             ),
           );
         }
@@ -103,9 +104,9 @@ class AdminEmployeesScreen extends StatelessWidget {
                   const Icon(
                     Icons.badge_outlined,
                     size: 64,
-                    color: Colors.grey,
+                    color: AppColors.grey,
                   ),
-                  const SizedBox(height: 16),
+                  AppSpacing.v16,
                   Text(
                     AppLocalizations.of(context).noEmployeesProvisioned,
                     style: const TextStyle(
@@ -113,14 +114,14 @@ class AdminEmployeesScreen extends StatelessWidget {
                       fontWeight: FontWeight.bold,
                     ),
                   ),
-                  const SizedBox(height: 8),
+                  AppSpacing.v8,
                   Text(
                     AppLocalizations.of(
                       context,
                     ).provisionStaffAccountsWithCustomDesignationsSalaryAndOperationalAccess,
-                    style: const TextStyle(color: Colors.grey),
+                    style: const TextStyle(color: AppColors.grey),
                   ),
-                  const SizedBox(height: 16),
+                  AppSpacing.v16,
                   if (isAdmin)
                     FilledButton.icon(
                       icon: const Icon(Icons.add),
@@ -137,12 +138,12 @@ class AdminEmployeesScreen extends StatelessWidget {
           return ListView.separated(
             padding: const EdgeInsets.all(16),
             itemCount: list.length,
-            separatorBuilder: (_, i) => const SizedBox(height: 10),
+            separatorBuilder: (_, i) => AppSpacing.v10,
             itemBuilder: (context, i) {
               final e = list[i];
               return ModernCard(
                 child: Material(
-                  color: Colors.transparent,
+                  color: AppColors.transparent,
                   child: InkWell(
                     borderRadius: BorderRadius.circular(16),
                     onTap: !isAdmin
@@ -172,7 +173,7 @@ class AdminEmployeesScreen extends StatelessWidget {
                                   ),
                                 ),
                               ),
-                              const SizedBox(width: 12),
+                              AppSpacing.h12,
                               Expanded(
                                 child: Column(
                                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -189,7 +190,7 @@ class AdminEmployeesScreen extends StatelessWidget {
                                             overflow: TextOverflow.ellipsis,
                                           ),
                                         ),
-                                        const SizedBox(width: 8),
+                                        AppSpacing.h8,
                                         // Shift Active status badge
                                         Container(
                                           padding: const EdgeInsets.symmetric(
@@ -198,10 +199,10 @@ class AdminEmployeesScreen extends StatelessWidget {
                                           ),
                                           decoration: BoxDecoration(
                                             color: e.shiftActive
-                                                ? Colors.green.withValues(
+                                                ? AppColors.green.withValues(
                                                     alpha: 0.15,
                                                   )
-                                                : Colors.grey.withValues(
+                                                : AppColors.grey.withValues(
                                                     alpha: 0.15,
                                                   ),
                                             borderRadius: BorderRadius.circular(
@@ -210,24 +211,22 @@ class AdminEmployeesScreen extends StatelessWidget {
                                           ),
                                           child: Text(
                                             e.shiftActive
-                                                ? AppLocalizations.of(
-                                                    context,
-                                                  ).activeShift
-                                                : AppLocalizations.of(
-                                                    context,
-                                                  ).offShift,
+                                                ? AppLocalizations.of(context)
+                                                      .activeShift
+                                                : AppLocalizations.of(context)
+                                                      .offShift,
                                             style: TextStyle(
                                               fontSize: 10,
                                               fontWeight: FontWeight.bold,
                                               color: e.shiftActive
-                                                  ? Colors.green.shade700
-                                                  : Colors.grey,
+                                                  ? AppColors.green.shade700
+                                                  : AppColors.grey,
                                             ),
                                           ),
                                         ),
                                       ],
                                     ),
-                                    const SizedBox(height: 2),
+                                    AppSpacing.v2,
                                     Text(
                                       isAdmin
                                           ? '${EmployeeRole.resolve(e.role, e.permissions).label(AppLocalizations.of(context))} • ${e.email}'
@@ -253,9 +252,8 @@ class AdminEmployeesScreen extends StatelessWidget {
                                     Icons.edit_outlined,
                                     size: 20,
                                   ),
-                                  tooltip: AppLocalizations.of(
-                                    context,
-                                  ).editEmployee,
+                                  tooltip: AppLocalizations.of(context)
+                                      .editEmployee,
                                   onPressed: () => context.push(
                                     AppRoutes.adminEditEmployeePath(e.id),
                                     extra: e,
@@ -266,19 +264,18 @@ class AdminEmployeesScreen extends StatelessWidget {
                                   icon: const Icon(
                                     Icons.delete_outline,
                                     size: 20,
-                                    color: Colors.redAccent,
+                                    color: AppColors.redAccent,
                                   ),
-                                  tooltip: AppLocalizations.of(
-                                    context,
-                                  ).deleteEmployee,
+                                  tooltip: AppLocalizations.of(context)
+                                      .deleteEmployee,
                                   onPressed: () => _confirmDelete(context, e),
                                 ),
                             ],
                           ),
                           if (isAdmin) ...[
-                            const SizedBox(height: 12),
+                            AppSpacing.v12,
                             const Divider(height: 1),
-                            const SizedBox(height: 10),
+                            AppSpacing.v10,
 
                             // Salary & Permissions details row
                             Row(
@@ -306,9 +303,8 @@ class AdminEmployeesScreen extends StatelessWidget {
                                   )
                                 else
                                   Text(
-                                    AppLocalizations.of(
-                                      context,
-                                    ).salaryNotSpecified,
+                                    AppLocalizations.of(context)
+                                        .salaryNotSpecified,
                                     style: TextStyle(
                                       fontSize: 12,
                                       color: isDark

@@ -1,4 +1,6 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:myshop/core/constants/app_colors.dart';
+import 'package:myshop/core/constants/app_spacing.dart';
 
 import '../../app/theme/app_theme.dart';
 
@@ -51,7 +53,7 @@ class _ModernButtonState extends State<ModernButton> {
       case ModernButtonVariant.primary:
         // Solid deep crimson #C5221F with white text
         bg = isDark ? AppTheme.primaryDark : AppTheme.primaryDeep;
-        fg = Colors.white;
+        fg = AppColors.white;
         if (!enabled) bg = bg.withValues(alpha: 0.5);
         break;
       case ModernButtonVariant.secondary:
@@ -61,12 +63,12 @@ class _ModernButtonState extends State<ModernButton> {
         break;
       case ModernButtonVariant.inverted:
         // Dark Charcoal #1E2229 with white text
-        bg = isDark ? Colors.white : AppTheme.textPrimaryLight;
-        fg = isDark ? const Color(0xFF0B0F19) : Colors.white;
+        bg = isDark ? AppColors.white : AppTheme.textPrimaryLight;
+        fg = isDark ? const Color(0xFF0B0F19) : AppColors.white;
         break;
       case ModernButtonVariant.outline:
         // Pure white background with #D9DFE7 border
-        bg = isDark ? Colors.transparent : Colors.white;
+        bg = isDark ? AppColors.transparent : AppColors.white;
         fg = isDark ? AppTheme.textPrimaryDark : AppTheme.textPrimaryLight;
         border = Border.all(
           color: isDark ? AppTheme.borderDark : const Color(0xFFD9DFE7),
@@ -76,9 +78,9 @@ class _ModernButtonState extends State<ModernButton> {
       case ModernButtonVariant.ghost:
         bg = _isHovered
             ? (isDark
-                  ? Colors.white.withValues(alpha: 0.05)
-                  : Colors.black.withValues(alpha: 0.04))
-            : Colors.transparent;
+                  ? AppColors.white.withValues(alpha: 0.05)
+                  : AppColors.black.withValues(alpha: 0.04))
+            : AppColors.transparent;
         fg = isDark ? AppTheme.textPrimaryDark : AppTheme.textPrimaryLight;
         break;
     }
@@ -139,10 +141,7 @@ class _ModernButtonState extends State<ModernButton> {
                     mainAxisSize: MainAxisSize.min,
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      if (widget.icon != null) ...[
-                        widget.icon!,
-                        const SizedBox(width: 8),
-                      ],
+                      if (widget.icon != null) ...[widget.icon!, AppSpacing.h8],
                       Text(
                         widget.text,
                         style: theme.textTheme.labelLarge?.copyWith(

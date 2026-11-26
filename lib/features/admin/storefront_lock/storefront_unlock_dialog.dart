@@ -1,4 +1,5 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:myshop/core/constants/app_spacing.dart';
 
 import '../../../app/l10n/app_localizations.dart';
 import 'storefront_lock_controller.dart';
@@ -72,7 +73,7 @@ class _UnlockDialogState extends State<_UnlockDialog> {
           title: Row(
             children: [
               const Icon(Icons.lock_outline),
-              const SizedBox(width: 10),
+              AppSpacing.h10,
               Expanded(child: Text(l10n.storefrontUnlockTitle)),
             ],
           ),
@@ -83,7 +84,7 @@ class _UnlockDialogState extends State<_UnlockDialog> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(l10n.storefrontUnlockBody),
-                const SizedBox(height: 14),
+                AppSpacing.v14,
                 TextField(
                   key: const Key('storefront-password-field'),
                   controller: _password,

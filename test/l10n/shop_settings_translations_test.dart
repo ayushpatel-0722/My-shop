@@ -50,12 +50,12 @@ void main() {
     test('$lang keeps the same {placeholders} as English', () {
       final mismatched = [
         for (final k in keys)
-          if (placeholders(
-                en[k] as String,
-              ).difference(placeholders((arb[k] ?? '') as String)).isNotEmpty ||
-              placeholders(
-                (arb[k] ?? '') as String,
-              ).difference(placeholders(en[k] as String)).isNotEmpty)
+          if (placeholders(en[k] as String)
+                  .difference(placeholders((arb[k] ?? '') as String))
+                  .isNotEmpty ||
+              placeholders((arb[k] ?? '') as String)
+                  .difference(placeholders(en[k] as String))
+                  .isNotEmpty)
             k,
       ];
       expect(mismatched, isEmpty);

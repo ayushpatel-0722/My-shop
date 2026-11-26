@@ -1,5 +1,7 @@
-import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:myshop/core/constants/app_colors.dart';
+import 'package:myshop/core/constants/app_spacing.dart';
 
 import 'app_product_image.dart';
 
@@ -17,7 +19,7 @@ Future<void> showFullScreenImages(
   return showDialog<void>(
     context: context,
     useSafeArea: false,
-    barrierColor: Colors.black,
+    barrierColor: AppColors.black,
     builder: (_) => FullScreenImageViewer(
       urls: images,
       initialIndex: initialIndex.clamp(0, images.length - 1),
@@ -80,7 +82,7 @@ class _FullScreenImageViewerState extends State<FullScreenImageViewer> {
         autofocus: true,
         child: Dialog.fullscreen(
           key: const Key('fullscreen-image-viewer'),
-          backgroundColor: Colors.black,
+          backgroundColor: AppColors.black,
           child: Stack(
             children: [
               PageView.builder(
@@ -97,7 +99,7 @@ class _FullScreenImageViewerState extends State<FullScreenImageViewer> {
                       fit: BoxFit.contain,
                       fallback: const Icon(
                         Icons.broken_image_outlined,
-                        color: Colors.white54,
+                        color: AppColors.white54,
                         size: 64,
                       ),
                     ),
@@ -113,7 +115,7 @@ class _FullScreenImageViewerState extends State<FullScreenImageViewer> {
                       children: [
                         IconButton(
                           key: const Key('fullscreen-image-close'),
-                          icon: const Icon(Icons.close, color: Colors.white),
+                          icon: const Icon(Icons.close, color: AppColors.white),
                           onPressed: () => Navigator.of(context).pop(),
                         ),
                         const Spacer(),
@@ -124,16 +126,16 @@ class _FullScreenImageViewerState extends State<FullScreenImageViewer> {
                               vertical: 4,
                             ),
                             decoration: BoxDecoration(
-                              color: Colors.white12,
+                              color: AppColors.white12,
                               borderRadius: BorderRadius.circular(16),
                             ),
                             child: Text(
                               '${_index + 1} / ${widget.urls.length}',
                               key: const Key('fullscreen-image-counter'),
-                              style: const TextStyle(color: Colors.white),
+                              style: const TextStyle(color: AppColors.white),
                             ),
                           ),
-                        const SizedBox(width: 8),
+                        AppSpacing.h8,
                       ],
                     ),
                   ),

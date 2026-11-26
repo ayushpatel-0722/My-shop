@@ -1,5 +1,7 @@
-import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:myshop/core/constants/app_colors.dart';
+import 'package:myshop/core/constants/app_spacing.dart';
 
 import '../../../app/l10n/app_localizations.dart';
 import '../../../app/routes/app_router.dart';
@@ -222,11 +224,10 @@ class _AdminAddCategoryScreenState extends State<AdminAddCategoryScreen> {
       ScaffoldMessenger.of(context).showAppToast(
         SnackBar(
           content: Text(
-            AppLocalizations.of(
-              context,
-            ).pleaseSelectAtLeastOneProductForTheCategory,
+            AppLocalizations.of(context)
+                .pleaseSelectAtLeastOneProductForTheCategory,
           ),
-          backgroundColor: Colors.orange,
+          backgroundColor: AppColors.orange,
         ),
       );
       return;
@@ -251,9 +252,8 @@ class _AdminAddCategoryScreenState extends State<AdminAddCategoryScreen> {
       ScaffoldMessenger.of(context).showAppToast(
         SnackBar(
           content: Text(
-            AppLocalizations.of(
-              context,
-            ).aCategoryNamedAlreadyExistsInThisCompany(trimmedName),
+            AppLocalizations.of(context)
+                .aCategoryNamedAlreadyExistsInThisCompany(trimmedName),
           ),
           backgroundColor: Theme.of(context).colorScheme.error,
         ),
@@ -280,9 +280,8 @@ class _AdminAddCategoryScreenState extends State<AdminAddCategoryScreen> {
         ScaffoldMessenger.of(context).showAppToast(
           SnackBar(
             content: Text(
-              AppLocalizations.of(
-                context,
-              ).invalidParentSelectingADescendantCategoryCreatesACycle,
+              AppLocalizations.of(context)
+                  .invalidParentSelectingADescendantCategoryCreatesACycle,
             ),
             backgroundColor: Theme.of(context).colorScheme.error,
           ),
@@ -346,14 +345,12 @@ class _AdminAddCategoryScreenState extends State<AdminAddCategoryScreen> {
         SnackBar(
           content: Text(
             isEditMode
-                ? AppLocalizations.of(
-                    context,
-                  ).categoryUpdatedSuccessfully(category.name)
-                : AppLocalizations.of(
-                    context,
-                  ).categoryCreatedSuccessfully(category.name),
+                ? AppLocalizations.of(context)
+                      .categoryUpdatedSuccessfully(category.name)
+                : AppLocalizations.of(context)
+                      .categoryCreatedSuccessfully(category.name),
           ),
-          backgroundColor: Colors.green.shade700,
+          backgroundColor: AppColors.green.shade700,
         ),
       );
 
@@ -398,7 +395,7 @@ class _AdminAddCategoryScreenState extends State<AdminAddCategoryScreen> {
         ScaffoldMessenger.of(context).showAppToast(
           SnackBar(
             content: Text(e.toString().replaceAll('Exception: ', '')),
-            backgroundColor: Colors.red.shade700,
+            backgroundColor: AppColors.red.shade700,
           ),
         );
       }
@@ -421,7 +418,7 @@ class _AdminAddCategoryScreenState extends State<AdminAddCategoryScreen> {
         ScaffoldMessenger.of(context).showAppToast(
           SnackBar(
             content: Text(e.toString().replaceAll('Exception: ', '')),
-            backgroundColor: Colors.red.shade700,
+            backgroundColor: AppColors.red.shade700,
           ),
         );
       }
@@ -483,7 +480,7 @@ class _AdminAddCategoryScreenState extends State<AdminAddCategoryScreen> {
           showDialog<void>(
             context: context,
             builder: (ctx) => Dialog(
-              backgroundColor: Colors.transparent,
+              backgroundColor: AppColors.transparent,
               child: ClipRRect(
                 borderRadius: BorderRadius.circular(16),
                 child: Image.memory(
@@ -556,9 +553,8 @@ class _AdminAddCategoryScreenState extends State<AdminAddCategoryScreen> {
               builder: (ctx) => AlertDialog(
                 title: Text(AppLocalizations.of(context).discardChanges),
                 content: Text(
-                  AppLocalizations.of(
-                    context,
-                  ).youHaveUnsavedChangesLeaveWithoutSaving,
+                  AppLocalizations.of(context)
+                      .youHaveUnsavedChangesLeaveWithoutSaving,
                 ),
                 actions: [
                   TextButton(
@@ -566,7 +562,9 @@ class _AdminAddCategoryScreenState extends State<AdminAddCategoryScreen> {
                     child: Text(AppLocalizations.of(context).keepEditing),
                   ),
                   FilledButton(
-                    style: FilledButton.styleFrom(backgroundColor: Colors.red),
+                    style: FilledButton.styleFrom(
+                      backgroundColor: AppColors.red,
+                    ),
                     onPressed: () => Navigator.of(ctx).pop(true),
                     child: Text(AppLocalizations.of(context).discard),
                   ),
@@ -647,9 +645,8 @@ class _AdminAddCategoryScreenState extends State<AdminAddCategoryScreen> {
                             Text(
                               isEditMode
                                   ? AppLocalizations.of(context).editCategory
-                                  : AppLocalizations.of(
-                                      context,
-                                    ).categoryDetails,
+                                  : AppLocalizations.of(context)
+                                        .categoryDetails,
                               style: theme.textTheme.titleLarge?.copyWith(
                                 fontWeight: FontWeight.bold,
                               ),
@@ -657,7 +654,7 @@ class _AdminAddCategoryScreenState extends State<AdminAddCategoryScreen> {
                             _buildCompanyPill(theme),
                           ],
                         ),
-                        const SizedBox(height: 4),
+                        AppSpacing.v4,
                         Text(
                           AppLocalizations.of(
                             context,
@@ -681,14 +678,13 @@ class _AdminAddCategoryScreenState extends State<AdminAddCategoryScreen> {
                               Text(
                                 isEditMode
                                     ? AppLocalizations.of(context).editCategory
-                                    : AppLocalizations.of(
-                                        context,
-                                      ).categoryDetails,
+                                    : AppLocalizations.of(context)
+                                          .categoryDetails,
                                 style: theme.textTheme.headlineSmall?.copyWith(
                                   fontWeight: FontWeight.bold,
                                 ),
                               ),
-                              const SizedBox(height: 4),
+                              AppSpacing.v4,
                               Text(
                                 AppLocalizations.of(
                                   context,
@@ -702,11 +698,11 @@ class _AdminAddCategoryScreenState extends State<AdminAddCategoryScreen> {
                             ],
                           ),
                         ),
-                        const SizedBox(width: 16),
+                        AppSpacing.h16,
                         _buildCompanyPill(theme),
                       ],
                     ),
-                  const SizedBox(height: 20),
+                  AppSpacing.v20,
 
                   // Card 1: Core Information (Name, Type, Details)
                   ModernCard(
@@ -721,7 +717,7 @@ class _AdminAddCategoryScreenState extends State<AdminAddCategoryScreen> {
                               color: theme.colorScheme.primary,
                               size: 20,
                             ),
-                            const SizedBox(width: 8),
+                            AppSpacing.h8,
                             Text(
                               AppLocalizations.of(context).basicInformation,
                               style: theme.textTheme.titleMedium?.copyWith(
@@ -730,51 +726,45 @@ class _AdminAddCategoryScreenState extends State<AdminAddCategoryScreen> {
                             ),
                           ],
                         ),
-                        const SizedBox(height: 16),
+                        AppSpacing.v16,
                         TextFormField(
                           controller: _nameCtrl,
                           decoration: InputDecoration(
-                            labelText: AppLocalizations.of(
-                              context,
-                            ).categoryName,
-                            hintText: AppLocalizations.of(
-                              context,
-                            ).eGFreshOrganicVegetables,
+                            labelText: AppLocalizations.of(context)
+                                .categoryName,
+                            hintText: AppLocalizations.of(context)
+                                .eGFreshOrganicVegetables,
                             prefixIcon: const Icon(
                               Icons.drive_file_rename_outline,
                             ),
                           ),
                           validator: (v) {
                             if (v == null || v.trim().isEmpty) {
-                              return AppLocalizations.of(
-                                context,
-                              ).categoryNameIsRequired2;
+                              return AppLocalizations.of(context)
+                                  .categoryNameIsRequired2;
                             }
                             return null;
                           },
                         ),
-                        const SizedBox(height: 16),
+                        AppSpacing.v16,
                         TextFormField(
                           controller: _typeCtrl,
                           decoration: InputDecoration(
-                            labelText: AppLocalizations.of(
-                              context,
-                            ).classificationType,
-                            hintText: AppLocalizations.of(
-                              context,
-                            ).eGGroceryElectronics,
+                            labelText: AppLocalizations.of(context)
+                                .classificationType,
+                            hintText: AppLocalizations.of(context)
+                                .eGGroceryElectronics,
                             prefixIcon: const Icon(Icons.category_outlined),
                           ),
                           validator: (v) {
                             if (v == null || v.trim().isEmpty) {
-                              return AppLocalizations.of(
-                                context,
-                              ).classificationTypeIsRequired;
+                              return AppLocalizations.of(context)
+                                  .classificationTypeIsRequired;
                             }
                             return null;
                           },
                         ),
-                        const SizedBox(height: 8),
+                        AppSpacing.v8,
                         Wrap(
                           spacing: 8,
                           runSpacing: 6,
@@ -794,17 +784,15 @@ class _AdminAddCategoryScreenState extends State<AdminAddCategoryScreen> {
                             );
                           }).toList(),
                         ),
-                        const SizedBox(height: 16),
+                        AppSpacing.v16,
                         TextFormField(
                           controller: _detailsCtrl,
                           maxLines: 3,
                           decoration: InputDecoration(
-                            labelText: AppLocalizations.of(
-                              context,
-                            ).descriptionDetails,
-                            hintText: AppLocalizations.of(
-                              context,
-                            ).descriptionShownOnTheCategoryHeader,
+                            labelText: AppLocalizations.of(context)
+                                .descriptionDetails,
+                            hintText: AppLocalizations.of(context)
+                                .descriptionShownOnTheCategoryHeader,
                             alignLabelWithHint: true,
                           ),
                         ),
@@ -812,7 +800,7 @@ class _AdminAddCategoryScreenState extends State<AdminAddCategoryScreen> {
                     ),
                   ),
 
-                  const SizedBox(height: 20),
+                  AppSpacing.v20,
 
                   // Card 2: Icon & Visual Branding
                   ModernCard(
@@ -827,7 +815,7 @@ class _AdminAddCategoryScreenState extends State<AdminAddCategoryScreen> {
                               color: theme.colorScheme.primary,
                               size: 20,
                             ),
-                            const SizedBox(width: 8),
+                            AppSpacing.h8,
                             Text(
                               AppLocalizations.of(context).iconVisuals,
                               style: theme.textTheme.titleMedium?.copyWith(
@@ -836,29 +824,27 @@ class _AdminAddCategoryScreenState extends State<AdminAddCategoryScreen> {
                             ),
                           ],
                         ),
-                        const SizedBox(height: 16),
+                        AppSpacing.v16,
                         Row(
                           crossAxisAlignment: CrossAxisAlignment.center,
                           children: [
                             _buildIconPreview(context),
-                            const SizedBox(width: 16),
+                            AppSpacing.h16,
                             Expanded(
                               child: TextFormField(
                                 controller: _iconCtrl,
                                 onChanged: (_) => setState(() {}),
                                 decoration: InputDecoration(
-                                  labelText: AppLocalizations.of(
-                                    context,
-                                  ).categoryIconImageUrlOrEmoji,
-                                  hintText: AppLocalizations.of(
-                                    context,
-                                  ).enterImageUrlOrEmojiEG,
+                                  labelText: AppLocalizations.of(context)
+                                      .categoryIconImageUrlOrEmoji,
+                                  hintText: AppLocalizations.of(context)
+                                      .enterImageUrlOrEmojiEG,
                                 ),
                               ),
                             ),
                           ],
                         ),
-                        const SizedBox(height: 12),
+                        AppSpacing.v12,
                         Wrap(
                           spacing: 8,
                           runSpacing: 8,
@@ -894,28 +880,28 @@ class _AdminAddCategoryScreenState extends State<AdminAddCategoryScreen> {
                                 icon: const Icon(
                                   Icons.close,
                                   size: 18,
-                                  color: Colors.red,
+                                  color: AppColors.red,
                                 ),
                                 label: const Text(
                                   'Clear Picked Image',
-                                  style: TextStyle(color: Colors.red),
+                                  style: TextStyle(color: AppColors.red),
                                 ),
                               ),
                           ],
                         ),
                         if (_isUploadingImage) ...[
-                          const SizedBox(height: 10),
+                          AppSpacing.v10,
                           const LinearProgressIndicator(),
                         ],
-                        const SizedBox(height: 12),
+                        AppSpacing.v12,
                         Text(
                           AppLocalizations.of(context).quickSelectEmoji,
                           style: const TextStyle(
                             fontSize: 12,
-                            color: Colors.grey,
+                            color: AppColors.grey,
                           ),
                         ),
-                        const SizedBox(height: 6),
+                        AppSpacing.v6,
                         Wrap(
                           spacing: 8,
                           runSpacing: 8,
@@ -934,7 +920,7 @@ class _AdminAddCategoryScreenState extends State<AdminAddCategoryScreen> {
                     ),
                   ),
 
-                  const SizedBox(height: 20),
+                  AppSpacing.v20,
 
                   // Card 3: Nesting Hierarchy & Cycle Prevention
                   ModernCard(
@@ -949,7 +935,7 @@ class _AdminAddCategoryScreenState extends State<AdminAddCategoryScreen> {
                               color: theme.colorScheme.primary,
                               size: 20,
                             ),
-                            const SizedBox(width: 8),
+                            AppSpacing.h8,
                             Text(
                               AppLocalizations.of(context).hierarchyNesting,
                               style: theme.textTheme.titleMedium?.copyWith(
@@ -958,7 +944,7 @@ class _AdminAddCategoryScreenState extends State<AdminAddCategoryScreen> {
                             ),
                           ],
                         ),
-                        const SizedBox(height: 6),
+                        AppSpacing.v6,
                         Text(
                           AppLocalizations.of(
                             context,
@@ -969,7 +955,7 @@ class _AdminAddCategoryScreenState extends State<AdminAddCategoryScreen> {
                                 : AppTheme.textSecondaryLight,
                           ),
                         ),
-                        const SizedBox(height: 16),
+                        AppSpacing.v16,
                         DropdownButtonFormField<String?>(
                           isExpanded: true,
                           initialValue:
@@ -979,9 +965,8 @@ class _AdminAddCategoryScreenState extends State<AdminAddCategoryScreen> {
                               ? _selectedParentId
                               : null,
                           decoration: InputDecoration(
-                            labelText: AppLocalizations.of(
-                              context,
-                            ).parentCategory,
+                            labelText: AppLocalizations.of(context)
+                                .parentCategory,
                             prefixIcon: const Icon(
                               Icons.subdirectory_arrow_right,
                             ),
@@ -990,9 +975,8 @@ class _AdminAddCategoryScreenState extends State<AdminAddCategoryScreen> {
                             DropdownMenuItem<String?>(
                               value: null,
                               child: Text(
-                                AppLocalizations.of(
-                                  context,
-                                ).noneTopLevelCategory,
+                                AppLocalizations.of(context)
+                                    .noneTopLevelCategory,
                                 overflow: TextOverflow.ellipsis,
                               ),
                             ),
@@ -1013,7 +997,7 @@ class _AdminAddCategoryScreenState extends State<AdminAddCategoryScreen> {
                               setState(() => _selectedParentId = val),
                         ),
                         if (invalidParentIds.isNotEmpty && isEditMode) ...[
-                          const SizedBox(height: 8),
+                          AppSpacing.v8,
                           Text(
                             AppLocalizations.of(
                               context,
@@ -1022,7 +1006,7 @@ class _AdminAddCategoryScreenState extends State<AdminAddCategoryScreen> {
                             ),
                             style: const TextStyle(
                               fontSize: 11,
-                              color: Colors.grey,
+                              color: AppColors.grey,
                               fontStyle: FontStyle.italic,
                             ),
                           ),
@@ -1031,7 +1015,7 @@ class _AdminAddCategoryScreenState extends State<AdminAddCategoryScreen> {
                     ),
                   ),
 
-                  const SizedBox(height: 20),
+                  AppSpacing.v20,
 
                   // Card 4: Interactive Product Assignment Picker
                   StreamBuilder<List<Product>>(
@@ -1056,7 +1040,7 @@ class _AdminAddCategoryScreenState extends State<AdminAddCategoryScreen> {
                     },
                   ),
 
-                  const SizedBox(height: 32),
+                  AppSpacing.v32,
 
                   // Save Action Button
                   ModernButton(
@@ -1071,7 +1055,7 @@ class _AdminAddCategoryScreenState extends State<AdminAddCategoryScreen> {
                         : () => _handleSave(existingCategories),
                   ),
 
-                  const SizedBox(height: 40),
+                  AppSpacing.v40,
                 ],
               ),
             ),
@@ -1095,7 +1079,7 @@ class _AdminAddCategoryScreenState extends State<AdminAddCategoryScreen> {
         mainAxisSize: MainAxisSize.min,
         children: [
           Icon(Icons.store, size: 15, color: theme.colorScheme.primary),
-          const SizedBox(width: 5),
+          AppSpacing.h5,
           ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 150),
             child: Text(

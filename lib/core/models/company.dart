@@ -1,4 +1,5 @@
 import 'dart:convert';
+
 import '../../app/l10n/l10n_service.dart';
 import '../domain/subscription_plans.dart';
 
@@ -116,10 +117,7 @@ class Company {
         (map['minOrder'] as num?)?.toDouble() ??
         (map['minOrderAmt'] as num?)?.toDouble() ??
         0.0,
-    defaultMinimumQuantity: _asIntWithDefault(
-      map['defaultMinimumQuantity'],
-      1,
-    ),
+    defaultMinimumQuantity: _asIntWithDefault(map['defaultMinimumQuantity'], 1),
     maxProducts:
         SubscriptionPlan.fromId(map['plan'])?.maxProducts ??
         _planLimit(map['max_products']),

@@ -1,4 +1,6 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:myshop/core/constants/app_colors.dart';
+import 'package:myshop/core/constants/app_spacing.dart';
 
 import '../../app/l10n/app_localizations.dart';
 import '../../app/theme/app_theme.dart';
@@ -6,6 +8,7 @@ import '../services/image_picker_service.dart';
 import 'app_product_image.dart';
 import 'app_toast.dart';
 import 'full_screen_image_viewer.dart';
+import 'image_manager_helpers.dart';
 
 /// Single image state containing either a remote URL or a picked local file.
 class SingleImageState {
@@ -53,6 +56,7 @@ class _SingleImageManagerState extends State<SingleImageManager> {
   SingleImageState _state = const SingleImageState.empty();
   final TextEditingController _urlCtrl = TextEditingController();
   bool _showUrlInput = false;
+  bool _isPicking = false;
 
   @override
   void initState() {
@@ -86,6 +90,8 @@ class _SingleImageManagerState extends State<SingleImageManager> {
   }
 
   Future<void> _pickFromGallery() async {
+    if (_isPicking) return;
+    setState(() => _isPicking = true);
     try {
       final picked = await ImagePickerService.instance.pickFromGallery(
         maxSizeInBytes: widget.maxSizeInBytes,
@@ -93,18 +99,15 @@ class _SingleImageManagerState extends State<SingleImageManager> {
       if (picked == null) return;
       _notify(SingleImageState.picked(picked));
     } catch (e) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showAppToast(
-          SnackBar(
-            content: Text(e.toString().replaceAll('Exception: ', '')),
-            backgroundColor: Colors.red.shade700,
-          ),
-        );
-      }
+      if (mounted) showImagePickError(context, e);
+    } finally {
+      if (mounted) setState(() => _isPicking = false);
     }
   }
 
   Future<void> _captureFromCamera() async {
+    if (_isPicking) return;
+    setState(() => _isPicking = true);
     try {
       final picked = await ImagePickerService.instance.captureFromCamera(
         maxSizeInBytes: widget.maxSizeInBytes,
@@ -112,14 +115,9 @@ class _SingleImageManagerState extends State<SingleImageManager> {
       if (picked == null) return;
       _notify(SingleImageState.picked(picked));
     } catch (e) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showAppToast(
-          SnackBar(
-            content: Text(e.toString().replaceAll('Exception: ', '')),
-            backgroundColor: Colors.red.shade700,
-          ),
-        );
-      }
+      if (mounted) showImagePickError(context, e);
+    } finally {
+      if (mounted) setState(() => _isPicking = false);
     }
   }
 
@@ -136,7 +134,7 @@ class _SingleImageManagerState extends State<SingleImageManager> {
           content: Text(
             AppLocalizations.of(context).pleaseEnterAValidHttpOrHttpsImageUrl,
           ),
-          backgroundColor: Colors.orange.shade800,
+          backgroundColor: AppColors.orange.shade800,
         ),
       );
       return;
@@ -154,34 +152,7 @@ class _SingleImageManagerState extends State<SingleImageManager> {
     if (_state.isRemote && _state.url != null) {
       showFullScreenImages(context, urls: [_state.url!], initialIndex: 0);
     } else if (_state.isLocal && _state.pickedImage != null) {
-      showDialog<void>(
-        context: context,
-        builder: (ctx) => Dialog(
-          backgroundColor: Colors.transparent,
-          insetPadding: const EdgeInsets.all(16),
-          child: Stack(
-            alignment: Alignment.center,
-            children: [
-              ClipRRect(
-                borderRadius: BorderRadius.circular(16),
-                child: Image.memory(
-                  _state.pickedImage!.bytes,
-                  fit: BoxFit.contain,
-                ),
-              ),
-              Positioned(
-                top: 12,
-                right: 12,
-                child: IconButton.filled(
-                  style: IconButton.styleFrom(backgroundColor: Colors.black54),
-                  icon: const Icon(Icons.close, color: Colors.white),
-                  onPressed: () => Navigator.of(ctx).pop(),
-                ),
-              ),
-            ],
-          ),
-        ),
-      );
+      showLocalImagePreview(context, _state.pickedImage!);
     }
   }
 
@@ -199,7 +170,7 @@ class _SingleImageManagerState extends State<SingleImageManager> {
             fontWeight: FontWeight.w600,
           ),
         ),
-        const SizedBox(height: 4),
+        AppSpacing.v4,
         Text(
           widget.subtitle,
           style: theme.textTheme.bodySmall?.copyWith(
@@ -208,7 +179,7 @@ class _SingleImageManagerState extends State<SingleImageManager> {
                 : AppTheme.textSecondaryLight,
           ),
         ),
-        const SizedBox(height: 12),
+        AppSpacing.v12,
 
         // Action Buttons Row
         Wrap(
@@ -217,13 +188,17 @@ class _SingleImageManagerState extends State<SingleImageManager> {
           children: [
             FilledButton.tonalIcon(
               key: const Key('single-image-gallery-btn'),
-              onPressed: widget.isUploading ? null : _pickFromGallery,
+              onPressed: (widget.isUploading || _isPicking)
+                  ? null
+                  : _pickFromGallery,
               icon: const Icon(Icons.photo_library_outlined, size: 18),
               label: const Text('From Gallery'),
             ),
             FilledButton.tonalIcon(
               key: const Key('single-image-camera-btn'),
-              onPressed: widget.isUploading ? null : _captureFromCamera,
+              onPressed: (widget.isUploading || _isPicking)
+                  ? null
+                  : _captureFromCamera,
               icon: const Icon(Icons.camera_alt_outlined, size: 18),
               label: const Text('Take Photo'),
             ),
@@ -241,11 +216,11 @@ class _SingleImageManagerState extends State<SingleImageManager> {
                 icon: const Icon(
                   Icons.delete_outline,
                   size: 18,
-                  color: Colors.red,
+                  color: AppColors.red,
                 ),
                 label: const Text(
                   'Remove',
-                  style: TextStyle(color: Colors.red),
+                  style: TextStyle(color: AppColors.red),
                 ),
               ),
           ],
@@ -253,7 +228,7 @@ class _SingleImageManagerState extends State<SingleImageManager> {
 
         // Manual URL Input Field
         if (_showUrlInput) ...[
-          const SizedBox(height: 12),
+          AppSpacing.v12,
           Row(
             children: [
               Expanded(
@@ -271,7 +246,7 @@ class _SingleImageManagerState extends State<SingleImageManager> {
                   onFieldSubmitted: (_) => _applyManualUrl(),
                 ),
               ),
-              const SizedBox(width: 8),
+              AppSpacing.h8,
               FilledButton(
                 key: const Key('single-image-apply-url-btn'),
                 onPressed: _applyManualUrl,
@@ -283,11 +258,11 @@ class _SingleImageManagerState extends State<SingleImageManager> {
 
         // Upload progress
         if (widget.isUploading) ...[
-          const SizedBox(height: 12),
+          AppSpacing.v12,
           LinearProgressIndicator(value: widget.uploadProgress),
         ],
 
-        const SizedBox(height: 14),
+        AppSpacing.v14,
 
         // Preview Box
         AspectRatio(
@@ -300,7 +275,15 @@ class _SingleImageManagerState extends State<SingleImageManager> {
                 color: isDark ? AppTheme.borderDark : AppTheme.borderLight,
               ),
             ),
-            child: _state.isEmpty
+            child: _isPicking
+                ? const Center(
+                    child: SizedBox(
+                      width: 32,
+                      height: 32,
+                      child: CircularProgressIndicator(strokeWidth: 3),
+                    ),
+                  )
+                : _state.isEmpty
                 ? Center(
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
@@ -309,10 +292,10 @@ class _SingleImageManagerState extends State<SingleImageManager> {
                           Icons.image_outlined,
                           size: 40,
                           color: isDark
-                              ? Colors.grey.shade600
-                              : Colors.grey.shade400,
+                              ? AppColors.grey.shade600
+                              : AppColors.grey.shade400,
                         ),
-                        const SizedBox(height: 8),
+                        AppSpacing.v8,
                         Text(
                           'No image selected',
                           style: theme.textTheme.bodySmall?.copyWith(
@@ -337,19 +320,27 @@ class _SingleImageManagerState extends State<SingleImageManager> {
                                 ? Image.memory(
                                     _state.pickedImage!.bytes,
                                     fit: BoxFit.cover,
+                                    frameBuilder: (c, child, frame, sync) =>
+                                        (sync || frame != null)
+                                        ? child
+                                        : const Center(
+                                            child: CircularProgressIndicator(
+                                              strokeWidth: 3,
+                                            ),
+                                          ),
                                   )
                                 : AppProductImage(
                                     url: _state.url,
                                     fit: BoxFit.cover,
                                     fallback: Container(
                                       color: isDark
-                                          ? Colors.grey.shade800
-                                          : Colors.grey.shade200,
+                                          ? AppColors.grey.shade800
+                                          : AppColors.grey.shade200,
                                       child: const Center(
                                         child: Icon(
                                           Icons.broken_image,
                                           size: 36,
-                                          color: Colors.grey,
+                                          color: AppColors.grey,
                                         ),
                                       ),
                                     ),
@@ -366,7 +357,7 @@ class _SingleImageManagerState extends State<SingleImageManager> {
                             vertical: 3,
                           ),
                           decoration: BoxDecoration(
-                            color: Colors.black87,
+                            color: AppColors.black87,
                             borderRadius: BorderRadius.circular(6),
                           ),
                           child: Text(
@@ -374,7 +365,7 @@ class _SingleImageManagerState extends State<SingleImageManager> {
                                 ? '${_state.pickedImage!.extension.toUpperCase()} • ${_state.pickedImage!.formattedSize}'
                                 : 'CLOUD / URL',
                             style: const TextStyle(
-                              color: Colors.white,
+                              color: AppColors.white,
                               fontSize: 10,
                               fontWeight: FontWeight.w600,
                             ),

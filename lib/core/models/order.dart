@@ -535,9 +535,9 @@ class Order {
       createdAt: asDateTime(map['createdAt']),
       updatedAt: asDateTime(map['updatedAt']),
       cancelledAt: asDateTime(map['cancelledAt']),
-      statusHistory: asMapList(
-        map['statusHistory'],
-      ).map(OrderStatusHistoryEntry.fromMap).toList(),
+      statusHistory: asMapList(map['statusHistory'])
+          .map(OrderStatusHistoryEntry.fromMap)
+          .toList(),
       stockRestored: asBool(map['stockRestored']),
     );
   }

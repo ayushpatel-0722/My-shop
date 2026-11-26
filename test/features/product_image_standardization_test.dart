@@ -1,5 +1,6 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:myshop/app/l10n/app_delegates.dart';
 import 'package:myshop/app/l10n/app_localizations.dart';
 import 'package:myshop/app/theme/app_theme.dart';
 import 'package:myshop/core/config/environment.dart';
@@ -98,7 +99,10 @@ void main() {
       final edited = initial.copyWith(images: remaining);
       expect(edited.images.length, 1);
       // Automatically makes next image primary
-      expect(edited.images.first, 'https://storage.supabase.co/products/img2.jpg');
+      expect(
+        edited.images.first,
+        'https://storage.supabase.co/products/img2.jpg',
+      );
     });
 
     // 6. Reorder images
@@ -120,7 +124,10 @@ void main() {
         initial.images[1],
       ];
       final edited = initial.copyWith(images: reordered);
-      expect(edited.images.first, 'https://storage.supabase.co/products/img3.jpg');
+      expect(
+        edited.images.first,
+        'https://storage.supabase.co/products/img3.jpg',
+      );
       expect(edited.images[1], 'https://storage.supabase.co/products/img1.jpg');
       expect(edited.images[2], 'https://storage.supabase.co/products/img2.jpg');
     });
@@ -141,7 +148,10 @@ void main() {
         ...initial.images.sublist(1),
       ];
       final edited = initial.copyWith(images: replaced);
-      expect(edited.images.first, 'https://storage.supabase.co/products/new_hero.jpg');
+      expect(
+        edited.images.first,
+        'https://storage.supabase.co/products/new_hero.jpg',
+      );
       expect(edited.images.length, 2);
     });
 
@@ -155,7 +165,9 @@ void main() {
       );
       // When upload fails, we don't apply the updated list
       const Product intact = initial;
-      expect(intact.images, ['https://storage.supabase.co/products/original.jpg']);
+      expect(intact.images, [
+        'https://storage.supabase.co/products/original.jpg',
+      ]);
     });
 
     // 9. Product loading with missing images
@@ -179,40 +191,48 @@ void main() {
     });
 
     // 11. Existing Firebase product migration
-    test('Scenario 11: Firebase migration with legacy keys and idempotency', () {
-      final legacyDoc = {
-        'companyId': 'c1',
-        'name': 'Legacy Product',
-        'imageUrl': 'https://storage.supabase.co/products/primary.jpg',
-        'imageUrls': [
+    test(
+      'Scenario 11: Firebase migration with legacy keys and idempotency',
+      () {
+        final legacyDoc = {
+          'companyId': 'c1',
+          'name': 'Legacy Product',
+          'imageUrl': 'https://storage.supabase.co/products/primary.jpg',
+          'imageUrls': [
+            'https://storage.supabase.co/products/primary.jpg',
+            'https://storage.supabase.co/products/gallery1.jpg',
+          ],
+          'picture': 'https://storage.supabase.co/products/gallery2.jpg',
+        };
+        final plan = planProductImageMigration(legacyDoc);
+        expect(plan.changed, isTrue);
+        expect(plan.finalImages, [
           'https://storage.supabase.co/products/primary.jpg',
           'https://storage.supabase.co/products/gallery1.jpg',
-        ],
-        'picture': 'https://storage.supabase.co/products/gallery2.jpg',
-      };
-      final plan = planProductImageMigration(legacyDoc);
-      expect(plan.changed, isTrue);
-      expect(plan.finalImages, [
-        'https://storage.supabase.co/products/primary.jpg',
-        'https://storage.supabase.co/products/gallery1.jpg',
-        'https://storage.supabase.co/products/gallery2.jpg',
-      ]);
-      expect(plan.legacyKeysToRemove, containsAll(['imageUrl', 'imageUrls', 'picture']));
+          'https://storage.supabase.co/products/gallery2.jpg',
+        ]);
+        expect(
+          plan.legacyKeysToRemove,
+          containsAll(['imageUrl', 'imageUrls', 'picture']),
+        );
 
-      // Simulating second pass (idempotency)
-      final migratedDoc = {
-        'companyId': 'c1',
-        'name': 'Legacy Product',
-        'images': plan.finalImages,
-      };
-      final plan2 = planProductImageMigration(migratedDoc);
-      expect(plan2.changed, isFalse);
-      expect(plan2.finalImages, plan.finalImages);
-      expect(plan2.legacyKeysToRemove, isEmpty);
-    });
+        // Simulating second pass (idempotency)
+        final migratedDoc = {
+          'companyId': 'c1',
+          'name': 'Legacy Product',
+          'images': plan.finalImages,
+        };
+        final plan2 = planProductImageMigration(migratedDoc);
+        expect(plan2.changed, isFalse);
+        expect(plan2.finalImages, plan.finalImages);
+        expect(plan2.legacyKeysToRemove, isEmpty);
+      },
+    );
 
     // 12. Product display in home, category, cart and order screens
-    testWidgets('Scenario 12: Product display across cards and order items', (tester) async {
+    testWidgets('Scenario 12: Product display across cards and order items', (
+      tester,
+    ) async {
       const prod = Product(
         id: 'p_display',
         companyId: 'c1',
@@ -228,7 +248,7 @@ void main() {
       await tester.pumpWidget(
         MaterialApp(
           supportedLocales: AppLocalizations.supportedLocales,
-          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          localizationsDelegates: appLocalizationsDelegates,
           theme: AppTheme.light(),
           home: const Scaffold(
             body: Center(
@@ -242,7 +262,9 @@ void main() {
         ),
       );
       expect(find.byType(AppProductImage), findsOneWidget);
-      final cardImage = tester.widget<AppProductImage>(find.byType(AppProductImage));
+      final cardImage = tester.widget<AppProductImage>(
+        find.byType(AppProductImage),
+      );
       expect(cardImage.url, 'https://storage.supabase.co/products/rice1.jpg');
 
       // Cart snapshot uses primary image
@@ -251,7 +273,10 @@ void main() {
         companyName: 'Store 1',
         product: prod,
       );
-      expect(cartItem.toMap()['image'], 'https://storage.supabase.co/products/rice1.jpg');
+      expect(
+        cartItem.toMap()['image'],
+        'https://storage.supabase.co/products/rice1.jpg',
+      );
 
       // Order item snapshot uses primary image
       final orderItem = OrderItem(

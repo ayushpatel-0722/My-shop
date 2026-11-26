@@ -1,4 +1,6 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:myshop/core/constants/app_colors.dart';
+import 'package:myshop/core/constants/app_spacing.dart';
 
 import '../../../../core/models/company.dart';
 import '../../../../core/services/auth_session.dart';
@@ -61,16 +63,16 @@ class ShopSelectorBar extends StatelessWidget {
                       children: [
                         const Icon(
                           Icons.storefront_rounded,
-                          color: Color(0xFFFF5247),
+                          color: AppColors.primary,
                         ),
-                        const SizedBox(width: 10),
+                        AppSpacing.h10,
                         const Expanded(
                           child: Text(
                             'Select Shop',
                             style: TextStyle(
                               fontSize: 18,
                               fontWeight: FontWeight.bold,
-                              color: Color(0xFF1E2229),
+                              color: AppColors.textPrimary,
                             ),
                           ),
                         ),
@@ -80,7 +82,7 @@ class ShopSelectorBar extends StatelessWidget {
                         ),
                       ],
                     ),
-                    const SizedBox(height: 12),
+                    AppSpacing.v12,
                     ConstrainedBox(
                       constraints: BoxConstraints(
                         maxHeight: MediaQuery.of(context).size.height * 0.55,
@@ -102,7 +104,7 @@ class ShopSelectorBar extends StatelessWidget {
                               width: 44,
                               height: 44,
                               decoration: BoxDecoration(
-                                color: const Color(0xFFFFEBEA),
+                                color: AppColors.primarySoft,
                                 borderRadius: BorderRadius.circular(10),
                               ),
                               child: Center(
@@ -113,7 +115,7 @@ class ShopSelectorBar extends StatelessWidget {
                                   style: const TextStyle(
                                     fontWeight: FontWeight.bold,
                                     fontSize: 18,
-                                    color: Color(0xFFFF5247),
+                                    color: AppColors.primary,
                                   ),
                                 ),
                               ),
@@ -139,7 +141,7 @@ class ShopSelectorBar extends StatelessWidget {
                             trailing: isSelected
                                 ? const Icon(
                                     Icons.check_circle,
-                                    color: Color(0xFFFF5247),
+                                    color: AppColors.primary,
                                   )
                                 : const Icon(Icons.chevron_right),
                             onTap: () {
@@ -171,9 +173,9 @@ class ShopSelectorBar extends StatelessWidget {
       margin: const EdgeInsets.fromLTRB(16, 12, 16, 12),
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: AppColors.white,
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
+        border: Border.all(color: AppColors.slate200),
         boxShadow: const [
           BoxShadow(
             color: Color.fromRGBO(0, 0, 0, 0.03),
@@ -188,16 +190,16 @@ class ShopSelectorBar extends StatelessWidget {
             width: 42,
             height: 42,
             decoration: BoxDecoration(
-              color: const Color(0xFFFFEBEA),
+              color: AppColors.primarySoft,
               borderRadius: BorderRadius.circular(10),
             ),
             child: const Icon(
               Icons.storefront_rounded,
-              color: Color(0xFFFF5247),
+              color: AppColors.primary,
               size: 22,
             ),
           ),
-          const SizedBox(width: 12),
+          AppSpacing.h12,
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -207,7 +209,7 @@ class ShopSelectorBar extends StatelessWidget {
                   'Managing Shop:',
                   style: TextStyle(
                     fontSize: 11,
-                    color: Color(0xFF64748B),
+                    color: AppColors.slate500,
                     fontWeight: FontWeight.w500,
                   ),
                 ),
@@ -218,20 +220,20 @@ class ShopSelectorBar extends StatelessWidget {
                   style: const TextStyle(
                     fontSize: 14.5,
                     fontWeight: FontWeight.bold,
-                    color: Color(0xFF1E2229),
+                    color: AppColors.textPrimary,
                   ),
                 ),
               ],
             ),
           ),
           if (_canSwitchShop) ...[
-            const SizedBox(width: 8),
+            AppSpacing.h8,
             OutlinedButton.icon(
               style: OutlinedButton.styleFrom(
                 padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 6),
                 minimumSize: Size.zero,
                 tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                side: const BorderSide(color: Color(0xFFFF5247)),
+                side: const BorderSide(color: AppColors.primary),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(8),
                 ),
@@ -239,13 +241,13 @@ class ShopSelectorBar extends StatelessWidget {
               icon: const Icon(
                 Icons.swap_horiz,
                 size: 16,
-                color: Color(0xFFFF5247),
+                color: AppColors.primary,
               ),
               label: const Text(
                 'Change',
                 style: TextStyle(
                   fontSize: 12,
-                  color: Color(0xFFFF5247),
+                  color: AppColors.primary,
                   fontWeight: FontWeight.w600,
                 ),
               ),

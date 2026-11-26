@@ -1,4 +1,8 @@
-# My Shop (Bazaar)
+# Bynora
+
+Suggested brand meaning
+- Buy – Easy and convenient purchasing.
+- Nora – A stylish, memorable brand ending that gives the name a premium identity.
 
 A multi-tenant e-commerce marketplace built with Flutter and Firebase. Customers browse stores and order products, store admins manage their catalog and orders, and employees pick and pack orders. The UI supports English, Hindi, and Gujarati.
 

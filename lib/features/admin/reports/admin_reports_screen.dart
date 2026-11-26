@@ -1,5 +1,7 @@
-import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:myshop/core/constants/app_colors.dart';
+import 'package:myshop/core/constants/app_spacing.dart';
 import 'package:myshop/core/widgets/app_toast.dart';
 
 import '../../../app/l10n/app_localizations.dart';
@@ -47,8 +49,8 @@ class _AdminReportsScreenState extends State<AdminReportsScreen> {
           return Theme(
             data: Theme.of(context).copyWith(
               colorScheme: Theme.of(context).colorScheme.copyWith(
-                primary: const Color(0xFF1E8F66),
-                onPrimary: Colors.white,
+                primary: AppColors.success,
+                onPrimary: AppColors.white,
               ),
             ),
             child: child ?? const SizedBox.shrink(),
@@ -127,7 +129,7 @@ class _AdminReportsScreenState extends State<AdminReportsScreen> {
         ScaffoldMessenger.of(context).showAppToast(
           SnackBar(
             content: Text('Failed to generate report: $e'),
-            backgroundColor: Colors.red.shade700,
+            backgroundColor: AppColors.red.shade700,
           ),
         );
       }
@@ -155,12 +157,12 @@ class _AdminReportsScreenState extends State<AdminReportsScreen> {
         SnackBar(
           content: Row(
             children: [
-              const Icon(Icons.check_circle, color: Colors.white, size: 20),
-              const SizedBox(width: 8),
+              const Icon(Icons.check_circle, color: AppColors.white, size: 20),
+              AppSpacing.h8,
               Expanded(child: Text('$label saved successfully!$savedPath')),
             ],
           ),
-          backgroundColor: const Color(0xFF1E8F66),
+          backgroundColor: AppColors.success,
           duration: const Duration(seconds: 4),
         ),
       );
@@ -170,7 +172,7 @@ class _AdminReportsScreenState extends State<AdminReportsScreen> {
           content: Text(
             'Failed to save $label: ${result.error ?? "Unknown error"}',
           ),
-          backgroundColor: Colors.red.shade700,
+          backgroundColor: AppColors.red.shade700,
         ),
       );
     }
@@ -226,22 +228,22 @@ class _AdminReportsScreenState extends State<AdminReportsScreen> {
                   fontWeight: FontWeight.bold,
                 ),
               ),
-              const SizedBox(height: 4),
+              AppSpacing.v4,
               Text(
                 'Filter orders by date, review verified revenue, and download reports.',
                 style: theme.textTheme.bodyMedium?.copyWith(
                   color: theme.colorScheme.onSurfaceVariant,
                 ),
               ),
-              const SizedBox(height: 16),
+              AppSpacing.v16,
 
               // Date Range Filter Chips (7 Presets + Custom)
               _buildPresetFilterChips(theme),
-              const SizedBox(height: 14),
+              AppSpacing.v14,
 
               // Active Date Range Banner
               _buildActiveRangeBanner(theme, filteredOrders.length),
-              const SizedBox(height: 16),
+              AppSpacing.v16,
 
               // 4 Key Metric Summary Cards
               _buildSummaryCards(
@@ -253,18 +255,18 @@ class _AdminReportsScreenState extends State<AdminReportsScreen> {
                 completedCount: completedOrdersCount,
                 cancelledCount: cancelledOrdersCount,
               ),
-              const SizedBox(height: 20),
+              AppSpacing.v20,
 
               // Download & Export Section
               _buildExportOptionsSection(
                 theme: theme,
                 filteredOrders: filteredOrders,
               ),
-              const SizedBox(height: 24),
+              AppSpacing.v24,
 
               // Filtered Orders Breakdown List
               _buildOrdersBreakdownHeader(theme, filteredOrders.length),
-              const SizedBox(height: 8),
+              AppSpacing.v8,
 
               if (filteredOrders.isEmpty)
                 _buildEmptyOrdersState(theme)
@@ -290,9 +292,11 @@ class _AdminReportsScreenState extends State<AdminReportsScreen> {
             child: ChoiceChip(
               label: Text(preset.label),
               selected: isSelected,
-              selectedColor: const Color(0xFF1E8F66),
+              selectedColor: AppColors.success,
               labelStyle: TextStyle(
-                color: isSelected ? Colors.white : theme.colorScheme.onSurface,
+                color: isSelected
+                    ? AppColors.white
+                    : theme.colorScheme.onSurface,
                 fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
                 fontSize: 13,
               ),
@@ -301,7 +305,7 @@ class _AdminReportsScreenState extends State<AdminReportsScreen> {
                       Icons.date_range,
                       size: 16,
                       color: isSelected
-                          ? Colors.white
+                          ? AppColors.white
                           : theme.colorScheme.onSurfaceVariant,
                     )
                   : null,
@@ -317,27 +321,25 @@ class _AdminReportsScreenState extends State<AdminReportsScreen> {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
       decoration: BoxDecoration(
-        color: const Color(0xFF1E8F66).withValues(alpha: 0.08),
+        color: AppColors.success.withValues(alpha: 0.08),
         borderRadius: BorderRadius.circular(10),
-        border: Border.all(
-          color: const Color(0xFF1E8F66).withValues(alpha: 0.25),
-        ),
+        border: Border.all(color: AppColors.success.withValues(alpha: 0.25)),
       ),
       child: Row(
         children: [
           Container(
             padding: const EdgeInsets.all(8),
             decoration: BoxDecoration(
-              color: const Color(0xFF1E8F66).withValues(alpha: 0.15),
+              color: AppColors.success.withValues(alpha: 0.15),
               shape: BoxShape.circle,
             ),
             child: const Icon(
               Icons.calendar_today_rounded,
               size: 18,
-              color: Color(0xFF1E8F66),
+              color: AppColors.success,
             ),
           ),
-          const SizedBox(width: 12),
+          AppSpacing.h12,
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -345,7 +347,7 @@ class _AdminReportsScreenState extends State<AdminReportsScreen> {
                 Text(
                   'Active Filter: ${_dateRange.label}',
                   style: theme.textTheme.labelMedium?.copyWith(
-                    color: const Color(0xFF1E8F66),
+                    color: AppColors.success,
                     fontWeight: FontWeight.bold,
                   ),
                 ),
@@ -361,13 +363,13 @@ class _AdminReportsScreenState extends State<AdminReportsScreen> {
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
             decoration: BoxDecoration(
-              color: const Color(0xFF1E8F66),
+              color: AppColors.success,
               borderRadius: BorderRadius.circular(12),
             ),
             child: Text(
               '$orderCount ${orderCount == 1 ? "Order" : "Orders"}',
               style: const TextStyle(
-                color: Colors.white,
+                color: AppColors.white,
                 fontSize: 12,
                 fontWeight: FontWeight.bold,
               ),
@@ -414,8 +416,8 @@ class _AdminReportsScreenState extends State<AdminReportsScreen> {
         final card3 = _buildMetricCard(
           theme: theme,
           icon: Icons.verified_rounded,
-          iconColor: const Color(0xFF1E8F66),
-          bgColor: const Color(0xFF1E8F66).withValues(alpha: 0.08),
+          iconColor: AppColors.success,
+          bgColor: AppColors.success.withValues(alpha: 0.08),
           label: 'Actual Revenue',
           value: formatCurrency(paymentsReceived),
           subtitle: '$paidCount paid transactions',
@@ -437,15 +439,15 @@ class _AdminReportsScreenState extends State<AdminReportsScreen> {
               Row(
                 children: [
                   Expanded(child: card1),
-                  const SizedBox(width: 12),
+                  AppSpacing.h12,
                   Expanded(child: card2),
                 ],
               ),
-              const SizedBox(height: 12),
+              AppSpacing.v12,
               Row(
                 children: [
                   Expanded(child: card3),
-                  const SizedBox(width: 12),
+                  AppSpacing.h12,
                   Expanded(child: card4),
                 ],
               ),
@@ -455,11 +457,11 @@ class _AdminReportsScreenState extends State<AdminReportsScreen> {
           return Row(
             children: [
               Expanded(child: card1),
-              const SizedBox(width: 12),
+              AppSpacing.h12,
               Expanded(child: card2),
-              const SizedBox(width: 12),
+              AppSpacing.h12,
               Expanded(child: card3),
-              const SizedBox(width: 12),
+              AppSpacing.h12,
               Expanded(child: card4),
             ],
           );
@@ -496,7 +498,7 @@ class _AdminReportsScreenState extends State<AdminReportsScreen> {
               const Spacer(),
             ],
           ),
-          const SizedBox(height: 10),
+          AppSpacing.v10,
           Text(
             label,
             style: TextStyle(
@@ -505,7 +507,7 @@ class _AdminReportsScreenState extends State<AdminReportsScreen> {
               fontSize: isDesktop ? 13.5 : 12,
             ),
           ),
-          const SizedBox(height: 4),
+          AppSpacing.v4,
           Text(
             value,
             style: TextStyle(
@@ -515,7 +517,7 @@ class _AdminReportsScreenState extends State<AdminReportsScreen> {
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
           ),
-          const SizedBox(height: 2),
+          AppSpacing.v2,
           Text(
             subtitle,
             style: TextStyle(
@@ -554,14 +556,14 @@ class _AdminReportsScreenState extends State<AdminReportsScreen> {
               ),
           ],
         ),
-        const SizedBox(height: 4),
+        AppSpacing.v4,
         Text(
           'Export filtered data for ${_dateRange.formattedRange}',
           style: theme.textTheme.bodySmall?.copyWith(
             color: theme.colorScheme.onSurfaceVariant,
           ),
         ),
-        const SizedBox(height: 12),
+        AppSpacing.v12,
         LayoutBuilder(
           builder: (context, constraints) {
             final isMobile = constraints.maxWidth < 600;
@@ -569,7 +571,7 @@ class _AdminReportsScreenState extends State<AdminReportsScreen> {
             final btnExcel = _buildExportCard(
               theme: theme,
               icon: Icons.table_chart_rounded,
-              iconColor: const Color(0xFF1E8F66),
+              iconColor: AppColors.success,
               badge: '.XLSX',
               title: 'Orders Report (Excel)',
               subtitle: 'KPIs & formatted line items',
@@ -591,7 +593,7 @@ class _AdminReportsScreenState extends State<AdminReportsScreen> {
             final btnPdf = _buildExportCard(
               theme: theme,
               icon: Icons.picture_as_pdf_rounded,
-              iconColor: const Color(0xFFDC2626),
+              iconColor: AppColors.danger,
               badge: '.PDF',
               title: 'Summary Report (PDF)',
               subtitle: 'Branded printable report',
@@ -616,15 +618,15 @@ class _AdminReportsScreenState extends State<AdminReportsScreen> {
                   Row(
                     children: [
                       Expanded(child: btnExcel),
-                      const SizedBox(width: 10),
+                      AppSpacing.h10,
                       Expanded(child: btnCsv),
                     ],
                   ),
-                  const SizedBox(height: 10),
+                  AppSpacing.v10,
                   Row(
                     children: [
                       Expanded(child: btnPdf),
-                      const SizedBox(width: 10),
+                      AppSpacing.h10,
                       Expanded(child: btnWord),
                     ],
                   ),
@@ -634,11 +636,11 @@ class _AdminReportsScreenState extends State<AdminReportsScreen> {
               return Row(
                 children: [
                   Expanded(child: btnExcel),
-                  const SizedBox(width: 10),
+                  AppSpacing.h10,
                   Expanded(child: btnCsv),
-                  const SizedBox(width: 10),
+                  AppSpacing.h10,
                   Expanded(child: btnPdf),
-                  const SizedBox(width: 10),
+                  AppSpacing.h10,
                   Expanded(child: btnWord),
                 ],
               );
@@ -695,7 +697,7 @@ class _AdminReportsScreenState extends State<AdminReportsScreen> {
               ),
             ],
           ),
-          const SizedBox(height: 8),
+          AppSpacing.v8,
           Text(
             title,
             style: theme.textTheme.bodyMedium?.copyWith(
@@ -705,7 +707,7 @@ class _AdminReportsScreenState extends State<AdminReportsScreen> {
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
           ),
-          const SizedBox(height: 2),
+          AppSpacing.v2,
           Text(
             subtitle,
             style: theme.textTheme.labelSmall?.copyWith(
@@ -715,7 +717,7 @@ class _AdminReportsScreenState extends State<AdminReportsScreen> {
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
           ),
-          const SizedBox(height: 8),
+          AppSpacing.v8,
           Align(
             alignment: Alignment.centerRight,
             child: isCurrentExporting
@@ -767,14 +769,14 @@ class _AdminReportsScreenState extends State<AdminReportsScreen> {
             size: 48,
             color: theme.colorScheme.onSurfaceVariant.withValues(alpha: 0.5),
           ),
-          const SizedBox(height: 12),
+          AppSpacing.v12,
           Text(
             'No orders placed in this period',
             style: theme.textTheme.titleSmall?.copyWith(
               fontWeight: FontWeight.bold,
             ),
           ),
-          const SizedBox(height: 4),
+          AppSpacing.v4,
           Text(
             'Try selecting another date preset or custom range from the top filter.',
             style: theme.textTheme.bodySmall?.copyWith(
@@ -817,7 +819,7 @@ class _AdminReportsScreenState extends State<AdminReportsScreen> {
               OrderStatusBadge(status: order.orderStatus),
             ],
           ),
-          const SizedBox(height: 6),
+          AppSpacing.v6,
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
@@ -831,12 +833,12 @@ class _AdminReportsScreenState extends State<AdminReportsScreen> {
                 formatCurrency(order.totalAmount),
                 style: theme.textTheme.titleSmall?.copyWith(
                   fontWeight: FontWeight.bold,
-                  color: isPaid ? const Color(0xFF1E8F66) : null,
+                  color: isPaid ? AppColors.success : null,
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 4),
+          AppSpacing.v4,
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
@@ -851,8 +853,8 @@ class _AdminReportsScreenState extends State<AdminReportsScreen> {
                 padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                 decoration: BoxDecoration(
                   color: isPaid
-                      ? const Color(0xFF1E8F66).withValues(alpha: 0.1)
-                      : Colors.orange.withValues(alpha: 0.1),
+                      ? AppColors.success.withValues(alpha: 0.1)
+                      : AppColors.orange.withValues(alpha: 0.1),
                   borderRadius: BorderRadius.circular(4),
                 ),
                 child: Text(
@@ -861,8 +863,8 @@ class _AdminReportsScreenState extends State<AdminReportsScreen> {
                     fontSize: 10,
                     fontWeight: FontWeight.bold,
                     color: isPaid
-                        ? const Color(0xFF1E8F66)
-                        : Colors.orange.shade800,
+                        ? AppColors.success
+                        : AppColors.orange.shade800,
                   ),
                 ),
               ),

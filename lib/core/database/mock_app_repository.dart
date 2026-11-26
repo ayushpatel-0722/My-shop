@@ -581,9 +581,9 @@ class MockAppRepository implements AppRepository {
       );
 
   @override
-  Stream<Order?> watchOrder(String orderId, {String companyId = ''}) => orders(
-    companyId: companyId,
-  ).map((list) => list.firstWhereOrNull((o) => o.id == orderId));
+  Stream<Order?> watchOrder(String orderId, {String companyId = ''}) =>
+      orders(companyId: companyId)
+          .map((list) => list.firstWhereOrNull((o) => o.id == orderId));
 
   @override
   Stream<List<Review>> reviews(String companyId) => _live(

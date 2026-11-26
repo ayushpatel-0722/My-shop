@@ -1,8 +1,11 @@
-import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:myshop/core/constants/app_colors.dart';
+import 'package:myshop/core/constants/app_spacing.dart';
 
 import '../../../app/l10n/app_localizations.dart';
 import '../../../app/routes/app_router.dart';
+import '../../../core/models/category.dart';
 import '../../../core/models/company.dart';
 import '../../../core/models/home_trending_item.dart';
 import '../../../core/models/product.dart';
@@ -46,6 +49,9 @@ class _ProductDiscoverySectionsState extends State<ProductDiscoverySections> {
     categoryId: widget.product.categoryId,
   );
   late final Stream<List<Product>> _allProducts = repo.products();
+  late final Stream<List<Category>> _categoryList = repo.categories(
+    companyId: widget.product.companyId,
+  );
   late final Future<List<Product>> _recommended = repo.recommendations();
   late final Stream<List<HomeTrendingItem>> _trendingItems = repo
       .homeTrendingNow(shopId: widget.product.companyId, activeOnly: true);
@@ -78,6 +84,30 @@ class _ProductDiscoverySectionsState extends State<ProductDiscoverySections> {
     );
   }
 
+  /// "See all" of More from this category: that category's page.
+  Future<void> _openCategory() async {
+    final id = widget.product.categoryId;
+    if (id.isEmpty) return;
+    var name = '';
+    try {
+      final all = await _categoryList.first;
+      name = all.where((c) => c.id == id).firstOrNull?.name ?? '';
+    } catch (_) {}
+    if (!mounted) return;
+    context.push(
+      '${AppRoutes.categoryPath(id)}?name=${Uri.encodeComponent(name)}',
+    );
+  }
+
+  /// "See all" of Recommended for you: the shop's storefront when known,
+  /// else the search page (every product).
+  void _openRecommended() {
+    final slug = widget.company?.slug ?? '';
+    context.push(
+      slug.isNotEmpty ? AppRoutes.companyPath(slug) : AppRoutes.search,
+    );
+  }
+
   // ------------------------------------------------------------------ 1 ----
 
   Widget _moreFromCategory(BuildContext context) {
@@ -92,6 +122,7 @@ class _ProductDiscoverySectionsState extends State<ProductDiscoverySections> {
           key: const Key('discovery-category'),
           title: l10n.moreFromThisCategory,
           count: items.length,
+          onSeeAll: _openCategory,
           child: _horizontal(context, items),
         );
       },
@@ -119,6 +150,7 @@ class _ProductDiscoverySectionsState extends State<ProductDiscoverySections> {
               context,
               key: const Key('discovery-recommended'),
               title: l10n.recommendedForYou,
+              onSeeAll: _openRecommended,
               child: _horizontal(context, items),
             );
           },
@@ -188,6 +220,7 @@ class _ProductDiscoverySectionsState extends State<ProductDiscoverySections> {
     required String title,
     required Widget child,
     int? count,
+    VoidCallback? onSeeAll,
   }) {
     final isDesktop = context.isDesktop;
     return Padding(
@@ -198,69 +231,134 @@ class _ProductDiscoverySectionsState extends State<ProductDiscoverySections> {
         children: [
           Row(
             children: [
-              Flexible(
-                child: Text(
-                  title,
-                  style: TextStyle(
-                    fontSize: isDesktop ? 22 : 18,
-                    fontWeight: FontWeight.w800,
-                    color: const Color(0xFF1E2229),
-                  ),
+              // Title (and count) take the free width, so "See All" sits at
+              // the far right.
+              Expanded(
+                child: Row(
+                  children: [
+                    Flexible(
+                      child: Text(
+                        title,
+                        style: TextStyle(
+                          fontSize: isDesktop ? 22 : 18,
+                          fontWeight: FontWeight.w800,
+                          color: AppColors.textPrimary,
+                        ),
+                      ),
+                    ),
+                    if (count != null) ...[
+                      AppSpacing.h10,
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 2.5,
+                        ),
+                        decoration: BoxDecoration(
+                          color: AppColors.primary.withValues(alpha: 0.1),
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: Text(
+                          '$count',
+                          style: const TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.bold,
+                            color: AppColors.primary,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ],
                 ),
               ),
-              if (count != null) ...[
-                const SizedBox(width: 10),
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 8,
-                    vertical: 2.5,
+              if (onSeeAll != null)
+                TextButton(
+                  key: ValueKey('${(key as ValueKey<String>).value}-see-all'),
+                  onPressed: onSeeAll,
+                  style: TextButton.styleFrom(
+                    foregroundColor: AppColors.primary,
+                    visualDensity: VisualDensity.compact,
+                    // No right padding: the arrow lines up with the cards'
+                    // right edge.
+                    padding: const EdgeInsets.only(left: 8),
                   ),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFFF5247).withValues(alpha: 0.1),
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: Text(
-                    '$count',
-                    style: const TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.bold,
-                      color: Color(0xFFFF5247),
-                    ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        AppLocalizations.of(context).seeAll,
+                        style: const TextStyle(
+                          fontSize: 13.5,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      const Icon(Icons.chevron_right, size: 18),
+                    ],
                   ),
                 ),
-              ],
             ],
           ),
-          const SizedBox(height: 14),
+          AppSpacing.v14,
           child,
         ],
       ),
     );
   }
 
+  /// Columns for a grid [width] pixels wide (shared by the grid and the rows,
+  /// so a card is the same size in both).
+  static int _columnsFor(double width) => width < 600
+      ? 2
+      : width < 900
+      ? 3
+      : width < 1200
+      ? 4
+      : width < 1600
+      ? 5
+      : 6;
+
   /// A side-scrolling row of product cards.
+  ///
+  /// On a phone a card is a fixed 172 wide. On wider screens it is sized like
+  /// a card of the grid below, so the desktop type fits and names are not cut.
   Widget _horizontal(BuildContext context, List<Product> items) {
-    const cardWidth = 172.0;
-    final ratio = ResponsiveGrid.calculateProductAspectRatio(
-      cardWidth * 2 + 12,
-      2,
-      showBrand: true,
-    );
-    return SizedBox(
-      height: cardWidth / ratio,
-      child: ListView.separated(
-        scrollDirection: Axis.horizontal,
-        itemCount: items.length,
-        separatorBuilder: (_, _) => const SizedBox(width: 12),
-        itemBuilder: (context, i) => SizedBox(
-          width: cardWidth,
-          child: ProductCard(
-            product: items[i],
-            company: widget.company,
-            onTap: () => context.push(AppRoutes.productPath(items[i].id)),
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final width = constraints.maxWidth;
+        final double cardWidth;
+        final double ratio;
+        if (width < 600) {
+          cardWidth = 172;
+          ratio = ResponsiveGrid.calculateProductAspectRatio(
+            cardWidth * 2 + 12,
+            2,
+            showBrand: true,
+          );
+        } else {
+          final columns = _columnsFor(width);
+          cardWidth = (width - 12 * (columns - 1)) / columns;
+          ratio = ResponsiveGrid.calculateProductAspectRatio(
+            width,
+            columns,
+            showBrand: true,
+          );
+        }
+        return SizedBox(
+          height: cardWidth / ratio,
+          child: ListView.separated(
+            scrollDirection: Axis.horizontal,
+            itemCount: items.length,
+            separatorBuilder: (_, _) => AppSpacing.h12,
+            itemBuilder: (context, i) => SizedBox(
+              width: cardWidth,
+              child: ProductCard(
+                product: items[i],
+                company: widget.company,
+                onTap: () => context.push(AppRoutes.productPath(items[i].id)),
+              ),
+            ),
           ),
-        ),
-      ),
+        );
+      },
     );
   }
 
@@ -269,15 +367,7 @@ class _ProductDiscoverySectionsState extends State<ProductDiscoverySections> {
     return LayoutBuilder(
       builder: (context, constraints) {
         final width = constraints.maxWidth;
-        final columns = width < 600
-            ? 2
-            : width < 900
-            ? 3
-            : width < 1200
-            ? 4
-            : width < 1600
-            ? 5
-            : 6;
+        final columns = _columnsFor(width);
         final ratio = ResponsiveGrid.calculateProductAspectRatio(
           width,
           columns,

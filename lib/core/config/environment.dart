@@ -1,4 +1,5 @@
 import 'package:firebase_core/firebase_core.dart' show FirebaseOptions;
+import 'package:myshop/core/constants/app_constants.dart';
 
 import '../../firebase_options_prod.dart';
 import '../../firebase_options_uat.dart';
@@ -29,7 +30,9 @@ class EnvironmentConfig {
   static bool get isProd => _current == AppEnvironment.prod;
 
   /// Human-readable label shown in the UI / app title.
-  static String get appName => isUat ? 'Bazaar UAT' : 'Bazaar';
+  static String get appName => isUat
+      ? '${AppConstants.appName} ${AppConstants.uatSuffix}'
+      : AppConstants.appName;
 
   /// Returns the correct [FirebaseOptions] for the active environment.
   static FirebaseOptions get firebaseOptions {
@@ -180,11 +183,4 @@ class EnvironmentConfig {
 }
 
 /// Logical types of media files managed through Supabase Storage.
-enum StorageType {
-  product,
-  category,
-  banner,
-  shopLogo,
-  shopBanner,
-  shopFront,
-}
+enum StorageType { product, category, banner, shopLogo, shopBanner, shopFront }

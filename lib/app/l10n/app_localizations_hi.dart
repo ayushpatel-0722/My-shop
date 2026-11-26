@@ -1740,7 +1740,7 @@ class AppLocalizationsHi extends AppLocalizations {
   String get weight50mg100mg250mg500mg => 'वज़न (50mg, 100mg, 250mg, 500mg)';
 
   @override
-  String get welcomeToBazaar => 'बाज़ार में आपका स्वागत है';
+  String get welcomeToBazaar => 'Bynora में आपका स्वागत है';
 
   @override
   String get wordDocx => 'वर्ड (.docx)';

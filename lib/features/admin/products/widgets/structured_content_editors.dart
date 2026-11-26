@@ -1,5 +1,7 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:myshop/app/l10n/app_localizations.dart';
+import 'package:myshop/core/constants/app_colors.dart';
+import 'package:myshop/core/constants/app_spacing.dart';
 
 import '../../../../core/models/product.dart';
 
@@ -85,7 +87,7 @@ class _HighlightsEditorState extends State<HighlightsEditor> {
               color: theme.colorScheme.primary,
               size: 20,
             ),
-            const SizedBox(width: 8),
+            AppSpacing.h8,
             Expanded(
               child: Text(
                 AppLocalizations.of(context).productHighlights,
@@ -102,16 +104,15 @@ class _HighlightsEditorState extends State<HighlightsEditor> {
             ),
           ],
         ),
-        const SizedBox(height: 4),
+        AppSpacing.v4,
         Text(
-          AppLocalizations.of(
-            context,
-          ).titleAndValueRowsShownAsTheCompactHighlightsListOnTheProductPage,
+          AppLocalizations.of(context)
+              .titleAndValueRowsShownAsTheCompactHighlightsListOnTheProductPage,
           style: theme.textTheme.bodySmall?.copyWith(
             color: theme.colorScheme.onSurface.withValues(alpha: 0.6),
           ),
         ),
-        const SizedBox(height: 12),
+        AppSpacing.v12,
         if (widget.value.isEmpty)
           Container(
             key: const Key('highlights-empty'),
@@ -140,7 +141,7 @@ class _HighlightsEditorState extends State<HighlightsEditor> {
             onMoveUp: () => _move(i, i - 1),
             onMoveDown: () => _move(i, i + 1),
           ),
-          const SizedBox(height: 8),
+          AppSpacing.v8,
         ],
       ],
     );
@@ -198,7 +199,7 @@ class HighlightRowEditor extends StatelessWidget {
                   onChanged: (v) => onChanged(item.copyWith(title: v)),
                 ),
               ),
-              const SizedBox(width: 8),
+              AppSpacing.h8,
               Expanded(
                 child: TextFormField(
                   key: Key('highlight-value-$index'),
@@ -324,7 +325,7 @@ class _AllDetailsEditorState extends State<AllDetailsEditor> {
             child: Text(AppLocalizations.of(context).cancel),
           ),
           FilledButton(
-            style: FilledButton.styleFrom(backgroundColor: Colors.red),
+            style: FilledButton.styleFrom(backgroundColor: AppColors.red),
             onPressed: () => Navigator.of(ctx).pop(true),
             child: Text(AppLocalizations.of(context).delete),
           ),
@@ -361,7 +362,7 @@ class _AllDetailsEditorState extends State<AllDetailsEditor> {
               color: theme.colorScheme.primary,
               size: 20,
             ),
-            const SizedBox(width: 8),
+            AppSpacing.h8,
             Expanded(
               child: Text(
                 AppLocalizations.of(context).allDetails,
@@ -378,7 +379,7 @@ class _AllDetailsEditorState extends State<AllDetailsEditor> {
             ),
           ],
         ),
-        const SizedBox(height: 4),
+        AppSpacing.v4,
         Text(
           AppLocalizations.of(
             context,
@@ -387,7 +388,7 @@ class _AllDetailsEditorState extends State<AllDetailsEditor> {
             color: theme.colorScheme.onSurface.withValues(alpha: 0.6),
           ),
         ),
-        const SizedBox(height: 12),
+        AppSpacing.v12,
         if (widget.value.isEmpty)
           Container(
             key: const Key('details-empty'),
@@ -416,7 +417,7 @@ class _AllDetailsEditorState extends State<AllDetailsEditor> {
             onMoveUp: () => _move(i, i - 1),
             onMoveDown: () => _move(i, i + 1),
           ),
-          const SizedBox(height: 10),
+          AppSpacing.v10,
         ],
       ],
     );
@@ -469,9 +470,8 @@ class _DetailSectionEditorState extends State<DetailSectionEditor> {
         builder: (ctx) => AlertDialog(
           title: Text(AppLocalizations.of(context).changeSectionType),
           content: Text(
-            AppLocalizations.of(
-              context,
-            ).switchingTheTypeWillClearTheContentOfThisSectionContinue,
+            AppLocalizations.of(context)
+                .switchingTheTypeWillClearTheContentOfThisSectionContinue,
           ),
           actions: [
             TextButton(
@@ -574,7 +574,7 @@ class _DetailSectionEditorState extends State<DetailSectionEditor> {
                     size: 20,
                     color: theme.colorScheme.onSurface.withValues(alpha: 0.6),
                   ),
-                  const SizedBox(width: 8),
+                  AppSpacing.h8,
                   Expanded(
                     child: Text(
                       s.title.trim().isEmpty
@@ -648,9 +648,8 @@ class _DetailSectionEditorState extends State<DetailSectionEditor> {
                     style: const TextStyle(fontSize: 13.5),
                     decoration: InputDecoration(
                       labelText: AppLocalizations.of(context).sectionTitle,
-                      hintText: AppLocalizations.of(
-                        context,
-                      ).eGDescriptionGeneralDisplayFeatures,
+                      hintText: AppLocalizations.of(context)
+                          .eGDescriptionGeneralDisplayFeatures,
                       isDense: true,
                       border: const OutlineInputBorder(),
                       errorText: widget.showErrors && s.title.trim().isEmpty
@@ -659,7 +658,7 @@ class _DetailSectionEditorState extends State<DetailSectionEditor> {
                     ),
                     onChanged: (v) => widget.onChanged(s.copyWith(title: v)),
                   ),
-                  const SizedBox(height: 10),
+                  AppSpacing.v10,
                   DropdownButtonFormField<String>(
                     initialValue: DetailSectionType.isValid(s.type)
                         ? s.type
@@ -681,7 +680,7 @@ class _DetailSectionEditorState extends State<DetailSectionEditor> {
                     ],
                     onChanged: _onTypeChanged,
                   ),
-                  const SizedBox(height: 10),
+                  AppSpacing.v10,
                   if (isText) ...[
                     TextFormField(
                       key: Key('detail-section-text-${widget.index}'),
@@ -690,9 +689,8 @@ class _DetailSectionEditorState extends State<DetailSectionEditor> {
                       style: const TextStyle(fontSize: 13),
                       decoration: InputDecoration(
                         labelText: AppLocalizations.of(context).text,
-                        hintText: AppLocalizations.of(
-                          context,
-                        ).longDescriptionShownAsAParagraph,
+                        hintText: AppLocalizations.of(context)
+                            .longDescriptionShownAsAParagraph,
                         alignLabelWithHint: true,
                         border: const OutlineInputBorder(),
                         errorText: widget.showErrors && s.text.trim().isEmpty
@@ -706,9 +704,8 @@ class _DetailSectionEditorState extends State<DetailSectionEditor> {
                       Padding(
                         padding: const EdgeInsets.only(bottom: 8),
                         child: Text(
-                          AppLocalizations.of(
-                            context,
-                          ).addAtLeastOneCompleteTitleValueRow,
+                          AppLocalizations.of(context)
+                              .addAtLeastOneCompleteTitleValueRow,
                           style: TextStyle(
                             fontSize: 12,
                             color: theme.colorScheme.error,
@@ -728,7 +725,7 @@ class _DetailSectionEditorState extends State<DetailSectionEditor> {
                         onMoveUp: () => _moveItem(i, i - 1),
                         onMoveDown: () => _moveItem(i, i + 1),
                       ),
-                      const SizedBox(height: 8),
+                      AppSpacing.v8,
                     ],
                     Align(
                       alignment: Alignment.centerLeft,
@@ -796,7 +793,7 @@ class KeyValueRowEditor extends StatelessWidget {
             onChanged: (v) => onChanged(item.copyWith(title: v)),
           ),
         ),
-        const SizedBox(width: 8),
+        AppSpacing.h8,
         Expanded(
           child: TextFormField(
             initialValue: item.value,

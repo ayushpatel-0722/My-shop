@@ -112,10 +112,14 @@ class AddressEntry {
     final c = city.trim();
     final pin = pincode.trim();
 
-    if (h.isNotEmpty && area.isNotEmpty && !h.toLowerCase().contains(area.toLowerCase())) {
+    if (h.isNotEmpty &&
+        area.isNotEmpty &&
+        !h.toLowerCase().contains(area.toLowerCase())) {
       return '$h, $area';
     }
-    if (area.isNotEmpty && c.isNotEmpty && !area.toLowerCase().contains(c.toLowerCase())) {
+    if (area.isNotEmpty &&
+        c.isNotEmpty &&
+        !area.toLowerCase().contains(c.toLowerCase())) {
       return '$area, $c';
     }
     if (h.isNotEmpty && c.isNotEmpty) return '$h, $c';
@@ -150,7 +154,9 @@ class AddressEntry {
     if (addr.isNotEmpty && !line1Components.contains(addr)) {
       line2Components.add(addr);
     }
-    if (c.isNotEmpty && !line2Components.contains(c) && !line1Components.contains(c)) {
+    if (c.isNotEmpty &&
+        !line2Components.contains(c) &&
+        !line1Components.contains(c)) {
       line2Components.add(c);
     }
 

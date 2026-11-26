@@ -1,6 +1,8 @@
-import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:myshop/app/l10n/app_localizations.dart';
+import 'package:myshop/core/constants/app_colors.dart';
+import 'package:myshop/core/constants/app_spacing.dart';
 import 'package:myshop/core/services/admin_company_name.dart';
 import 'package:myshop/core/widgets/app_toast.dart';
 
@@ -49,6 +51,19 @@ class _AdminProductsScreenState extends State<AdminProductsScreen> {
   ProductImageFilter _imageFilter = ProductImageFilter.all;
   ProductPublishFilter _publishFilter = ProductPublishFilter.all;
   ProductSort _sort = ProductSort.relevance;
+
+  /// List rows (default) or a grid of product cards.
+  bool _gridView = false;
+
+  // Opened once: a rebuild (typing in search, a filter chip) must not open
+  // the queries again.
+  late final Stream<List<Product>> _productsStream = repo.products(
+    companyId: _companyId,
+    includeUnpublished: true,
+  );
+  late final Stream<List<Category>> _categoriesStream = repo.categories(
+    companyId: _companyId,
+  );
 
   @override
   void dispose() {
@@ -123,8 +138,8 @@ class _AdminProductsScreenState extends State<AdminProductsScreen> {
       builder: (ctx) => AlertDialog(
         title: const Row(
           children: [
-            Icon(Icons.photo_library, color: Color(0xFFFF5247)),
-            SizedBox(width: 8),
+            Icon(Icons.photo_library, color: AppColors.primary),
+            AppSpacing.h8,
             Text('Product Image Audit'),
           ],
         ),
@@ -136,8 +151,12 @@ class _AdminProductsScreenState extends State<AdminProductsScreen> {
               'Shop: ${AdminCompanyName.instance.displayName(AuthSession.currentUser)}',
               style: const TextStyle(fontWeight: FontWeight.bold),
             ),
-            const SizedBox(height: 12),
-            _auditRow('Total Products', '${products.length}', Colors.black87),
+            AppSpacing.v12,
+            _auditRow(
+              'Total Products',
+              '${products.length}',
+              AppColors.black87,
+            ),
             _auditRow(
               'Online Images Active',
               '$withImages / ${products.length} (100%)',
@@ -151,12 +170,12 @@ class _AdminProductsScreenState extends State<AdminProductsScreen> {
             _auditRow(
               'Missing Images',
               '$missing',
-              missing > 0 ? Colors.red : Colors.grey,
+              missing > 0 ? AppColors.red : AppColors.grey,
             ),
             const Divider(height: 20),
             const Text(
               'Online CDN: https://myshop-8bd4d.web.app\nStatus: 100% Online Images Verified',
-              style: TextStyle(fontSize: 12, color: Color(0xFF64748B)),
+              style: TextStyle(fontSize: 12, color: AppColors.slate500),
             ),
           ],
         ),
@@ -192,8 +211,8 @@ class _AdminProductsScreenState extends State<AdminProductsScreen> {
           return AlertDialog(
             title: const Row(
               children: [
-                Icon(Icons.auto_fix_high, color: Color(0xFFFF5247)),
-                SizedBox(width: 8),
+                Icon(Icons.auto_fix_high, color: AppColors.primary),
+                AppSpacing.h8,
                 Text('Migrate Product Images'),
               ],
             ),
@@ -206,20 +225,25 @@ class _AdminProductsScreenState extends State<AdminProductsScreen> {
                   children: [
                     const Text(
                       'Standardizes product documents to only use the "images" field and removes legacy fields (imageUrl, imageUrls, image, etc.).',
-                      style: TextStyle(fontSize: 13, color: Color(0xFF475569)),
+                      style: TextStyle(fontSize: 13, color: AppColors.slate600),
                     ),
-                    const SizedBox(height: 16),
+                    AppSpacing.v16,
                     SwitchListTile(
                       title: const Text(
                         'Dry Run (Preview Only)',
-                        style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
+                        style: TextStyle(
+                          fontWeight: FontWeight.bold,
+                          fontSize: 14,
+                        ),
                       ),
                       subtitle: const Text(
                         'Simulates migration and generates report without modifying documents.',
                         style: TextStyle(fontSize: 12),
                       ),
                       value: dryRun,
-                      onChanged: isRunning ? null : (v) => setDialogState(() => dryRun = v),
+                      onChanged: isRunning
+                          ? null
+                          : (v) => setDialogState(() => dryRun = v),
                       contentPadding: EdgeInsets.zero,
                     ),
                     if (!dryRun)
@@ -227,41 +251,56 @@ class _AdminProductsScreenState extends State<AdminProductsScreen> {
                         padding: const EdgeInsets.all(10),
                         margin: const EdgeInsets.only(top: 8),
                         decoration: BoxDecoration(
-                          color: Colors.amber.shade50,
+                          color: AppColors.amber.shade50,
                           borderRadius: BorderRadius.circular(8),
-                          border: Border.all(color: Colors.amber.shade300),
+                          border: Border.all(color: AppColors.amber.shade300),
                         ),
                         child: Row(
                           children: [
-                            Icon(Icons.warning_amber_rounded, color: Colors.amber.shade900),
-                            const SizedBox(width: 8),
+                            Icon(
+                              Icons.warning_amber_rounded,
+                              color: AppColors.amber.shade900,
+                            ),
+                            AppSpacing.h8,
                             const Expanded(
                               child: Text(
                                 'Live mode will write "images" and delete legacy fields from Firestore product documents.',
-                                style: TextStyle(fontSize: 12, color: Colors.black87),
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  color: AppColors.black87,
+                                ),
                               ),
                             ),
                           ],
                         ),
                       ),
                     if (isRunning) ...[
-                      const SizedBox(height: 20),
+                      AppSpacing.v20,
                       const LinearProgressIndicator(),
-                      const SizedBox(height: 10),
-                      Text(statusMessage, style: const TextStyle(fontSize: 12, color: Colors.grey)),
+                      AppSpacing.v10,
+                      Text(
+                        statusMessage,
+                        style: const TextStyle(
+                          fontSize: 12,
+                          color: AppColors.grey,
+                        ),
+                      ),
                     ],
                     if (result != null) ...[
-                      const SizedBox(height: 16),
+                      AppSpacing.v16,
                       Container(
                         padding: const EdgeInsets.all(12),
                         decoration: BoxDecoration(
-                          color: const Color(0xFFF8FAFC),
+                          color: AppColors.slate50,
                           borderRadius: BorderRadius.circular(8),
-                          border: Border.all(color: const Color(0xFFE2E8F0)),
+                          border: Border.all(color: AppColors.slate200),
                         ),
                         child: SelectableText(
                           result!.toReport(),
-                          style: const TextStyle(fontFamily: 'monospace', fontSize: 12),
+                          style: const TextStyle(
+                            fontFamily: 'monospace',
+                            fontSize: 12,
+                          ),
                         ),
                       ),
                     ],
@@ -277,8 +316,10 @@ class _AdminProductsScreenState extends State<AdminProductsScreen> {
               if (result == null && !isRunning)
                 ElevatedButton(
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: dryRun ? const Color(0xFF0F766E) : const Color(0xFFFF5247),
-                    foregroundColor: Colors.white,
+                    backgroundColor: dryRun
+                        ? const Color(0xFF0F766E)
+                        : AppColors.primary,
+                    foregroundColor: AppColors.white,
                   ),
                   onPressed: () async {
                     if (!dryRun) {
@@ -296,8 +337,8 @@ class _AdminProductsScreenState extends State<AdminProductsScreen> {
                             ),
                             ElevatedButton(
                               style: ElevatedButton.styleFrom(
-                                backgroundColor: const Color(0xFFFF5247),
-                                foregroundColor: Colors.white,
+                                backgroundColor: AppColors.primary,
+                                foregroundColor: AppColors.white,
                               ),
                               onPressed: () => Navigator.pop(confirmCtx, true),
                               child: const Text('Confirm & Migrate'),
@@ -343,7 +384,7 @@ class _AdminProductsScreenState extends State<AdminProductsScreen> {
         children: [
           Text(
             label,
-            style: const TextStyle(fontSize: 13, color: Color(0xFF475569)),
+            style: const TextStyle(fontSize: 13, color: AppColors.slate600),
           ),
           Text(
             value,
@@ -432,7 +473,7 @@ class _AdminProductsScreenState extends State<AdminProductsScreen> {
                     ),
                   ),
                 ),
-                const SizedBox(width: 8),
+                AppSpacing.h8,
                 Container(
                   height: 46,
                   constraints: const BoxConstraints(
@@ -448,23 +489,29 @@ class _AdminProductsScreenState extends State<AdminProductsScreen> {
                   ),
                   child: DropdownButtonHideUnderline(
                     child: DropdownButton<ProductSort>(
-                      value: _sort,
+                      // "Relevance" is the unlisted default order: the
+                      // dropdown shows a hint until a sort is picked.
+                      value: _sort == ProductSort.relevance ? null : _sort,
+                      hint: Text(
+                        'Sort by',
+                        style: Theme.of(context).textTheme.bodyMedium
+                            ?.copyWith(fontSize: 13),
+                      ),
                       isExpanded: true,
                       icon: const Icon(Icons.arrow_drop_down, size: 20),
-                      style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                        fontSize: 13,
-                        fontWeight: FontWeight.w500,
-                      ),
+                      style: Theme.of(context).textTheme.bodyMedium
+                          ?.copyWith(fontSize: 13, fontWeight: FontWeight.w500),
                       items: [
                         for (final sort in ProductSort.values)
-                          DropdownMenuItem<ProductSort>(
-                            value: sort,
-                            child: Text(
-                              sort.label,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
+                          if (sort != ProductSort.relevance)
+                            DropdownMenuItem<ProductSort>(
+                              value: sort,
+                              child: Text(
+                                sort.label,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
                             ),
-                          ),
                       ],
                       onChanged: (value) => setState(
                         () => _sort = value ?? ProductSort.relevance,
@@ -472,16 +519,39 @@ class _AdminProductsScreenState extends State<AdminProductsScreen> {
                     ),
                   ),
                 ),
+                AppSpacing.h8,
+                SegmentedButton<bool>(
+                  key: const Key('product-view-toggle'),
+                  showSelectedIcon: false,
+                  style: const ButtonStyle(
+                    visualDensity: VisualDensity.compact,
+                    padding: WidgetStatePropertyAll(
+                      EdgeInsets.symmetric(horizontal: 8),
+                    ),
+                  ),
+                  segments: const [
+                    ButtonSegment(
+                      value: false,
+                      icon: Icon(Icons.view_list_rounded, size: 20),
+                      tooltip: 'List view',
+                    ),
+                    ButtonSegment(
+                      value: true,
+                      icon: Icon(Icons.grid_view_rounded, size: 20),
+                      tooltip: 'Grid view',
+                    ),
+                  ],
+                  selected: {_gridView},
+                  onSelectionChanged: (v) =>
+                      setState(() => _gridView = v.first),
+                ),
               ],
             ),
           ),
           SizedBox(
             height: 46,
             child: StreamBuilder<List<Product>>(
-              stream: repo.products(
-                companyId: _companyId,
-                includeUnpublished: true,
-              ),
+              stream: _productsStream,
               builder: (context, snap) {
                 final products = snap.data ?? const <Product>[];
                 final summary = Catalog.summarize(products);
@@ -537,10 +607,7 @@ class _AdminProductsScreenState extends State<AdminProductsScreen> {
           ),
           Expanded(
             child: StreamBuilder<List<Product>>(
-              stream: repo.products(
-                companyId: _companyId,
-                includeUnpublished: true,
-              ),
+              stream: _productsStream,
               builder: (context, snap) {
                 final products = snap.data ?? const <Product>[];
                 final list = _apply(products);
@@ -563,34 +630,61 @@ class _AdminProductsScreenState extends State<AdminProductsScreen> {
                     child: Padding(
                       padding: const EdgeInsets.all(28),
                       child: Text(
-                        AppLocalizations.of(
-                          context,
-                        ).noProductsMatchTheseFilters,
+                        AppLocalizations.of(context)
+                            .noProductsMatchTheseFilters,
                       ),
                     ),
                   );
                 }
 
                 return StreamBuilder<List<Category>>(
-                  stream: repo.categories(companyId: _companyId),
+                  stream: _categoriesStream,
                   builder: (context, categorySnap) {
                     final names = <String, String>{
                       for (final c in categorySnap.data ?? const <Category>[])
                         c.id: c.name,
                     };
+                    void edit(Product p) => context.push(
+                      AppRoutes.adminEditProductPath(p.id),
+                      extra: p,
+                    );
+                    if (_gridView) {
+                      return GridView.builder(
+                        key: const Key('product-grid'),
+                        padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+                        scrollCacheExtent: const ScrollCacheExtent.pixels(800),
+                        gridDelegate:
+                            const SliverGridDelegateWithMaxCrossAxisExtent(
+                              maxCrossAxisExtent: 230,
+                              mainAxisExtent: 292,
+                              mainAxisSpacing: 12,
+                              crossAxisSpacing: 12,
+                            ),
+                        itemCount: list.length,
+                        itemBuilder: (context, i) => RepaintBoundary(
+                          child: _ProductGridCard(
+                            product: list[i],
+                            categoryName: names[list[i].categoryId] ?? '',
+                            onEdit: () => edit(list[i]),
+                            onQr: () => _showQrForProduct(list[i]),
+                            onDelete: () => _confirmDelete(list[i]),
+                          ),
+                        ),
+                      );
+                    }
                     return ListView.separated(
                       padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+                      scrollCacheExtent: const ScrollCacheExtent.pixels(800),
                       itemCount: list.length,
-                      separatorBuilder: (_, _) => const SizedBox(height: 8),
-                      itemBuilder: (context, i) => _ProductTile(
-                        product: list[i],
-                        categoryName: names[list[i].categoryId] ?? '',
-                        onEdit: () => context.push(
-                          AppRoutes.adminEditProductPath(list[i].id),
-                          extra: list[i],
+                      separatorBuilder: (_, _) => AppSpacing.v8,
+                      itemBuilder: (context, i) => RepaintBoundary(
+                        child: _ProductTile(
+                          product: list[i],
+                          categoryName: names[list[i].categoryId] ?? '',
+                          onEdit: () => edit(list[i]),
+                          onQr: () => _showQrForProduct(list[i]),
+                          onDelete: () => _confirmDelete(list[i]),
                         ),
-                        onQr: () => _showQrForProduct(list[i]),
-                        onDelete: () => _confirmDelete(list[i]),
                       ),
                     );
                   },
@@ -710,10 +804,10 @@ class _ProductTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final status = Catalog.stockStatus(product);
     final statusColor = status == StockStatus.outOfStock
-        ? Colors.redAccent
+        ? AppColors.redAccent
         : status == StockStatus.lowStock
-        ? Colors.orange
-        : Colors.green;
+        ? AppColors.orange
+        : AppColors.green;
 
     if (context.isMobile) {
       return _buildMobileCard(context, status, statusColor);
@@ -744,7 +838,7 @@ class _ProductTile extends StatelessWidget {
                 child: Container(
                   width: 58,
                   height: 58,
-                  color: isDark ? Colors.white10 : Colors.grey.shade100,
+                  color: isDark ? AppColors.white10 : AppColors.grey.shade100,
                   child: Stack(
                     children: [
                       Positioned.fill(
@@ -755,7 +849,7 @@ class _ProductTile extends StatelessWidget {
                           fit: BoxFit.cover,
                           fallback: const Icon(
                             Icons.image,
-                            color: Colors.grey,
+                            color: AppColors.grey,
                             size: 28,
                           ),
                         ),
@@ -770,7 +864,7 @@ class _ProductTile extends StatelessWidget {
                               vertical: 1.5,
                             ),
                             decoration: BoxDecoration(
-                              color: Colors.black.withValues(alpha: 0.65),
+                              color: AppColors.black.withValues(alpha: 0.65),
                               borderRadius: BorderRadius.circular(4),
                             ),
                             child: Row(
@@ -779,13 +873,13 @@ class _ProductTile extends StatelessWidget {
                                 const Icon(
                                   Icons.photo_library,
                                   size: 10,
-                                  color: Colors.white,
+                                  color: AppColors.white,
                                 ),
-                                const SizedBox(width: 2),
+                                AppSpacing.h2,
                                 Text(
                                   '${product.images.length}',
                                   style: const TextStyle(
-                                    color: Colors.white,
+                                    color: AppColors.white,
                                     fontSize: 10,
                                     fontWeight: FontWeight.bold,
                                   ),
@@ -798,7 +892,7 @@ class _ProductTile extends StatelessWidget {
                   ),
                 ),
               ),
-              const SizedBox(width: 12),
+              AppSpacing.h12,
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -818,12 +912,12 @@ class _ProductTile extends StatelessWidget {
                           ),
                         ),
                         if (!product.isPublished) ...[
-                          const SizedBox(width: 6),
+                          AppSpacing.h6,
                           _UnpublishedBadge(
                             key: Key('unpublished-${product.id}'),
                           ),
                         ],
-                        const SizedBox(width: 8),
+                        AppSpacing.h8,
                         Container(
                           padding: const EdgeInsets.symmetric(
                             horizontal: 7,
@@ -848,7 +942,7 @@ class _ProductTile extends StatelessWidget {
                         ),
                       ],
                     ),
-                    const SizedBox(height: 4),
+                    AppSpacing.v4,
                     Text(
                       categoryName.isEmpty
                           ? AppLocalizations.of(context).uncategorised
@@ -862,13 +956,12 @@ class _ProductTile extends StatelessWidget {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                     ),
-                    const SizedBox(height: 2),
+                    AppSpacing.v2,
                     Text(
                       product.isUnlimitedStock
                           ? AppLocalizations.of(context).stockUnlimited
-                          : AppLocalizations.of(
-                              context,
-                            ).stock('${product.stockQty}', product.unitType),
+                          : AppLocalizations.of(context)
+                                .stock('${product.stockQty}', product.unitType),
                       style: TextStyle(
                         fontSize: 11.5,
                         fontWeight: FontWeight.w500,
@@ -882,13 +975,13 @@ class _ProductTile extends StatelessWidget {
               ),
             ],
           ),
-          const SizedBox(height: 10),
+          AppSpacing.v10,
           Divider(
             height: 1,
             thickness: 0.5,
             color: theme.dividerColor.withValues(alpha: 0.15),
           ),
-          const SizedBox(height: 8),
+          AppSpacing.v8,
           Row(
             children: [
               Expanded(
@@ -905,7 +998,7 @@ class _ProductTile extends StatelessWidget {
                             fontWeight: FontWeight.bold,
                             fontSize: 15,
                             color: product.isDiscounted
-                                ? Colors.green.shade700
+                                ? AppColors.green.shade700
                                 : null,
                           ),
                         ),
@@ -914,7 +1007,7 @@ class _ProductTile extends StatelessWidget {
                             formatCurrency(product.amount),
                             style: const TextStyle(
                               decoration: TextDecoration.lineThrough,
-                              color: Colors.grey,
+                              color: AppColors.grey,
                               fontSize: 12,
                             ),
                           ),
@@ -926,14 +1019,13 @@ class _ProductTile extends StatelessWidget {
                             ),
                             decoration: BoxDecoration(
                               color: isDark
-                                  ? Colors.white12
-                                  : Colors.grey.shade200,
+                                  ? AppColors.white12
+                                  : AppColors.grey.shade200,
                               borderRadius: BorderRadius.circular(4),
                             ),
                             child: Text(
-                              AppLocalizations.of(
-                                context,
-                              ).msgVar('${product.variants.length}'),
+                              AppLocalizations.of(context)
+                                  .msgVar('${product.variants.length}'),
                               style: const TextStyle(
                                 fontSize: 10.5,
                                 fontWeight: FontWeight.w500,
@@ -942,7 +1034,7 @@ class _ProductTile extends StatelessWidget {
                           ),
                       ],
                     ),
-                    const SizedBox(height: 4),
+                    AppSpacing.v4,
                     CopyableIdBadge(
                       key: Key('product-id-${product.id}'),
                       id: product.id,
@@ -973,7 +1065,7 @@ class _ProductTile extends StatelessWidget {
                     iconSize: 20,
                     icon: const Icon(
                       Icons.delete_outline,
-                      color: Colors.redAccent,
+                      color: AppColors.redAccent,
                     ),
                     tooltip: AppLocalizations.of(context).deleteProduct,
                     onPressed: onDelete,
@@ -1015,7 +1107,7 @@ class _ProductTile extends StatelessWidget {
                       fit: BoxFit.cover,
                       fallback: const Icon(
                         Icons.image,
-                        color: Colors.grey,
+                        color: AppColors.grey,
                         size: 28,
                       ),
                     ),
@@ -1030,7 +1122,7 @@ class _ProductTile extends StatelessWidget {
                           vertical: 2,
                         ),
                         decoration: BoxDecoration(
-                          color: Colors.black.withValues(alpha: 0.65),
+                          color: AppColors.black.withValues(alpha: 0.65),
                           borderRadius: BorderRadius.circular(4),
                         ),
                         child: Row(
@@ -1039,13 +1131,13 @@ class _ProductTile extends StatelessWidget {
                             const Icon(
                               Icons.photo_library,
                               size: 10,
-                              color: Colors.white,
+                              color: AppColors.white,
                             ),
-                            const SizedBox(width: 2),
+                            AppSpacing.h2,
                             Text(
                               '${product.images.length}',
                               style: const TextStyle(
-                                color: Colors.white,
+                                color: AppColors.white,
                                 fontSize: 10,
                                 fontWeight: FontWeight.bold,
                               ),
@@ -1058,7 +1150,7 @@ class _ProductTile extends StatelessWidget {
               ),
             ),
           ),
-          const SizedBox(width: 16),
+          AppSpacing.h16,
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -1077,12 +1169,12 @@ class _ProductTile extends StatelessWidget {
                       ),
                     ),
                     if (!product.isPublished) ...[
-                      const SizedBox(width: 8),
+                      AppSpacing.h8,
                       _UnpublishedBadge(key: Key('unpublished-${product.id}')),
                     ],
                   ],
                 ),
-                const SizedBox(height: 4),
+                AppSpacing.v4,
                 Wrap(
                   spacing: 8,
                   crossAxisAlignment: WrapCrossAlignment.center,
@@ -1093,7 +1185,7 @@ class _ProductTile extends StatelessWidget {
                         fontWeight: FontWeight.bold,
                         fontSize: 16.5,
                         color: product.isDiscounted
-                            ? Colors.green.shade700
+                            ? AppColors.green.shade700
                             : null,
                       ),
                     ),
@@ -1102,15 +1194,14 @@ class _ProductTile extends StatelessWidget {
                         formatCurrency(product.amount),
                         style: const TextStyle(
                           decoration: TextDecoration.lineThrough,
-                          color: Colors.grey,
+                          color: AppColors.grey,
                           fontSize: 13,
                         ),
                       ),
                     if (product.variants.isNotEmpty)
                       Text(
-                        AppLocalizations.of(
-                          context,
-                        ).variants('${product.variants.length}'),
+                        AppLocalizations.of(context)
+                            .variants('${product.variants.length}'),
                         style: TextStyle(
                           fontSize: 13,
                           color: theme.colorScheme.onSurfaceVariant,
@@ -1118,7 +1209,7 @@ class _ProductTile extends StatelessWidget {
                       ),
                   ],
                 ),
-                const SizedBox(height: 3),
+                AppSpacing.v3,
                 Text(
                   categoryName.isEmpty
                       ? AppLocalizations.of(context).uncategorised
@@ -1128,7 +1219,7 @@ class _ProductTile extends StatelessWidget {
                     color: theme.colorScheme.onSurfaceVariant,
                   ),
                 ),
-                const SizedBox(height: 6),
+                AppSpacing.v6,
                 CopyableIdBadge(
                   key: Key('product-id-${product.id}'),
                   id: product.id,
@@ -1137,7 +1228,7 @@ class _ProductTile extends StatelessWidget {
               ],
             ),
           ),
-          const SizedBox(width: 18),
+          AppSpacing.h18,
           Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.end,
@@ -1151,7 +1242,7 @@ class _ProductTile extends StatelessWidget {
                   fontSize: 14.5,
                 ),
               ),
-              const SizedBox(height: 4),
+              AppSpacing.v4,
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
                 decoration: BoxDecoration(
@@ -1173,7 +1264,7 @@ class _ProductTile extends StatelessWidget {
               ),
             ],
           ),
-          const SizedBox(width: 14),
+          AppSpacing.h14,
           IconButton(
             icon: const Icon(Icons.qr_code_2_rounded, size: 22),
             tooltip: 'QR Code & Share Link',
@@ -1188,7 +1279,7 @@ class _ProductTile extends StatelessWidget {
             icon: const Icon(
               Icons.delete_outline,
               size: 22,
-              color: Colors.redAccent,
+              color: AppColors.redAccent,
             ),
             tooltip: AppLocalizations.of(context).deleteProduct,
             onPressed: onDelete,
@@ -1210,18 +1301,22 @@ class _EmptyProducts extends StatelessWidget {
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          const Icon(Icons.inventory_2_outlined, size: 64, color: Colors.grey),
-          const SizedBox(height: 16),
+          const Icon(
+            Icons.inventory_2_outlined,
+            size: 64,
+            color: AppColors.grey,
+          ),
+          AppSpacing.v16,
           Text(
             AppLocalizations.of(context).noProductsFound,
             style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
           ),
-          const SizedBox(height: 6),
+          AppSpacing.v6,
           Text(
             AppLocalizations.of(context).addYourFirstProductToStartSelling,
-            style: const TextStyle(color: Colors.grey),
+            style: const TextStyle(color: AppColors.grey),
           ),
-          const SizedBox(height: 16),
+          AppSpacing.v16,
           FilledButton.icon(
             icon: const Icon(Icons.add),
             label: Text(AppLocalizations.of(context).addProduct),
@@ -1241,7 +1336,7 @@ class _UnpublishedBadge extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
     decoration: BoxDecoration(
-      color: Colors.orange.withValues(alpha: 0.15),
+      color: AppColors.orange.withValues(alpha: 0.15),
       borderRadius: BorderRadius.circular(6),
     ),
     child: Text(
@@ -1249,8 +1344,232 @@ class _UnpublishedBadge extends StatelessWidget {
       style: TextStyle(
         fontSize: 11,
         fontWeight: FontWeight.w700,
-        color: Colors.orange.shade900,
+        color: AppColors.orange.shade900,
       ),
     ),
   );
+}
+
+/// A product as a card, for the grid view: picture on top, then name,
+/// category, price, stock and the same QR / edit / delete actions as a row.
+class _ProductGridCard extends StatelessWidget {
+  final Product product;
+  final String categoryName;
+  final VoidCallback onEdit;
+  final VoidCallback onDelete;
+  final VoidCallback onQr;
+
+  const _ProductGridCard({
+    required this.product,
+    required this.categoryName,
+    required this.onEdit,
+    required this.onDelete,
+    required this.onQr,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final status = Catalog.stockStatus(product);
+    final statusColor = status == StockStatus.outOfStock
+        ? AppColors.redAccent
+        : status == StockStatus.lowStock
+        ? AppColors.orange
+        : AppColors.green;
+
+    return ModernCard(
+      key: Key('product-tile-${product.id}'),
+      padding: EdgeInsets.zero,
+      onTap: onEdit,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          SizedBox(
+            height: 130,
+            child: ClipRRect(
+              borderRadius: const BorderRadius.vertical(
+                top: Radius.circular(12),
+              ),
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  AppProductImage.product(
+                    product: product,
+                    fit: BoxFit.cover,
+                    fallback: const Center(
+                      child: Icon(Icons.image, color: AppColors.grey, size: 32),
+                    ),
+                  ),
+                  Positioned(
+                    left: 6,
+                    top: 6,
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 7,
+                        vertical: 3,
+                      ),
+                      decoration: BoxDecoration(
+                        color: statusColor,
+                        borderRadius: BorderRadius.circular(6),
+                      ),
+                      child: Text(
+                        status.label,
+                        style: const TextStyle(
+                          color: AppColors.white,
+                          fontSize: 10.5,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                    ),
+                  ),
+                  if (!product.isPublished)
+                    Positioned(
+                      right: 6,
+                      top: 6,
+                      child: _UnpublishedBadge(
+                        key: Key('unpublished-${product.id}'),
+                      ),
+                    ),
+                  if (product.images.length > 1)
+                    Positioned(
+                      right: 6,
+                      bottom: 6,
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 5,
+                          vertical: 2,
+                        ),
+                        decoration: BoxDecoration(
+                          color: AppColors.black.withValues(alpha: 0.65),
+                          borderRadius: BorderRadius.circular(4),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const Icon(
+                              Icons.photo_library,
+                              size: 10,
+                              color: AppColors.white,
+                            ),
+                            AppSpacing.h2,
+                            Text(
+                              '${product.images.length}',
+                              style: const TextStyle(
+                                color: AppColors.white,
+                                fontSize: 10,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(10, 8, 10, 0),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  product.name,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontWeight: FontWeight.w600,
+                    fontSize: 13.5,
+                    height: 1.2,
+                  ),
+                ),
+                AppSpacing.v2,
+                Text(
+                  categoryName.isEmpty
+                      ? AppLocalizations.of(context).uncategorised
+                      : categoryName,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 11.5,
+                    color: theme.colorScheme.onSurface.withValues(alpha: 0.65),
+                  ),
+                ),
+                AppSpacing.v4,
+                Wrap(
+                  spacing: 6,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    Text(
+                      formatCurrency(product.price),
+                      style: TextStyle(
+                        fontWeight: FontWeight.bold,
+                        fontSize: 14,
+                        color: product.isDiscounted
+                            ? AppColors.green.shade700
+                            : null,
+                      ),
+                    ),
+                    if (product.isDiscounted)
+                      Text(
+                        formatCurrency(product.amount),
+                        style: const TextStyle(
+                          decoration: TextDecoration.lineThrough,
+                          color: AppColors.grey,
+                          fontSize: 11,
+                        ),
+                      ),
+                  ],
+                ),
+                AppSpacing.v2,
+                Text(
+                  product.isUnlimitedStock
+                      ? AppLocalizations.of(context).stockUnlimited
+                      : AppLocalizations.of(context)
+                            .stock('${product.stockQty}', product.unitType),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w500,
+                    color: theme.colorScheme.onSurface.withValues(alpha: 0.7),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const Spacer(),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.end,
+            children: [
+              IconButton(
+                visualDensity: VisualDensity.compact,
+                iconSize: 19,
+                icon: const Icon(Icons.qr_code_2_rounded),
+                tooltip: 'QR Code & Share Link',
+                onPressed: onQr,
+              ),
+              IconButton(
+                visualDensity: VisualDensity.compact,
+                iconSize: 19,
+                icon: const Icon(Icons.edit_outlined),
+                tooltip: AppLocalizations.of(context).editProduct,
+                onPressed: onEdit,
+              ),
+              IconButton(
+                visualDensity: VisualDensity.compact,
+                iconSize: 19,
+                icon: const Icon(
+                  Icons.delete_outline,
+                  color: AppColors.redAccent,
+                ),
+                tooltip: AppLocalizations.of(context).deleteProduct,
+                onPressed: onDelete,
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
 }

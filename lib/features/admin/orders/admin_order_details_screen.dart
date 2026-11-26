@@ -1,7 +1,9 @@
-import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:myshop/core/constants/app_colors.dart';
+import 'package:myshop/core/constants/app_spacing.dart';
 import 'package:myshop/core/widgets/addon_lines.dart';
 import 'package:myshop/core/widgets/app_toast.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -57,20 +59,20 @@ class _AdminOrderDetailsScreenState extends State<AdminOrderDetailsScreen> {
                     const Icon(
                       Icons.error_outline,
                       size: 48,
-                      color: Colors.red,
+                      color: AppColors.red,
                     ),
-                    const SizedBox(height: 12),
+                    AppSpacing.v12,
                     Text(
                       'Failed to load order',
                       style: theme.textTheme.titleMedium,
                     ),
-                    const SizedBox(height: 4),
+                    AppSpacing.v4,
                     Text(
                       '${snapshot.error}',
                       textAlign: TextAlign.center,
-                      style: const TextStyle(color: Colors.grey),
+                      style: const TextStyle(color: AppColors.grey),
                     ),
-                    const SizedBox(height: 16),
+                    AppSpacing.v16,
                     FilledButton.tonal(
                       onPressed: () => setState(() {}),
                       child: const Text('Retry'),
@@ -92,16 +94,16 @@ class _AdminOrderDetailsScreenState extends State<AdminOrderDetailsScreen> {
                     const Icon(
                       Icons.receipt_long_outlined,
                       size: 48,
-                      color: Colors.grey,
+                      color: AppColors.grey,
                     ),
-                    const SizedBox(height: 12),
+                    AppSpacing.v12,
                     Text('Order Not Found', style: theme.textTheme.titleMedium),
-                    const SizedBox(height: 4),
+                    AppSpacing.v4,
                     Text(
                       'Order ID: ${widget.orderId}',
-                      style: const TextStyle(color: Colors.grey),
+                      style: const TextStyle(color: AppColors.grey),
                     ),
-                    const SizedBox(height: 16),
+                    AppSpacing.v16,
                     FilledButton(
                       onPressed: () => context.go(AppRoutes.adminOrders),
                       child: const Text('Back to Orders'),
@@ -122,25 +124,25 @@ class _AdminOrderDetailsScreenState extends State<AdminOrderDetailsScreen> {
                   children: [
                     if (_isActionLoading) const LinearProgressIndicator(),
                     _buildOrderHeaderCard(context, order),
-                    const SizedBox(height: 16),
+                    AppSpacing.v16,
                     if (order.isCancelled) ...[
                       _buildCancellationBanner(context, order),
-                      const SizedBox(height: 16),
+                      AppSpacing.v16,
                     ],
                     _buildCustomerInfoCard(context, order),
-                    const SizedBox(height: 16),
+                    AppSpacing.v16,
                     _buildFulfillmentCard(context, order),
-                    const SizedBox(height: 16),
+                    AppSpacing.v16,
                     if (!order.isCancelled && AuthSession.isAdmin) ...[
                       OrderTeamCard(order: order, companyId: _companyId),
-                      const SizedBox(height: 16),
+                      AppSpacing.v16,
                     ],
                     _buildOrderedItemsCard(context, order),
-                    const SizedBox(height: 16),
+                    AppSpacing.v16,
                     _buildAmountSummaryCard(context, order),
-                    const SizedBox(height: 24),
+                    AppSpacing.v24,
                     _buildActionsBar(context, order),
-                    const SizedBox(height: 32),
+                    AppSpacing.v32,
                   ],
                 ),
               ),
@@ -192,7 +194,7 @@ class _AdminOrderDetailsScreenState extends State<AdminOrderDetailsScreen> {
                           OrderStatusBadge(status: order.orderStatus),
                         ],
                       ),
-                      const SizedBox(height: 4),
+                      AppSpacing.v4,
                       Row(
                         children: [
                           Flexible(
@@ -200,12 +202,12 @@ class _AdminOrderDetailsScreenState extends State<AdminOrderDetailsScreen> {
                               'ID: ${order.id}',
                               style: const TextStyle(
                                 fontSize: 12,
-                                color: Colors.grey,
+                                color: AppColors.grey,
                               ),
                               overflow: TextOverflow.ellipsis,
                             ),
                           ),
-                          const SizedBox(width: 4),
+                          AppSpacing.h4,
                           InkWell(
                             onTap: () {
                               Clipboard.setData(ClipboardData(text: order.id));
@@ -221,7 +223,7 @@ class _AdminOrderDetailsScreenState extends State<AdminOrderDetailsScreen> {
                               child: Icon(
                                 Icons.copy_rounded,
                                 size: 14,
-                                color: Colors.grey,
+                                color: AppColors.grey,
                               ),
                             ),
                           ),
@@ -230,7 +232,7 @@ class _AdminOrderDetailsScreenState extends State<AdminOrderDetailsScreen> {
                     ],
                   ),
                 ),
-                const SizedBox(width: 8),
+                AppSpacing.h8,
                 Column(
                   crossAxisAlignment: CrossAxisAlignment.end,
                   children: [
@@ -242,7 +244,7 @@ class _AdminOrderDetailsScreenState extends State<AdminOrderDetailsScreen> {
                         color: theme.colorScheme.primary,
                       ),
                     ),
-                    const SizedBox(height: 4),
+                    AppSpacing.v4,
                     Container(
                       padding: const EdgeInsets.symmetric(
                         horizontal: 8,
@@ -250,8 +252,8 @@ class _AdminOrderDetailsScreenState extends State<AdminOrderDetailsScreen> {
                       ),
                       decoration: BoxDecoration(
                         color: order.isPaid
-                            ? Colors.green.withValues(alpha: 0.12)
-                            : Colors.orange.withValues(alpha: 0.12),
+                            ? AppColors.green.withValues(alpha: 0.12)
+                            : AppColors.orange.withValues(alpha: 0.12),
                         borderRadius: BorderRadius.circular(6),
                       ),
                       child: Text(
@@ -260,8 +262,8 @@ class _AdminOrderDetailsScreenState extends State<AdminOrderDetailsScreen> {
                           fontSize: 11,
                           fontWeight: FontWeight.bold,
                           color: order.isPaid
-                              ? Colors.green.shade800
-                              : Colors.orange.shade900,
+                              ? AppColors.green.shade800
+                              : AppColors.orange.shade900,
                         ),
                       ),
                     ),
@@ -282,14 +284,14 @@ class _AdminOrderDetailsScreenState extends State<AdminOrderDetailsScreen> {
                     const Icon(
                       Icons.calendar_today_outlined,
                       size: 15,
-                      color: Colors.grey,
+                      color: AppColors.grey,
                     ),
-                    const SizedBox(width: 6),
+                    AppSpacing.h6,
                     Text(
                       'Placed on: $dateStr',
                       style: const TextStyle(
                         fontSize: 12.5,
-                        color: Colors.grey,
+                        color: AppColors.grey,
                       ),
                     ),
                   ],
@@ -301,8 +303,8 @@ class _AdminOrderDetailsScreenState extends State<AdminOrderDetailsScreen> {
                   ),
                   decoration: BoxDecoration(
                     color: order.isSelfPickup
-                        ? Colors.blue.withValues(alpha: 0.1)
-                        : Colors.teal.withValues(alpha: 0.1),
+                        ? AppColors.blue.withValues(alpha: 0.1)
+                        : AppColors.teal.withValues(alpha: 0.1),
                     borderRadius: BorderRadius.circular(6),
                   ),
                   child: Row(
@@ -314,18 +316,18 @@ class _AdminOrderDetailsScreenState extends State<AdminOrderDetailsScreen> {
                             : Icons.local_shipping_outlined,
                         size: 14,
                         color: order.isSelfPickup
-                            ? Colors.blue.shade800
-                            : Colors.teal.shade800,
+                            ? AppColors.blue.shade800
+                            : AppColors.teal.shade800,
                       ),
-                      const SizedBox(width: 6),
+                      AppSpacing.h6,
                       Text(
                         order.isSelfPickup ? 'Self Pickup' : 'Home Delivery',
                         style: TextStyle(
                           fontSize: 12,
                           fontWeight: FontWeight.w600,
                           color: order.isSelfPickup
-                              ? Colors.blue.shade800
-                              : Colors.teal.shade800,
+                              ? AppColors.blue.shade800
+                              : AppColors.teal.shade800,
                         ),
                       ),
                     ],
@@ -334,10 +336,10 @@ class _AdminOrderDetailsScreenState extends State<AdminOrderDetailsScreen> {
               ],
             ),
             if (updatedStr != null) ...[
-              const SizedBox(height: 6),
+              AppSpacing.v6,
               Text(
                 'Last modified: $updatedStr',
-                style: const TextStyle(fontSize: 11, color: Colors.grey),
+                style: const TextStyle(fontSize: 11, color: AppColors.grey),
               ),
             ],
           ],
@@ -365,7 +367,7 @@ class _AdminOrderDetailsScreenState extends State<AdminOrderDetailsScreen> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Icon(Icons.cancel_outlined, color: theme.colorScheme.error, size: 22),
-          const SizedBox(width: 12),
+          AppSpacing.h12,
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -380,17 +382,17 @@ class _AdminOrderDetailsScreenState extends State<AdminOrderDetailsScreen> {
                 ),
                 if (order.cancellationReason != null &&
                     order.cancellationReason!.isNotEmpty) ...[
-                  const SizedBox(height: 4),
+                  AppSpacing.v4,
                   Text(
                     'Reason: ${order.cancellationReason}',
                     style: const TextStyle(fontSize: 13),
                   ),
                 ],
                 if (cancelDate != null) ...[
-                  const SizedBox(height: 2),
+                  AppSpacing.v2,
                   Text(
                     'Cancelled at: $cancelDate',
-                    style: const TextStyle(fontSize: 11, color: Colors.grey),
+                    style: const TextStyle(fontSize: 11, color: AppColors.grey),
                   ),
                 ],
               ],
@@ -422,7 +424,7 @@ class _AdminOrderDetailsScreenState extends State<AdminOrderDetailsScreen> {
                   color: theme.colorScheme.primary,
                   size: 20,
                 ),
-                const SizedBox(width: 8),
+                AppSpacing.h8,
                 Text(
                   'Customer Information',
                   style: theme.textTheme.titleMedium?.copyWith(
@@ -451,7 +453,7 @@ class _AdminOrderDetailsScreenState extends State<AdminOrderDetailsScreen> {
                     ),
                   ),
                 ),
-                const SizedBox(width: 14),
+                AppSpacing.h14,
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -465,32 +467,32 @@ class _AdminOrderDetailsScreenState extends State<AdminOrderDetailsScreen> {
                           fontSize: 15,
                         ),
                       ),
-                      const SizedBox(height: 4),
+                      AppSpacing.v4,
                       if (order.customerPhone.isNotEmpty) ...[
                         Row(
                           children: [
                             const Icon(
                               Icons.phone,
                               size: 14,
-                              color: Colors.grey,
+                              color: AppColors.grey,
                             ),
-                            const SizedBox(width: 6),
+                            AppSpacing.h6,
                             SelectableText(
                               order.customerPhone,
                               style: const TextStyle(fontSize: 13),
                             ),
-                            const SizedBox(width: 8),
+                            AppSpacing.h8,
                             InkWell(
                               onTap: () => _launchCall(order.customerPhone),
                               child: const Icon(
                                 Icons.call_outlined,
                                 size: 16,
-                                color: Colors.blue,
+                                color: AppColors.blue,
                               ),
                             ),
                           ],
                         ),
-                        const SizedBox(height: 4),
+                        AppSpacing.v4,
                       ],
                       if (order.customerEmail.isNotEmpty) ...[
                         Row(
@@ -498,9 +500,9 @@ class _AdminOrderDetailsScreenState extends State<AdminOrderDetailsScreen> {
                             const Icon(
                               Icons.email_outlined,
                               size: 14,
-                              color: Colors.grey,
+                              color: AppColors.grey,
                             ),
-                            const SizedBox(width: 6),
+                            AppSpacing.h6,
                             Expanded(
                               child: SelectableText(
                                 order.customerEmail,
@@ -541,10 +543,10 @@ class _AdminOrderDetailsScreenState extends State<AdminOrderDetailsScreen> {
                 children: [
                   Icon(
                     Icons.storefront_outlined,
-                    color: Colors.blue.shade700,
+                    color: AppColors.blue.shade700,
                     size: 20,
                   ),
-                  const SizedBox(width: 8),
+                  AppSpacing.h8,
                   Expanded(
                     child: Text(
                       'Fulfillment: Self Pickup',
@@ -553,14 +555,14 @@ class _AdminOrderDetailsScreenState extends State<AdminOrderDetailsScreen> {
                       ),
                     ),
                   ),
-                  const SizedBox(width: 8),
+                  AppSpacing.h8,
                   Container(
                     padding: const EdgeInsets.symmetric(
                       horizontal: 8,
                       vertical: 3,
                     ),
                     decoration: BoxDecoration(
-                      color: Colors.blue.withValues(alpha: 0.1),
+                      color: AppColors.blue.withValues(alpha: 0.1),
                       borderRadius: BorderRadius.circular(4),
                     ),
                     child: Text(
@@ -568,7 +570,7 @@ class _AdminOrderDetailsScreenState extends State<AdminOrderDetailsScreen> {
                       style: TextStyle(
                         fontSize: 11,
                         fontWeight: FontWeight.bold,
-                        color: Colors.blue.shade800,
+                        color: AppColors.blue.shade800,
                       ),
                     ),
                   ),
@@ -598,40 +600,44 @@ class _AdminOrderDetailsScreenState extends State<AdminOrderDetailsScreen> {
                       ),
                     ),
                     if (shop?.address.isNotEmpty == true) ...[
-                      const SizedBox(height: 4),
+                      AppSpacing.v4,
                       Text(shop!.address, style: const TextStyle(fontSize: 13)),
                     ],
                     if (shop?.phone.isNotEmpty == true) ...[
-                      const SizedBox(height: 4),
+                      AppSpacing.v4,
                       Text(
                         'Phone: ${shop!.phone}',
                         style: const TextStyle(
                           fontSize: 12,
-                          color: Colors.grey,
+                          color: AppColors.grey,
                         ),
                       ),
                     ],
                     if (shop?.timings.isNotEmpty == true) ...[
-                      const SizedBox(height: 4),
+                      AppSpacing.v4,
                       Text(
                         'Store Hours: ${shop!.timings}',
                         style: const TextStyle(
                           fontSize: 12,
-                          color: Colors.grey,
+                          color: AppColors.grey,
                         ),
                       ),
                     ],
-                    const SizedBox(height: 8),
+                    AppSpacing.v8,
                     const Row(
                       children: [
-                        Icon(Icons.info_outline, size: 14, color: Colors.blue),
-                        SizedBox(width: 6),
+                        Icon(
+                          Icons.info_outline,
+                          size: 14,
+                          color: AppColors.blue,
+                        ),
+                        AppSpacing.h6,
                         Expanded(
                           child: Text(
                             'Customer will collect order in-store. No home delivery address required.',
                             style: TextStyle(
                               fontSize: 12,
-                              color: Colors.blue,
+                              color: AppColors.blue,
                               fontWeight: FontWeight.w500,
                             ),
                           ),
@@ -663,10 +669,10 @@ class _AdminOrderDetailsScreenState extends State<AdminOrderDetailsScreen> {
               children: [
                 Icon(
                   Icons.local_shipping_outlined,
-                  color: Colors.teal.shade700,
+                  color: AppColors.teal.shade700,
                   size: 20,
                 ),
-                const SizedBox(width: 8),
+                AppSpacing.h8,
                 Text(
                   'Fulfillment: Home Delivery',
                   style: theme.textTheme.titleMedium?.copyWith(
@@ -682,9 +688,9 @@ class _AdminOrderDetailsScreenState extends State<AdminOrderDetailsScreen> {
                 const Icon(
                   Icons.location_on_outlined,
                   size: 18,
-                  color: Colors.red,
+                  color: AppColors.red,
                 ),
-                const SizedBox(width: 10),
+                AppSpacing.h10,
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -696,13 +702,13 @@ class _AdminOrderDetailsScreenState extends State<AdminOrderDetailsScreen> {
                         style: const TextStyle(fontSize: 14, height: 1.3),
                       ),
                       if (order.pincode.isNotEmpty) ...[
-                        const SizedBox(height: 4),
+                        AppSpacing.v4,
                         Text(
                           'Pincode: ${order.pincode}',
                           style: const TextStyle(
                             fontSize: 13,
                             fontWeight: FontWeight.w600,
-                            color: Colors.grey,
+                            color: AppColors.grey,
                           ),
                         ),
                       ],
@@ -739,7 +745,7 @@ class _AdminOrderDetailsScreenState extends State<AdminOrderDetailsScreen> {
                   color: theme.colorScheme.primary,
                   size: 20,
                 ),
-                const SizedBox(width: 8),
+                AppSpacing.h8,
                 Text(
                   'Ordered Products (${order.itemCount})',
                   style: theme.textTheme.titleMedium?.copyWith(
@@ -773,17 +779,17 @@ class _AdminOrderDetailsScreenState extends State<AdminOrderDetailsScreen> {
                                 errorBuilder: (_, _, _) => const Icon(
                                   Icons.image_not_supported_outlined,
                                   size: 20,
-                                  color: Colors.grey,
+                                  color: AppColors.grey,
                                 ),
                               )
                             : const Icon(
                                 Icons.inventory_2_outlined,
                                 size: 20,
-                                color: Colors.grey,
+                                color: AppColors.grey,
                               ),
                       ),
                     ),
-                    const SizedBox(width: 12),
+                    AppSpacing.h12,
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -798,21 +804,21 @@ class _AdminOrderDetailsScreenState extends State<AdminOrderDetailsScreen> {
                             ),
                           ),
                           if (item.displayVariantLabel.isNotEmpty) ...[
-                            const SizedBox(height: 2),
+                            AppSpacing.v2,
                             Text(
                               item.displayVariantLabel,
                               style: TextStyle(
                                 fontSize: 12,
-                                color: Colors.grey.shade700,
+                                color: AppColors.grey.shade700,
                               ),
                             ),
                           ],
-                          const SizedBox(height: 4),
+                          AppSpacing.v4,
                           Text(
                             '${formatCurrency(item.unitPrice)} × ${item.qty}',
                             style: TextStyle(
                               fontSize: 12,
-                              color: Colors.grey.shade600,
+                              color: AppColors.grey.shade600,
                             ),
                           ),
                           AddOnLines(addOns: item.addOns),
@@ -863,7 +869,7 @@ class _AdminOrderDetailsScreenState extends State<AdminOrderDetailsScreen> {
                   color: theme.colorScheme.primary,
                   size: 20,
                 ),
-                const SizedBox(width: 8),
+                AppSpacing.h8,
                 Text(
                   'Financial Summary',
                   style: theme.textTheme.titleMedium?.copyWith(
@@ -875,17 +881,17 @@ class _AdminOrderDetailsScreenState extends State<AdminOrderDetailsScreen> {
             const Divider(height: 20),
             _billRow('Items Subtotal', formatCurrency(order.subtotal)),
             if (order.discountAmount > 0) ...[
-              const SizedBox(height: 8),
+              AppSpacing.v8,
               _billRow(
                 order.voucherCode.isNotEmpty
                     ? 'Voucher Discount (${order.voucherCode})'
                     : 'Discount',
                 '− ${formatCurrency(order.discountAmount)}',
-                valueColor: Colors.green.shade700,
+                valueColor: AppColors.green.shade700,
               ),
             ],
             if (!order.isSelfPickup) ...[
-              const SizedBox(height: 8),
+              AppSpacing.v8,
               _billRow(
                 'Delivery Fee',
                 order.deliveryCharge > 0
@@ -900,20 +906,20 @@ class _AdminOrderDetailsScreenState extends State<AdminOrderDetailsScreen> {
               isBold: true,
               fontSize: 16,
             ),
-            const SizedBox(height: 8),
+            AppSpacing.v8,
             _billRow(
               'Amount Paid',
               formatCurrency(amountPaid),
               valueColor: order.isPaid
-                  ? Colors.green.shade800
-                  : Colors.grey.shade700,
+                  ? AppColors.green.shade800
+                  : AppColors.grey.shade700,
             ),
             if (balance > 0) ...[
-              const SizedBox(height: 8),
+              AppSpacing.v8,
               _billRow(
                 'Outstanding Balance',
                 formatCurrency(balance),
-                valueColor: Colors.orange.shade900,
+                valueColor: AppColors.orange.shade900,
                 isBold: true,
               ),
             ],
@@ -924,7 +930,10 @@ class _AdminOrderDetailsScreenState extends State<AdminOrderDetailsScreen> {
               children: [
                 Text(
                   'Payment Method:',
-                  style: TextStyle(fontSize: 13, color: Colors.grey.shade700),
+                  style: TextStyle(
+                    fontSize: 13,
+                    color: AppColors.grey.shade700,
+                  ),
                 ),
                 Container(
                   padding: const EdgeInsets.symmetric(
@@ -934,9 +943,9 @@ class _AdminOrderDetailsScreenState extends State<AdminOrderDetailsScreen> {
                   decoration: BoxDecoration(
                     color: order.hasPaymentMethod
                         ? (order.isUpi
-                              ? Colors.indigo.withValues(alpha: 0.12)
-                              : Colors.teal.withValues(alpha: 0.12))
-                        : Colors.grey.withValues(alpha: 0.12),
+                              ? AppColors.indigo.withValues(alpha: 0.12)
+                              : AppColors.teal.withValues(alpha: 0.12))
+                        : AppColors.grey.withValues(alpha: 0.12),
                     borderRadius: BorderRadius.circular(4),
                   ),
                   child: Row(
@@ -951,11 +960,11 @@ class _AdminOrderDetailsScreenState extends State<AdminOrderDetailsScreen> {
                         size: 14,
                         color: order.hasPaymentMethod
                             ? (order.isUpi
-                                  ? Colors.indigo.shade800
-                                  : Colors.teal.shade800)
-                            : Colors.grey.shade700,
+                                  ? AppColors.indigo.shade800
+                                  : AppColors.teal.shade800)
+                            : AppColors.grey.shade700,
                       ),
-                      const SizedBox(width: 4),
+                      AppSpacing.h4,
                       Text(
                         order.paymentMethodDisplay,
                         style: TextStyle(
@@ -963,9 +972,9 @@ class _AdminOrderDetailsScreenState extends State<AdminOrderDetailsScreen> {
                           fontWeight: FontWeight.bold,
                           color: order.hasPaymentMethod
                               ? (order.isUpi
-                                    ? Colors.indigo.shade800
-                                    : Colors.teal.shade800)
-                              : Colors.grey.shade800,
+                                    ? AppColors.indigo.shade800
+                                    : AppColors.teal.shade800)
+                              : AppColors.grey.shade800,
                         ),
                       ),
                     ],
@@ -973,14 +982,17 @@ class _AdminOrderDetailsScreenState extends State<AdminOrderDetailsScreen> {
                 ),
               ],
             ),
-            const SizedBox(height: 6),
+            AppSpacing.v6,
             // Payment Status Row
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 Text(
                   'Payment Status:',
-                  style: TextStyle(fontSize: 13, color: Colors.grey.shade700),
+                  style: TextStyle(
+                    fontSize: 13,
+                    color: AppColors.grey.shade700,
+                  ),
                 ),
                 Container(
                   padding: const EdgeInsets.symmetric(
@@ -989,10 +1001,10 @@ class _AdminOrderDetailsScreenState extends State<AdminOrderDetailsScreen> {
                   ),
                   decoration: BoxDecoration(
                     color: order.isPaid
-                        ? Colors.green.withValues(alpha: 0.12)
+                        ? AppColors.green.withValues(alpha: 0.12)
                         : (order.isPaymentFailed
-                              ? Colors.red.withValues(alpha: 0.12)
-                              : Colors.orange.withValues(alpha: 0.12)),
+                              ? AppColors.red.withValues(alpha: 0.12)
+                              : AppColors.orange.withValues(alpha: 0.12)),
                     borderRadius: BorderRadius.circular(4),
                   ),
                   child: Row(
@@ -1006,22 +1018,22 @@ class _AdminOrderDetailsScreenState extends State<AdminOrderDetailsScreen> {
                                   : Icons.schedule),
                         size: 14,
                         color: order.isPaid
-                            ? Colors.green.shade800
+                            ? AppColors.green.shade800
                             : (order.isPaymentFailed
-                                  ? Colors.red.shade800
-                                  : Colors.orange.shade900),
+                                  ? AppColors.red.shade800
+                                  : AppColors.orange.shade900),
                       ),
-                      const SizedBox(width: 4),
+                      AppSpacing.h4,
                       Text(
                         order.paymentStatusDisplay.toUpperCase(),
                         style: TextStyle(
                           fontSize: 12,
                           fontWeight: FontWeight.bold,
                           color: order.isPaid
-                              ? Colors.green.shade800
+                              ? AppColors.green.shade800
                               : (order.isPaymentFailed
-                                    ? Colors.red.shade800
-                                    : Colors.orange.shade900),
+                                    ? AppColors.red.shade800
+                                    : AppColors.orange.shade900),
                         ),
                       ),
                     ],
@@ -1032,13 +1044,16 @@ class _AdminOrderDetailsScreenState extends State<AdminOrderDetailsScreen> {
             // Transaction / UTR ref if UPI
             if (order.transactionRef != null &&
                 order.transactionRef!.isNotEmpty) ...[
-              const SizedBox(height: 6),
+              AppSpacing.v6,
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   Text(
                     'UPI Reference / UTR:',
-                    style: TextStyle(fontSize: 13, color: Colors.grey.shade700),
+                    style: TextStyle(
+                      fontSize: 13,
+                      color: AppColors.grey.shade700,
+                    ),
                   ),
                   Row(
                     mainAxisSize: MainAxisSize.min,
@@ -1051,7 +1066,7 @@ class _AdminOrderDetailsScreenState extends State<AdminOrderDetailsScreen> {
                           fontFamily: 'monospace',
                         ),
                       ),
-                      const SizedBox(width: 4),
+                      AppSpacing.h4,
                       IconButton(
                         icon: const Icon(Icons.copy, size: 14),
                         visualDensity: VisualDensity.compact,
@@ -1074,30 +1089,39 @@ class _AdminOrderDetailsScreenState extends State<AdminOrderDetailsScreen> {
               ),
             ],
             if (order.paidAt != null) ...[
-              const SizedBox(height: 6),
+              AppSpacing.v6,
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   Text(
                     'Paid At:',
-                    style: TextStyle(fontSize: 12, color: Colors.grey.shade600),
+                    style: TextStyle(
+                      fontSize: 12,
+                      color: AppColors.grey.shade600,
+                    ),
                   ),
                   Text(
                     DateFormat('dd MMM yyyy, hh:mm a').format(order.paidAt!),
-                    style: const TextStyle(fontSize: 12, color: Colors.black87),
+                    style: const TextStyle(
+                      fontSize: 12,
+                      color: AppColors.black87,
+                    ),
                   ),
                 ],
               ),
             ],
             if (order.paymentVerifiedBy != null &&
                 order.paymentVerifiedBy!.isNotEmpty) ...[
-              const SizedBox(height: 4),
+              AppSpacing.v4,
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   Text(
                     'Verified By:',
-                    style: TextStyle(fontSize: 12, color: Colors.grey.shade600),
+                    style: TextStyle(
+                      fontSize: 12,
+                      color: AppColors.grey.shade600,
+                    ),
                   ),
                   Text(
                     order.paymentVerifiedBy!,
@@ -1131,17 +1155,18 @@ class _AdminOrderDetailsScreenState extends State<AdminOrderDetailsScreen> {
             style: TextStyle(
               fontSize: fontSize,
               fontWeight: isBold ? FontWeight.bold : FontWeight.normal,
-              color: isBold ? Colors.black87 : Colors.grey.shade700,
+              color: isBold ? AppColors.black87 : AppColors.grey.shade700,
             ),
           ),
         ),
-        const SizedBox(width: 8),
+        AppSpacing.h8,
         Text(
           value,
           style: TextStyle(
             fontSize: fontSize,
             fontWeight: isBold ? FontWeight.bold : FontWeight.w600,
-            color: valueColor ?? (isBold ? Colors.black87 : Colors.black87),
+            color:
+                valueColor ?? (isBold ? AppColors.black87 : AppColors.black87),
           ),
         ),
       ],
@@ -1168,7 +1193,7 @@ class _AdminOrderDetailsScreenState extends State<AdminOrderDetailsScreen> {
             fontWeight: FontWeight.bold,
           ),
         ),
-        const SizedBox(height: 12),
+        AppSpacing.v12,
         Wrap(
           spacing: 12,
           runSpacing: 12,
@@ -1180,7 +1205,7 @@ class _AdminOrderDetailsScreenState extends State<AdminOrderDetailsScreen> {
                   icon: const Icon(Icons.check_circle_outline),
                   label: const Text('Mark as Confirmed'),
                   style: FilledButton.styleFrom(
-                    backgroundColor: Colors.green.shade700,
+                    backgroundColor: AppColors.green.shade700,
                   ),
                   onPressed: _isActionLoading
                       ? null
@@ -1219,7 +1244,7 @@ class _AdminOrderDetailsScreenState extends State<AdminOrderDetailsScreen> {
                   vertical: 6,
                 ),
                 decoration: BoxDecoration(
-                  color: Colors.green.withValues(alpha: 0.12),
+                  color: AppColors.green.withValues(alpha: 0.12),
                   borderRadius: BorderRadius.circular(6),
                 ),
                 child: Row(
@@ -1227,14 +1252,14 @@ class _AdminOrderDetailsScreenState extends State<AdminOrderDetailsScreen> {
                   children: [
                     Icon(
                       Icons.verified,
-                      color: Colors.green.shade800,
+                      color: AppColors.green.shade800,
                       size: 16,
                     ),
-                    const SizedBox(width: 6),
+                    AppSpacing.h6,
                     Text(
                       'Payment Verified (${order.paymentMethodDisplay})',
                       style: TextStyle(
-                        color: Colors.green.shade800,
+                        color: AppColors.green.shade800,
                         fontWeight: FontWeight.bold,
                         fontSize: 12.5,
                       ),
@@ -1279,7 +1304,7 @@ class _AdminOrderDetailsScreenState extends State<AdminOrderDetailsScreen> {
           ),
           FilledButton(
             style: FilledButton.styleFrom(
-              backgroundColor: Colors.green.shade700,
+              backgroundColor: AppColors.green.shade700,
             ),
             onPressed: () => Navigator.pop(ctx, true),
             child: const Text('Confirm'),
@@ -1301,7 +1326,7 @@ class _AdminOrderDetailsScreenState extends State<AdminOrderDetailsScreen> {
         ScaffoldMessenger.of(context).showAppToast(
           SnackBar(
             content: Text('Order ${order.reference} marked as Confirmed!'),
-            backgroundColor: Colors.green.shade800,
+            backgroundColor: AppColors.green.shade800,
           ),
         );
       }
@@ -1310,7 +1335,7 @@ class _AdminOrderDetailsScreenState extends State<AdminOrderDetailsScreen> {
         ScaffoldMessenger.of(context).showAppToast(
           SnackBar(
             content: Text('Failed to confirm order: $e'),
-            backgroundColor: Colors.red,
+            backgroundColor: AppColors.red,
           ),
         );
       }
@@ -1338,7 +1363,7 @@ class _AdminOrderDetailsScreenState extends State<AdminOrderDetailsScreen> {
         ScaffoldMessenger.of(context).showAppToast(
           SnackBar(
             content: Text('Could not update status: $e'),
-            backgroundColor: Colors.red,
+            backgroundColor: AppColors.red,
           ),
         );
       }
@@ -1364,7 +1389,7 @@ class _AdminOrderDetailsScreenState extends State<AdminOrderDetailsScreen> {
             Text(
               'Are you sure you want to cancel order ${order.reference}? This action cannot be reversed.',
             ),
-            const SizedBox(height: 16),
+            AppSpacing.v16,
             TextField(
               controller: reasonCtrl,
               decoration: const InputDecoration(
@@ -1408,7 +1433,7 @@ class _AdminOrderDetailsScreenState extends State<AdminOrderDetailsScreen> {
         ScaffoldMessenger.of(context).showAppToast(
           SnackBar(
             content: Text('Order ${order.reference} cancelled.'),
-            backgroundColor: Colors.orange.shade800,
+            backgroundColor: AppColors.orange.shade800,
           ),
         );
       }
@@ -1417,7 +1442,7 @@ class _AdminOrderDetailsScreenState extends State<AdminOrderDetailsScreen> {
         ScaffoldMessenger.of(context).showAppToast(
           SnackBar(
             content: Text('Could not cancel order: $e'),
-            backgroundColor: Colors.red,
+            backgroundColor: AppColors.red,
           ),
         );
       }

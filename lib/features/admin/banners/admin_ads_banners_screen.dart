@@ -1,4 +1,6 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:myshop/core/constants/app_colors.dart';
+import 'package:myshop/core/constants/app_spacing.dart';
 
 import '../../../app/l10n/app_localizations.dart';
 import '../../../app/routes/app_router.dart';
@@ -78,22 +80,22 @@ class _AdminAdsBannersScreenState extends State<AdminAdsBannersScreen> {
                     Icon(
                       Icons.campaign_outlined,
                       size: 64,
-                      color: Colors.grey.shade400,
+                      color: AppColors.grey.shade400,
                     ),
-                    const SizedBox(height: 16),
+                    AppSpacing.v16,
                     Text(
                       l10n.adsBannerEmptyTitle,
                       style: theme.textTheme.titleMedium?.copyWith(
-                        color: Colors.grey.shade700,
+                        color: AppColors.grey.shade700,
                       ),
                     ),
-                    const SizedBox(height: 8),
+                    AppSpacing.v8,
                     Text(
                       l10n.adsBannerEmptyBody,
                       textAlign: TextAlign.center,
-                      style: const TextStyle(color: Colors.grey),
+                      style: const TextStyle(color: AppColors.grey),
                     ),
-                    const SizedBox(height: 16),
+                    AppSpacing.v16,
                     FilledButton.icon(
                       icon: const Icon(Icons.add),
                       label: Text(l10n.adsBannerCreateFirst),
@@ -111,7 +113,7 @@ class _AdminAdsBannersScreenState extends State<AdminAdsBannersScreen> {
                 key: const Key('ads-banner-list'),
                 padding: const EdgeInsets.all(16),
                 itemCount: list.length,
-                separatorBuilder: (_, _) => const SizedBox(height: 16),
+                separatorBuilder: (_, _) => AppSpacing.v16,
                 itemBuilder: (context, i) => _AdsBannerCard(
                   banner: list[i],
                   onEdit: () => _openSheet(banner: list[i]),
@@ -162,7 +164,7 @@ class _AdsBannerCard extends StatelessWidget {
       messenger.showAppToast(
         SnackBar(
           content: Text('Failed to delete banner: $e'),
-          backgroundColor: Colors.red,
+          backgroundColor: AppColors.red,
         ),
       );
     }
@@ -203,14 +205,14 @@ class _AdsBannerCard extends StatelessWidget {
                             const Icon(
                               Icons.broken_image_outlined,
                               size: 40,
-                              color: Colors.grey,
+                              color: AppColors.grey,
                             ),
-                            const SizedBox(height: 6),
+                            AppSpacing.v6,
                             Text(
                               'Failed to load image',
                               style: TextStyle(
                                 fontSize: 12,
-                                color: Colors.grey.shade600,
+                                color: AppColors.grey.shade600,
                               ),
                             ),
                           ],
@@ -221,7 +223,7 @@ class _AdsBannerCard extends StatelessWidget {
                       child: Icon(
                         Icons.image_not_supported_outlined,
                         size: 48,
-                        color: Colors.grey,
+                        color: AppColors.grey,
                       ),
                     ),
             ),
@@ -249,18 +251,18 @@ class _AdsBannerCard extends StatelessWidget {
                           _chip(
                             theme,
                             'Priority: ${banner.priority}',
-                            Colors.grey.withValues(alpha: 0.15),
+                            AppColors.grey.withValues(alpha: 0.15),
                             theme.colorScheme.onSurface,
                           ),
                         ],
                       ),
                       if (target.isNotEmpty) ...[
-                        const SizedBox(height: 6),
+                        AppSpacing.v6,
                         Text(
                           'Target: $target',
                           style: TextStyle(
                             fontSize: 12,
-                            color: Colors.grey.shade700,
+                            color: AppColors.grey.shade700,
                           ),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
@@ -356,7 +358,7 @@ class _AdsBannerSheetState extends State<_AdsBannerSheet> {
         ScaffoldMessenger.of(context).showAppToast(
           SnackBar(
             content: Text(e.toString().replaceAll('Exception: ', '')),
-            backgroundColor: Colors.red.shade700,
+            backgroundColor: AppColors.red.shade700,
           ),
         );
       }
@@ -379,7 +381,7 @@ class _AdsBannerSheetState extends State<_AdsBannerSheet> {
         ScaffoldMessenger.of(context).showAppToast(
           SnackBar(
             content: Text(e.toString().replaceAll('Exception: ', '')),
-            backgroundColor: Colors.red.shade700,
+            backgroundColor: AppColors.red.shade700,
           ),
         );
       }
@@ -497,7 +499,7 @@ class _AdsBannerSheetState extends State<_AdsBannerSheet> {
                 ),
               ],
             ),
-            const SizedBox(height: 12),
+            AppSpacing.v12,
             Container(
               height: 140,
               decoration: BoxDecoration(
@@ -519,7 +521,7 @@ class _AdsBannerSheetState extends State<_AdsBannerSheet> {
                                 'Invalid or inaccessible image URL',
                                 style: TextStyle(
                                   fontSize: 12,
-                                  color: Colors.grey.shade600,
+                                  color: AppColors.grey.shade600,
                                 ),
                               ),
                             ),
@@ -529,12 +531,12 @@ class _AdsBannerSheetState extends State<_AdsBannerSheet> {
                               'Select an image from gallery/camera or enter URL below',
                               style: TextStyle(
                                 fontSize: 12,
-                                color: Colors.grey.shade600,
+                                color: AppColors.grey.shade600,
                               ),
                             ),
                           )),
             ),
-            const SizedBox(height: 10),
+            AppSpacing.v10,
             Wrap(
               spacing: 8,
               runSpacing: 8,
@@ -557,15 +559,19 @@ class _AdsBannerSheetState extends State<_AdsBannerSheet> {
                       _pickedImage = null;
                       _imageUrl.clear();
                     }),
-                    icon: const Icon(Icons.close, size: 18, color: Colors.red),
+                    icon: const Icon(
+                      Icons.close,
+                      size: 18,
+                      color: AppColors.red,
+                    ),
                     label: const Text(
                       'Clear Image',
-                      style: TextStyle(color: Colors.red),
+                      style: TextStyle(color: AppColors.red),
                     ),
                   ),
               ],
             ),
-            const SizedBox(height: 14),
+            AppSpacing.v14,
             TextField(
               key: const Key('ads-banner-image-field'),
               controller: _imageUrl,
@@ -577,7 +583,7 @@ class _AdsBannerSheetState extends State<_AdsBannerSheet> {
               ),
               onChanged: (_) => setState(() {}),
             ),
-            const SizedBox(height: 12),
+            AppSpacing.v12,
             Row(
               children: [
                 Expanded(
@@ -607,7 +613,7 @@ class _AdsBannerSheetState extends State<_AdsBannerSheet> {
                         setState(() => _actionType = v ?? 'product'),
                   ),
                 ),
-                const SizedBox(width: 10),
+                AppSpacing.h10,
                 Expanded(
                   flex: 2,
                   child: TextField(
@@ -623,7 +629,7 @@ class _AdsBannerSheetState extends State<_AdsBannerSheet> {
                 ),
               ],
             ),
-            const SizedBox(height: 12),
+            AppSpacing.v12,
             TextField(
               key: const Key('ads-banner-target-field'),
               controller: _target,
@@ -638,14 +644,14 @@ class _AdsBannerSheetState extends State<_AdsBannerSheet> {
               ),
             ),
             if (_error != null) ...[
-              const SizedBox(height: 12),
+              AppSpacing.v12,
               Text(
                 _error!,
                 key: const Key('ads-banner-error'),
                 style: TextStyle(color: theme.colorScheme.error, fontSize: 13),
               ),
             ],
-            const SizedBox(height: 20),
+            AppSpacing.v20,
             FilledButton(
               key: const Key('ads-banner-save'),
               onPressed: _saving ? null : _save,
@@ -655,7 +661,7 @@ class _AdsBannerSheetState extends State<_AdsBannerSheet> {
                       height: 20,
                       child: CircularProgressIndicator(
                         strokeWidth: 2,
-                        color: Colors.white,
+                        color: AppColors.white,
                       ),
                     )
                   : Text(l10n.save),

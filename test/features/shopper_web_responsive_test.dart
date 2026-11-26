@@ -1,7 +1,8 @@
 import 'package:flutter/gestures.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:myshop/app/l10n/app_delegates.dart';
 import 'package:myshop/app/l10n/app_localizations.dart';
 import 'package:myshop/app/theme/app_theme.dart';
 import 'package:myshop/core/database/mock_app_repository.dart';
@@ -64,7 +65,7 @@ void main() {
       ],
       child: MaterialApp(
         supportedLocales: AppLocalizations.supportedLocales,
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        localizationsDelegates: appLocalizationsDelegates,
         theme: theme ?? AppTheme.light(),
         home: Scaffold(body: child),
       ),
@@ -317,7 +318,7 @@ void main() {
         expect(find.byType(WebHeader), findsOneWidget);
 
         // App brand / logo text is visible
-        expect(find.text('MyShop'), findsOneWidget);
+        expect(find.text('Bynora'), findsOneWidget);
 
         // Desktop bottom navigation bar is hidden
         expect(find.byType(MarketplaceBottomNav), findsNothing);

@@ -1,4 +1,5 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:myshop/core/constants/app_spacing.dart';
 
 import '../../../../app/l10n/app_localizations.dart';
 import '../../../../core/domain/addon_rules.dart';
@@ -71,7 +72,7 @@ class AddOnsEditor extends StatelessWidget {
                 color: theme.colorScheme.primary,
                 size: 20,
               ),
-              const SizedBox(width: 8),
+              AppSpacing.h8,
               Expanded(
                 child: Text(
                   l10n.addOnsSectionTitle,
@@ -91,16 +92,16 @@ class AddOnsEditor extends StatelessWidget {
               ),
             ],
           ),
-          const SizedBox(height: 4),
+          AppSpacing.v4,
           Text(
             l10n.addOnsSectionHint,
             style: theme.textTheme.bodySmall?.copyWith(
               color: theme.colorScheme.onSurfaceVariant,
             ),
           ),
-          const SizedBox(height: 14),
+          AppSpacing.v14,
           Text(l10n.addOnSelectionTypeLabel, style: theme.textTheme.labelLarge),
-          const SizedBox(height: 6),
+          AppSpacing.v6,
           SegmentedButton<String>(
             key: const Key('addon-selection-type'),
             showSelectedIcon: false,
@@ -119,7 +120,7 @@ class AddOnsEditor extends StatelessWidget {
             selected: {selectionType},
             onSelectionChanged: (s) => onSelectionChanged(s.first),
           ),
-          const SizedBox(height: 12),
+          AppSpacing.v12,
           if (addOns.isEmpty)
             Padding(
               padding: const EdgeInsets.symmetric(vertical: 8),
@@ -169,7 +170,7 @@ class AddOnsEditor extends StatelessWidget {
                         ),
                       ),
                       if (!a.isActive) ...[
-                        const SizedBox(width: 8),
+                        AppSpacing.h8,
                         Chip(
                           label: Text(l10n.addOnDisabledChip),
                           visualDensity: VisualDensity.compact,
@@ -340,7 +341,7 @@ class _AddOnDialogState extends State<_AddOnDialog> {
                     return null;
                   },
                 ),
-                const SizedBox(height: 10),
+                AppSpacing.v10,
                 TextFormField(
                   key: const Key('addon-description-field'),
                   controller: _desc,
@@ -349,7 +350,7 @@ class _AddOnDialogState extends State<_AddOnDialog> {
                     labelText: l10n.addOnDescriptionLabel,
                   ),
                 ),
-                const SizedBox(height: 10),
+                AppSpacing.v10,
                 TextFormField(
                   key: const Key('addon-image-field'),
                   controller: _image,
@@ -359,7 +360,7 @@ class _AddOnDialogState extends State<_AddOnDialog> {
                   ),
                   validator: (_) => _check(AddOnFormIssue.invalidImage),
                 ),
-                const SizedBox(height: 10),
+                AppSpacing.v10,
                 Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -377,7 +378,7 @@ class _AddOnDialogState extends State<_AddOnDialog> {
                         validator: (_) => _check(AddOnFormIssue.invalidPrice),
                       ),
                     ),
-                    const SizedBox(width: 10),
+                    AppSpacing.h10,
                     Expanded(
                       child: TextFormField(
                         key: const Key('addon-discount-field'),

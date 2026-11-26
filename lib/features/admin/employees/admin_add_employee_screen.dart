@@ -1,6 +1,8 @@
-import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:myshop/app/l10n/app_localizations.dart';
+import 'package:myshop/core/constants/app_colors.dart';
+import 'package:myshop/core/constants/app_spacing.dart';
 import 'package:myshop/core/widgets/app_toast.dart';
 
 import '../../../app/routes/app_router.dart';
@@ -215,14 +217,12 @@ class _AdminAddEmployeeScreenState extends State<AdminAddEmployeeScreen> {
         SnackBar(
           content: Text(
             isEditMode
-                ? AppLocalizations.of(
-                    context,
-                  ).employeeUpdatedSuccessfully(emp.name)
-                : AppLocalizations.of(
-                    context,
-                  ).employeeProvisionedSuccessfully(emp.name),
+                ? AppLocalizations.of(context)
+                      .employeeUpdatedSuccessfully(emp.name)
+                : AppLocalizations.of(context)
+                      .employeeProvisionedSuccessfully(emp.name),
           ),
-          backgroundColor: Colors.green.shade700,
+          backgroundColor: AppColors.green.shade700,
         ),
       );
 
@@ -300,14 +300,13 @@ class _AdminAddEmployeeScreenState extends State<AdminAddEmployeeScreen> {
                             Text(
                               isEditMode
                                   ? AppLocalizations.of(context).employeeProfile
-                                  : AppLocalizations.of(
-                                      context,
-                                    ).staffProvisioning,
+                                  : AppLocalizations.of(context)
+                                        .staffProvisioning,
                               style: theme.textTheme.headlineSmall?.copyWith(
                                 fontWeight: FontWeight.bold,
                               ),
                             ),
-                            const SizedBox(height: 4),
+                            AppSpacing.v4,
                             Text(
                               AppLocalizations.of(
                                 context,
@@ -321,7 +320,7 @@ class _AdminAddEmployeeScreenState extends State<AdminAddEmployeeScreen> {
                           ],
                         ),
                       ),
-                      const SizedBox(width: 12),
+                      AppSpacing.h12,
                       Container(
                         padding: const EdgeInsets.symmetric(
                           horizontal: 12,
@@ -346,17 +345,15 @@ class _AdminAddEmployeeScreenState extends State<AdminAddEmployeeScreen> {
                               size: 16,
                               color: theme.colorScheme.primary,
                             ),
-                            const SizedBox(width: 6),
+                            AppSpacing.h6,
                             Text(
                               _companyName.isNotEmpty
                                   ? _companyName
                                   : (_companyId.isNotEmpty
-                                        ? AppLocalizations.of(
-                                            context,
-                                          ).companyScope
-                                        : AppLocalizations.of(
-                                            context,
-                                          ).globalScope),
+                                        ? AppLocalizations.of(context)
+                                              .companyScope
+                                        : AppLocalizations.of(context)
+                                              .globalScope),
                               style: TextStyle(
                                 fontSize: 12,
                                 fontWeight: FontWeight.w600,
@@ -368,7 +365,7 @@ class _AdminAddEmployeeScreenState extends State<AdminAddEmployeeScreen> {
                       ),
                     ],
                   ),
-                  const SizedBox(height: 24),
+                  AppSpacing.v24,
 
                   // Card 1: Account & Profile Information
                   ModernCard(
@@ -383,7 +380,7 @@ class _AdminAddEmployeeScreenState extends State<AdminAddEmployeeScreen> {
                               color: theme.colorScheme.primary,
                               size: 20,
                             ),
-                            const SizedBox(width: 8),
+                            AppSpacing.h8,
                             Text(
                               AppLocalizations.of(context).basicInformation,
                               style: theme.textTheme.titleMedium?.copyWith(
@@ -392,78 +389,70 @@ class _AdminAddEmployeeScreenState extends State<AdminAddEmployeeScreen> {
                             ),
                           ],
                         ),
-                        const SizedBox(height: 16),
+                        AppSpacing.v16,
                         TextFormField(
                           controller: _nameCtrl,
                           decoration: InputDecoration(
                             labelText: AppLocalizations.of(context).fullName,
-                            hintText: AppLocalizations.of(
-                              context,
-                            ).eGRameshKumar,
+                            hintText: AppLocalizations.of(context)
+                                .eGRameshKumar,
                             prefixIcon: const Icon(Icons.badge_outlined),
                           ),
                           validator: (v) => (v == null || v.trim().isEmpty)
                               ? AppLocalizations.of(context).fullNameIsRequired
                               : null,
                         ),
-                        const SizedBox(height: 16),
+                        AppSpacing.v16,
                         TextFormField(
                           controller: _emailCtrl,
                           keyboardType: TextInputType.emailAddress,
                           decoration: InputDecoration(
                             labelText: AppLocalizations.of(context).loginEmail,
-                            hintText: AppLocalizations.of(
-                              context,
-                            ).eGRameshCompanyCom,
+                            hintText: AppLocalizations.of(context)
+                                .eGRameshCompanyCom,
                             prefixIcon: const Icon(Icons.email_outlined),
                           ),
                           validator: (v) {
                             if (v == null || v.trim().isEmpty) {
-                              return AppLocalizations.of(
-                                context,
-                              ).emailIsRequired;
+                              return AppLocalizations.of(context)
+                                  .emailIsRequired;
                             }
                             if (!v.contains('@') || !v.contains('.')) {
-                              return AppLocalizations.of(
-                                context,
-                              ).enterAValidEmail;
+                              return AppLocalizations.of(context)
+                                  .enterAValidEmail;
                             }
                             return null;
                           },
                         ),
                         if (!isEditMode) ...[
-                          const SizedBox(height: 16),
+                          AppSpacing.v16,
                           TextFormField(
                             controller: _passwordCtrl,
                             obscureText: true,
                             decoration: InputDecoration(
-                              labelText: AppLocalizations.of(
-                                context,
-                              ).initialPassword,
-                              hintText: AppLocalizations.of(
-                                context,
-                              ).minimum6Characters,
+                              labelText: AppLocalizations.of(context)
+                                  .initialPassword,
+                              hintText: AppLocalizations.of(context)
+                                  .minimum6Characters,
                               prefixIcon: const Icon(Icons.lock_outline),
                             ),
                             validator: (v) {
                               if (!isEditMode &&
                                   (v == null || v.trim().length < 6)) {
-                                return AppLocalizations.of(
-                                  context,
-                                ).passwordMustBeAtLeast6Characters;
+                                return AppLocalizations.of(context)
+                                    .passwordMustBeAtLeast6Characters;
                               }
                               return null;
                             },
                           ),
                         ],
-                        const SizedBox(height: 16),
+                        AppSpacing.v16,
                         DropdownButtonFormField<EmployeeRole>(
                           key: const Key('employee-role-field'),
                           initialValue: _employeeRole,
                           decoration: InputDecoration(
-                            labelText: AppLocalizations.of(
-                              context,
-                            ).designationRole,
+                            labelText: AppLocalizations.of(context)
+                                .designationRole,
                             prefixIcon: const Icon(Icons.work_outline),
                           ),
                           items: [
@@ -479,7 +468,7 @@ class _AdminAddEmployeeScreenState extends State<AdminAddEmployeeScreen> {
                             () => _employeeRole = v ?? EmployeeRole.orderPacker,
                           ),
                         ),
-                        const SizedBox(height: 8),
+                        AppSpacing.v8,
                         Text(
                           _employeeRole.description(
                             AppLocalizations.of(context),
@@ -487,14 +476,14 @@ class _AdminAddEmployeeScreenState extends State<AdminAddEmployeeScreen> {
                           key: const Key('employee-role-description'),
                           style: theme.textTheme.bodySmall,
                         ),
-                        const SizedBox(height: 16),
+                        AppSpacing.v16,
                         Text(
                           AppLocalizations.of(context).gender,
                           style: theme.textTheme.labelMedium?.copyWith(
                             fontWeight: FontWeight.w600,
                           ),
                         ),
-                        const SizedBox(height: 8),
+                        AppSpacing.v8,
                         SizedBox(
                           width: double.infinity,
                           child: SegmentedButton<String>(
@@ -522,15 +511,14 @@ class _AdminAddEmployeeScreenState extends State<AdminAddEmployeeScreen> {
                                 setState(() => _gender = set.first),
                           ),
                         ),
-                        const SizedBox(height: 16),
+                        AppSpacing.v16,
                         InkWell(
                           onTap: _pickDate,
                           borderRadius: BorderRadius.circular(12),
                           child: InputDecorator(
                             decoration: InputDecoration(
-                              labelText: AppLocalizations.of(
-                                context,
-                              ).dateOfBirth,
+                              labelText: AppLocalizations.of(context)
+                                  .dateOfBirth,
                               prefixIcon: const Icon(Icons.cake_outlined),
                               suffixIcon: const Icon(
                                 Icons.calendar_today_outlined,
@@ -540,43 +528,40 @@ class _AdminAddEmployeeScreenState extends State<AdminAddEmployeeScreen> {
                             child: Text(
                               _selectedDob != null
                                   ? '${_selectedDob!.day.toString().padLeft(2, '0')}/${_selectedDob!.month.toString().padLeft(2, '0')}/${_selectedDob!.year}'
-                                  : AppLocalizations.of(
-                                      context,
-                                    ).selectDateOfBirth,
+                                  : AppLocalizations.of(context)
+                                        .selectDateOfBirth,
                               style: TextStyle(
                                 color: _selectedDob != null
-                                    ? (isDark ? Colors.white : Colors.black87)
-                                    : Colors.grey,
+                                    ? (isDark
+                                          ? AppColors.white
+                                          : AppColors.black87)
+                                    : AppColors.grey,
                               ),
                             ),
                           ),
                         ),
-                        const SizedBox(height: 16),
+                        AppSpacing.v16,
                         TextFormField(
                           controller: _addressCtrl,
                           maxLines: 2,
                           decoration: InputDecoration(
-                            labelText: AppLocalizations.of(
-                              context,
-                            ).residentialAddress,
-                            hintText: AppLocalizations.of(
-                              context,
-                            ).streetAreaCityPincode,
+                            labelText: AppLocalizations.of(context)
+                                .residentialAddress,
+                            hintText: AppLocalizations.of(context)
+                                .streetAreaCityPincode,
                             prefixIcon: const Icon(Icons.home_outlined),
                             alignLabelWithHint: true,
                           ),
                         ),
-                        const SizedBox(height: 16),
+                        AppSpacing.v16,
                         TextFormField(
                           controller: _detailsCtrl,
                           maxLines: 2,
                           decoration: InputDecoration(
-                            labelText: AppLocalizations.of(
-                              context,
-                            ).notesQualifications,
-                            hintText: AppLocalizations.of(
-                              context,
-                            ).emergencyContactCertificationsQualifications,
+                            labelText: AppLocalizations.of(context)
+                                .notesQualifications,
+                            hintText: AppLocalizations.of(context)
+                                .emergencyContactCertificationsQualifications,
                             prefixIcon: const Icon(Icons.notes_outlined),
                             alignLabelWithHint: true,
                           ),
@@ -585,7 +570,7 @@ class _AdminAddEmployeeScreenState extends State<AdminAddEmployeeScreen> {
                     ),
                   ),
 
-                  const SizedBox(height: 20),
+                  AppSpacing.v20,
 
                   // Card 2: Compensation / Salary (Monthly or Yearly)
                   ModernCard(
@@ -600,7 +585,7 @@ class _AdminAddEmployeeScreenState extends State<AdminAddEmployeeScreen> {
                               color: theme.colorScheme.primary,
                               size: 20,
                             ),
-                            const SizedBox(width: 8),
+                            AppSpacing.h8,
                             Text(
                               AppLocalizations.of(context).compensationSalary,
                               style: theme.textTheme.titleMedium?.copyWith(
@@ -609,7 +594,7 @@ class _AdminAddEmployeeScreenState extends State<AdminAddEmployeeScreen> {
                             ),
                           ],
                         ),
-                        const SizedBox(height: 6),
+                        AppSpacing.v6,
                         Text(
                           AppLocalizations.of(
                             context,
@@ -620,30 +605,29 @@ class _AdminAddEmployeeScreenState extends State<AdminAddEmployeeScreen> {
                                 : AppTheme.textSecondaryLight,
                           ),
                         ),
-                        const SizedBox(height: 16),
+                        AppSpacing.v16,
                         TextFormField(
                           controller: _salaryCtrl,
                           keyboardType: const TextInputType.numberWithOptions(
                             decimal: true,
                           ),
                           decoration: InputDecoration(
-                            labelText: AppLocalizations.of(
-                              context,
-                            ).salaryAmount,
+                            labelText: AppLocalizations.of(context)
+                                .salaryAmount,
                             hintText: AppLocalizations.of(context).eG25000,
                             prefixIcon: const Icon(
                               Icons.account_balance_wallet_outlined,
                             ),
                           ),
                         ),
-                        const SizedBox(height: 16),
+                        AppSpacing.v16,
                         Text(
                           AppLocalizations.of(context).salaryFrequency,
                           style: theme.textTheme.labelMedium?.copyWith(
                             fontWeight: FontWeight.w600,
                           ),
                         ),
-                        const SizedBox(height: 8),
+                        AppSpacing.v8,
                         SizedBox(
                           width: double.infinity,
                           child: SegmentedButton<String>(
@@ -678,7 +662,7 @@ class _AdminAddEmployeeScreenState extends State<AdminAddEmployeeScreen> {
                     ),
                   ),
 
-                  const SizedBox(height: 20),
+                  AppSpacing.v20,
 
                   // Card 3: Shift & Work Schedule Controls
                   ModernCard(
@@ -693,7 +677,7 @@ class _AdminAddEmployeeScreenState extends State<AdminAddEmployeeScreen> {
                               color: theme.colorScheme.primary,
                               size: 20,
                             ),
-                            const SizedBox(width: 8),
+                            AppSpacing.h8,
                             Text(
                               AppLocalizations.of(context).shiftWorkStatus,
                               style: theme.textTheme.titleMedium?.copyWith(
@@ -702,7 +686,7 @@ class _AdminAddEmployeeScreenState extends State<AdminAddEmployeeScreen> {
                             ),
                           ],
                         ),
-                        const SizedBox(height: 12),
+                        AppSpacing.v12,
                         SwitchListTile(
                           contentPadding: EdgeInsets.zero,
                           title: Text(AppLocalizations.of(context).shiftActive),
@@ -724,10 +708,10 @@ class _AdminAddEmployeeScreenState extends State<AdminAddEmployeeScreen> {
                     ),
                   ),
 
-                  const SizedBox(height: 20),
+                  AppSpacing.v20,
 
                   // Card 4: Granular Operational Permissions
-                  const SizedBox(height: 32),
+                  AppSpacing.v32,
 
                   // Save Action Button
                   ModernButton(
@@ -740,7 +724,7 @@ class _AdminAddEmployeeScreenState extends State<AdminAddEmployeeScreen> {
                     onPressed: _isSaving ? null : _handleSave,
                   ),
 
-                  const SizedBox(height: 40),
+                  AppSpacing.v40,
                 ],
               ),
             ),

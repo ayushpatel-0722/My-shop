@@ -1,7 +1,9 @@
-import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:myshop/app/l10n/app_localizations.dart';
+import 'package:myshop/core/constants/app_colors.dart';
+import 'package:myshop/core/constants/app_spacing.dart';
 import 'package:myshop/core/widgets/app_toast.dart';
 
 import '../../../app/routes/app_router.dart';
@@ -101,6 +103,12 @@ class _AdminOrdersScreenState extends State<AdminOrdersScreen> {
           _StatusFilterBar(
             selected: _statusFilter,
             onChanged: (value) => setState(() => _statusFilter = value),
+            // Counts follow the date range and the search, so they always
+            // add up to what the list can show (only the status itself is
+            // left out, or every other chip would read 0).
+            inScope: (o) =>
+                orderInDateRange(o.createdAt, _dateRange) &&
+                _matches(o, _searchCtrl.text.trim()),
           ),
           Expanded(
             child: StreamBuilder<List<Order>>(
@@ -137,20 +145,17 @@ class _AdminOrdersScreenState extends State<AdminOrdersScreen> {
                   return _CenteredMessage(
                     icon: Icons.receipt_long_outlined,
                     message: AppLocalizations.of(context).noOrdersYet2,
-                    detail: AppLocalizations.of(
-                      context,
-                    ).ordersFromYourStoreWillAppearHereInstantly,
+                    detail: AppLocalizations.of(context)
+                        .ordersFromYourStoreWillAppearHereInstantly,
                   );
                 }
                 if (visible.isEmpty) {
                   return _CenteredMessage(
                     icon: Icons.filter_alt_off_outlined,
-                    message: AppLocalizations.of(
-                      context,
-                    ).noOrdersMatchTheseFilters,
-                    detail: AppLocalizations.of(
-                      context,
-                    ).clearTheSearchBoxOrPickAnotherStatus,
+                    message: AppLocalizations.of(context)
+                        .noOrdersMatchTheseFilters,
+                    detail: AppLocalizations.of(context)
+                        .clearTheSearchBoxOrPickAnotherStatus,
                   );
                 }
 
@@ -158,7 +163,7 @@ class _AdminOrdersScreenState extends State<AdminOrdersScreen> {
                   padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
                   children: [
                     _PipelineSummary(orders: all),
-                    const SizedBox(height: 20),
+                    AppSpacing.v20,
                     for (final status in _visibleColumns(visible))
                       _PipelineColumn(
                         status: status,
@@ -191,14 +196,23 @@ class _StatusFilterBar extends StatelessWidget {
   final String selected;
   final ValueChanged<String> onChanged;
 
-  const _StatusFilterBar({required this.selected, required this.onChanged});
+  /// Which orders count: the active date range and search.
+  final bool Function(Order order) inScope;
+
+  const _StatusFilterBar({
+    required this.selected,
+    required this.onChanged,
+    required this.inScope,
+  });
 
   @override
   Widget build(BuildContext context) {
     return StreamBuilder<List<Order>>(
       stream: repo.orders(companyId: AuthSession.currentUser?.companyId ?? ''),
       builder: (context, snap) {
-        final orders = snap.data ?? const <Order>[];
+        final orders = (snap.data ?? const <Order>[])
+            .where(inScope)
+            .toList(growable: false);
         int countOf(String status) =>
             orders.where((o) => o.orderStatus == status).length;
 
@@ -270,7 +284,7 @@ class _PipelineSummary extends StatelessWidget {
             color: const Color(0xFFD97706),
           ),
         ),
-        const SizedBox(width: 10),
+        AppSpacing.h10,
         Expanded(
           child: _Metric(
             label: l10n.allOrders,
@@ -279,7 +293,7 @@ class _PipelineSummary extends StatelessWidget {
             color: const Color(0xFF2563EB),
           ),
         ),
-        const SizedBox(width: 10),
+        AppSpacing.h10,
         Expanded(
           child: _Metric(
             label: l10n.revenue2,
@@ -326,7 +340,7 @@ class _Metric extends StatelessWidget {
           Row(
             children: [
               Icon(icon, size: isDesktop ? 20 : 16, color: color),
-              const SizedBox(width: 6),
+              AppSpacing.h6,
               Expanded(
                 child: Text(
                   label,
@@ -340,7 +354,7 @@ class _Metric extends StatelessWidget {
               ),
             ],
           ),
-          const SizedBox(height: 6),
+          AppSpacing.v6,
           FittedBox(
             fit: BoxFit.scaleDown,
             alignment: Alignment.centerLeft,
@@ -381,7 +395,7 @@ class _PipelineColumn extends StatelessWidget {
                   shape: BoxShape.circle,
                 ),
               ),
-              const SizedBox(width: 8),
+              AppSpacing.h8,
               Text(
                 orderStatusLabel(context, status),
                 style: const TextStyle(
@@ -389,7 +403,7 @@ class _PipelineColumn extends StatelessWidget {
                   fontSize: 16,
                 ),
               ),
-              const SizedBox(width: 8),
+              AppSpacing.h8,
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                 decoration: BoxDecoration(
@@ -407,19 +421,19 @@ class _PipelineColumn extends StatelessWidget {
               ),
             ],
           ),
-          const SizedBox(height: 10),
+          AppSpacing.v10,
           if (orders.isEmpty)
             Padding(
               padding: const EdgeInsets.symmetric(vertical: 8),
               child: Text(
                 AppLocalizations.of(context).nothingHere,
-                style: const TextStyle(color: Colors.grey, fontSize: 12),
+                style: const TextStyle(color: AppColors.grey, fontSize: 12),
               ),
             )
           else
             for (final order in orders) ...[
               _OrderCard(key: Key('order-card-${order.id}'), order: order),
-              const SizedBox(height: 8),
+              AppSpacing.v8,
             ],
         ],
       ),
@@ -480,7 +494,7 @@ class _Pill extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           Icon(icon, size: 14, color: color.shade800),
-          const SizedBox(width: 4),
+          AppSpacing.h4,
           Flexible(
             child: Text(
               text,
@@ -564,7 +578,7 @@ class _OrderCardState extends State<_OrderCard> {
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                       ),
-                      const SizedBox(height: 3),
+                      AppSpacing.v3,
                       Text.rich(
                         TextSpan(
                           children: [
@@ -578,7 +592,7 @@ class _OrderCardState extends State<_OrderCard> {
                             if (dateStr.isNotEmpty)
                               TextSpan(
                                 text: ' · $dateStr',
-                                style: const TextStyle(color: Colors.grey),
+                                style: const TextStyle(color: AppColors.grey),
                               ),
                           ],
                         ),
@@ -589,7 +603,7 @@ class _OrderCardState extends State<_OrderCard> {
                     ],
                   ),
                 ),
-                const SizedBox(width: 8),
+                AppSpacing.h8,
                 Text(
                   formatCurrency(order.totalAmount),
                   style: TextStyle(
@@ -600,7 +614,7 @@ class _OrderCardState extends State<_OrderCard> {
                 ),
               ],
             ),
-            const SizedBox(height: 10),
+            AppSpacing.v10,
 
             // Status and payment at a glance.
             Wrap(
@@ -617,8 +631,8 @@ class _OrderCardState extends State<_OrderCard> {
                             : Icons.help_outline),
                   text: 'Payment: ${order.paymentMethodDisplay}',
                   color: order.isPaid
-                      ? (order.isUpi ? Colors.indigo : Colors.teal)
-                      : Colors.grey,
+                      ? (order.isUpi ? AppColors.indigo : AppColors.teal)
+                      : AppColors.grey,
                 ),
                 _Pill(
                   icon: order.isPaid
@@ -628,46 +642,50 @@ class _OrderCardState extends State<_OrderCard> {
                             : Icons.schedule),
                   text: 'Status: ${order.paymentStatusDisplay.toUpperCase()}',
                   color: order.isPaid
-                      ? Colors.green
-                      : (order.isPaymentFailed ? Colors.red : Colors.orange),
+                      ? AppColors.green
+                      : (order.isPaymentFailed
+                            ? AppColors.red
+                            : AppColors.orange),
                 ),
                 _Pill(
                   icon: order.isSelfPickup
                       ? Icons.storefront_outlined
                       : Icons.local_shipping_outlined,
                   text: order.isSelfPickup ? 'Self Pickup' : 'Delivery',
-                  color: order.isSelfPickup ? Colors.blue : Colors.teal,
+                  color: order.isSelfPickup ? AppColors.blue : AppColors.teal,
                 ),
               ],
             ),
 
             if (order.isCancelled) ...[
-              const SizedBox(height: 8),
+              AppSpacing.v8,
               Container(
                 padding: const EdgeInsets.symmetric(
                   horizontal: 10,
                   vertical: 6,
                 ),
                 decoration: BoxDecoration(
-                  color: Colors.red.withValues(alpha: 0.08),
+                  color: AppColors.red.withValues(alpha: 0.08),
                   borderRadius: BorderRadius.circular(6),
-                  border: Border.all(color: Colors.red.withValues(alpha: 0.2)),
+                  border: Border.all(
+                    color: AppColors.red.withValues(alpha: 0.2),
+                  ),
                 ),
                 child: Row(
                   children: [
                     Icon(
                       Icons.cancel_outlined,
                       size: isDesktop ? 16 : 14,
-                      color: Colors.red.shade700,
+                      color: AppColors.red.shade700,
                     ),
-                    const SizedBox(width: 6),
+                    AppSpacing.h6,
                     Expanded(
                       child: Text(
                         'Cancelled${order.cancellationReason != null ? ": ${order.cancellationReason}" : ""}${order.cancelledAt != null ? " (${DateFormat('dd MMM, hh:mm a').format(order.cancelledAt!)})" : ""}',
                         style: TextStyle(
                           fontSize: isDesktop ? 13 : 12,
                           fontWeight: FontWeight.w500,
-                          color: Colors.red.shade800,
+                          color: AppColors.red.shade800,
                         ),
                       ),
                     ),
@@ -677,7 +695,7 @@ class _OrderCardState extends State<_OrderCard> {
             ],
 
             if (order.items.isNotEmpty) ...[
-              const SizedBox(height: 10),
+              AppSpacing.v10,
               Row(
                 children: [
                   Icon(
@@ -685,7 +703,7 @@ class _OrderCardState extends State<_OrderCard> {
                     size: 15,
                     color: theme.colorScheme.onSurfaceVariant,
                   ),
-                  const SizedBox(width: 6),
+                  AppSpacing.h6,
                   Expanded(
                     child: Text(
                       '${order.itemCount} item${order.itemCount == 1 ? '' : 's'}'
@@ -710,7 +728,7 @@ class _OrderCardState extends State<_OrderCard> {
               ),
 
             if (_isLoading) ...[
-              const SizedBox(height: 10),
+              AppSpacing.v10,
               const LinearProgressIndicator(),
             ],
 
@@ -751,7 +769,7 @@ class _OrderCardState extends State<_OrderCard> {
                         key: Key('order-advance-${order.id}'),
                         style: _primaryStyle.copyWith(
                           backgroundColor: WidgetStatePropertyAll(
-                            Colors.green.shade700,
+                            AppColors.green.shade700,
                           ),
                         ),
                         onPressed: _isLoading
@@ -791,21 +809,17 @@ class _OrderCardState extends State<_OrderCard> {
                       Row(
                         children: [
                           itemsBtn,
-                          const SizedBox(width: 8),
+                          AppSpacing.h8,
                           Expanded(child: detailsBtn),
-                          if (cancelBtn != null) ...[
-                            const SizedBox(width: 4),
-                            cancelBtn,
-                          ],
+                          if (cancelBtn != null) ...[AppSpacing.h4, cancelBtn],
                         ],
                       ),
                       if (showPay || forwardBtn != null) ...[
-                        const SizedBox(height: 8),
+                        AppSpacing.v8,
                         Row(
                           children: [
                             if (showPay) Expanded(child: payBtn),
-                            if (showPay && forwardBtn != null)
-                              const SizedBox(width: 8),
+                            if (showPay && forwardBtn != null) AppSpacing.h8,
                             if (forwardBtn != null) Expanded(child: forwardBtn),
                           ],
                         ),
@@ -816,15 +830,12 @@ class _OrderCardState extends State<_OrderCard> {
                 return Row(
                   children: [
                     itemsBtn,
-                    const SizedBox(width: 8),
+                    AppSpacing.h8,
                     detailsBtn,
                     const Spacer(),
-                    if (showPay) ...[payBtn, const SizedBox(width: 8)],
+                    if (showPay) ...[payBtn, AppSpacing.h8],
                     ?forwardBtn,
-                    if (cancelBtn != null) ...[
-                      const SizedBox(width: 4),
-                      cancelBtn,
-                    ],
+                    if (cancelBtn != null) ...[AppSpacing.h4, cancelBtn],
                   ],
                 );
               },
@@ -850,7 +861,7 @@ class _OrderCardState extends State<_OrderCard> {
           ),
           FilledButton(
             style: FilledButton.styleFrom(
-              backgroundColor: Colors.green.shade700,
+              backgroundColor: AppColors.green.shade700,
             ),
             onPressed: () => Navigator.pop(ctx, true),
             child: const Text('Confirm'),
@@ -872,7 +883,7 @@ class _OrderCardState extends State<_OrderCard> {
       ScaffoldMessenger.of(context).showAppToast(
         SnackBar(
           content: Text('Order ${order.reference} marked as Confirmed!'),
-          backgroundColor: Colors.green.shade800,
+          backgroundColor: AppColors.green.shade800,
         ),
       );
     } catch (e) {
@@ -880,7 +891,7 @@ class _OrderCardState extends State<_OrderCard> {
       ScaffoldMessenger.of(context).showAppToast(
         SnackBar(
           content: Text(AppLocalizations.of(context).couldNotUpdateOrder('$e')),
-          backgroundColor: Colors.red,
+          backgroundColor: AppColors.red,
         ),
       );
     } finally {
@@ -896,9 +907,8 @@ class _OrderCardState extends State<_OrderCard> {
       ScaffoldMessenger.of(context).showAppToast(
         SnackBar(
           content: Text(
-            AppLocalizations.of(
-              context,
-            ).order2(order.reference, orderStatusLabel(context, next)),
+            AppLocalizations.of(context)
+                .order2(order.reference, orderStatusLabel(context, next)),
           ),
         ),
       );
@@ -907,7 +917,7 @@ class _OrderCardState extends State<_OrderCard> {
       ScaffoldMessenger.of(context).showAppToast(
         SnackBar(
           content: Text(AppLocalizations.of(context).couldNotUpdateOrder('$e')),
-          backgroundColor: Colors.red,
+          backgroundColor: AppColors.red,
         ),
       );
     } finally {
@@ -926,13 +936,12 @@ class _OrderCardState extends State<_OrderCard> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              AppLocalizations.of(
-                context,
-              ).orderWillBeCancelledAndTheCustomerWillSeeItUnderCancelled(
-                order.reference,
-              ),
+              AppLocalizations.of(context)
+                  .orderWillBeCancelledAndTheCustomerWillSeeItUnderCancelled(
+                    order.reference,
+                  ),
             ),
-            const SizedBox(height: 14),
+            AppSpacing.v14,
             TextField(
               controller: reasonCtrl,
               decoration: const InputDecoration(
@@ -977,7 +986,7 @@ class _OrderCardState extends State<_OrderCard> {
       ScaffoldMessenger.of(context).showAppToast(
         SnackBar(
           content: Text('Order ${order.reference} cancelled.'),
-          backgroundColor: Colors.orange.shade800,
+          backgroundColor: AppColors.orange.shade800,
         ),
       );
     } catch (e) {
@@ -985,7 +994,7 @@ class _OrderCardState extends State<_OrderCard> {
       ScaffoldMessenger.of(context).showAppToast(
         SnackBar(
           content: Text(AppLocalizations.of(context).couldNotCancelOrder('$e')),
-          backgroundColor: Colors.red,
+          backgroundColor: AppColors.red,
         ),
       );
     } finally {
@@ -1013,17 +1022,17 @@ class _CenteredMessage extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(icon, size: 52, color: Colors.grey),
-            const SizedBox(height: 12),
+            Icon(icon, size: 52, color: AppColors.grey),
+            AppSpacing.v12,
             Text(
               message,
               style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
             ),
-            const SizedBox(height: 6),
+            AppSpacing.v6,
             Text(
               detail,
               textAlign: TextAlign.center,
-              style: const TextStyle(color: Colors.grey),
+              style: const TextStyle(color: AppColors.grey),
             ),
           ],
         ),
@@ -1076,12 +1085,12 @@ class _OrderReviewSummaryState extends State<_OrderReviewSummary> {
                   ? theme.colorScheme.surfaceContainerHighest.withValues(
                       alpha: 0.5,
                     )
-                  : Colors.amber.withValues(alpha: 0.1),
+                  : AppColors.amber.withValues(alpha: 0.1),
               borderRadius: BorderRadius.circular(8),
               border: Border.all(
                 color: reviews.isEmpty
                     ? theme.colorScheme.outlineVariant
-                    : Colors.amber.withValues(alpha: 0.4),
+                    : AppColors.amber.withValues(alpha: 0.4),
               ),
             ),
             child: reviews.isEmpty
@@ -1092,7 +1101,7 @@ class _OrderReviewSummaryState extends State<_OrderReviewSummary> {
                         size: 15,
                         color: theme.colorScheme.onSurfaceVariant,
                       ),
-                      const SizedBox(width: 6),
+                      AppSpacing.h6,
                       Text(
                         'Waiting for customer review',
                         style: TextStyle(
@@ -1129,9 +1138,9 @@ class _OrderReviewSummaryState extends State<_OrderReviewSummary> {
                       ? Icons.star_rounded
                       : Icons.star_border_rounded,
                   size: 16,
-                  color: Colors.amber.shade700,
+                  color: AppColors.amber.shade700,
                 ),
-              const SizedBox(width: 6),
+              AppSpacing.h6,
               Expanded(
                 child: Text(
                   [
@@ -1140,7 +1149,7 @@ class _OrderReviewSummaryState extends State<_OrderReviewSummary> {
                   ].join(' · '),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(fontSize: 11.5, color: Colors.grey),
+                  style: const TextStyle(fontSize: 11.5, color: AppColors.grey),
                 ),
               ),
             ],

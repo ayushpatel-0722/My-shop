@@ -1,4 +1,6 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:myshop/core/constants/app_colors.dart';
+import 'package:myshop/core/constants/app_spacing.dart';
 import 'package:myshop/core/widgets/app_toast.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 
@@ -137,8 +139,12 @@ class _EntityQrShareDialogState extends State<EntityQrShareDialog> {
           SnackBar(
             content: Row(
               children: [
-                const Icon(Icons.download_done, color: Colors.white, size: 18),
-                const SizedBox(width: 8),
+                const Icon(
+                  Icons.download_done,
+                  color: AppColors.white,
+                  size: 18,
+                ),
+                AppSpacing.h8,
                 Expanded(
                   child: Text(
                     path != null
@@ -164,7 +170,7 @@ class _EntityQrShareDialogState extends State<EntityQrShareDialog> {
 
     return Dialog(
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-      backgroundColor: Colors.white,
+      backgroundColor: AppColors.white,
       insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 480),
@@ -201,13 +207,17 @@ class _EntityQrShareDialogState extends State<EntityQrShareDialog> {
                     ),
                   ),
                   IconButton(
-                    icon: const Icon(Icons.close, size: 20, color: Colors.grey),
+                    icon: const Icon(
+                      Icons.close,
+                      size: 20,
+                      color: AppColors.grey,
+                    ),
                     visualDensity: VisualDensity.compact,
                     onPressed: () => Navigator.of(context).pop(),
                   ),
                 ],
               ),
-              const SizedBox(height: 10),
+              AppSpacing.v10,
 
               // Title and Shop context
               Text(
@@ -215,20 +225,23 @@ class _EntityQrShareDialogState extends State<EntityQrShareDialog> {
                 style: const TextStyle(
                   fontSize: 18,
                   fontWeight: FontWeight.w800,
-                  color: Color(0xFF1E2229),
+                  color: AppColors.textPrimary,
                   height: 1.2,
                 ),
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
               ),
               if (widget.shopName.isNotEmpty || widget.subtitle != null) ...[
-                const SizedBox(height: 4),
+                AppSpacing.v4,
                 Text(
                   widget.subtitle ?? 'Shop: ${widget.shopName}',
-                  style: TextStyle(fontSize: 13, color: Colors.grey.shade600),
+                  style: TextStyle(
+                    fontSize: 13,
+                    color: AppColors.grey.shade600,
+                  ),
                 ),
               ],
-              const SizedBox(height: 14),
+              AppSpacing.v14,
 
               // QR Code Card (Inside RepaintBoundary for high-res export)
               Center(
@@ -237,15 +250,15 @@ class _EntityQrShareDialogState extends State<EntityQrShareDialog> {
                   child: Container(
                     padding: const EdgeInsets.all(16),
                     decoration: BoxDecoration(
-                      color: Colors.white,
+                      color: AppColors.white,
                       borderRadius: BorderRadius.circular(16),
                       border: Border.all(
-                        color: Colors.grey.shade300,
+                        color: AppColors.grey.shade300,
                         width: 1.2,
                       ),
                       boxShadow: [
                         BoxShadow(
-                          color: Colors.black.withValues(alpha: 0.05),
+                          color: AppColors.black.withValues(alpha: 0.05),
                           blurRadius: 10,
                           offset: const Offset(0, 4),
                         ),
@@ -256,18 +269,22 @@ class _EntityQrShareDialogState extends State<EntityQrShareDialog> {
                             data: _currentUrl,
                             version: QrVersions.auto,
                             size: 210,
-                            backgroundColor: Colors.white,
+                            backgroundColor: AppColors.white,
                             eyeStyle: QrEyeStyle(
                               eyeShape: _qrStyle == 2
                                   ? QrEyeShape.circle
                                   : QrEyeShape.square,
-                              color: _qrStyle == 1 ? _themeColor : Colors.black,
+                              color: _qrStyle == 1
+                                  ? _themeColor
+                                  : AppColors.black,
                             ),
                             dataModuleStyle: QrDataModuleStyle(
                               dataModuleShape: _qrStyle == 2
                                   ? QrDataModuleShape.circle
                                   : QrDataModuleShape.square,
-                              color: _qrStyle == 1 ? _themeColor : Colors.black,
+                              color: _qrStyle == 1
+                                  ? _themeColor
+                                  : AppColors.black,
                             ),
                           )
                         : SizedBox(
@@ -280,15 +297,15 @@ class _EntityQrShareDialogState extends State<EntityQrShareDialog> {
                                   const Icon(
                                     Icons.link_off,
                                     size: 40,
-                                    color: Colors.grey,
+                                    color: AppColors.grey,
                                   ),
-                                  const SizedBox(height: 8),
+                                  AppSpacing.v8,
                                   Text(
                                     'Cannot generate QR code.\nShop ID is required.',
                                     textAlign: TextAlign.center,
                                     style: TextStyle(
                                       fontSize: 12,
-                                      color: Colors.grey.shade600,
+                                      color: AppColors.grey.shade600,
                                     ),
                                   ),
                                 ],
@@ -298,20 +315,20 @@ class _EntityQrShareDialogState extends State<EntityQrShareDialog> {
                   ),
                 ),
               ),
-              const SizedBox(height: 12),
+              AppSpacing.v12,
 
               // Style Switcher Chips
               Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   _styleChip(0, 'B&W (Printable)'),
-                  const SizedBox(width: 8),
+                  AppSpacing.h8,
                   _styleChip(1, 'Branded'),
-                  const SizedBox(width: 8),
+                  AppSpacing.h8,
                   _styleChip(2, 'Rounded'),
                 ],
               ),
-              const SizedBox(height: 14),
+              AppSpacing.v14,
 
               // URL Display Box
               Container(
@@ -320,9 +337,9 @@ class _EntityQrShareDialogState extends State<EntityQrShareDialog> {
                   vertical: 10,
                 ),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFF8FAFC),
+                  color: AppColors.slate50,
                   borderRadius: BorderRadius.circular(10),
-                  border: Border.all(color: const Color(0xFFE2E8F0)),
+                  border: Border.all(color: AppColors.slate200),
                 ),
                 child: Row(
                   children: [
@@ -337,10 +354,10 @@ class _EntityQrShareDialogState extends State<EntityQrShareDialog> {
                             style: const TextStyle(
                               fontSize: 10.5,
                               fontWeight: FontWeight.bold,
-                              color: Color(0xFF64748B),
+                              color: AppColors.slate500,
                             ),
                           ),
-                          const SizedBox(height: 2),
+                          AppSpacing.v2,
                           SelectableText(
                             isUrlValid ? _currentUrl : 'Invalid URL parameters',
                             style: TextStyle(
@@ -348,7 +365,7 @@ class _EntityQrShareDialogState extends State<EntityQrShareDialog> {
                               fontWeight: FontWeight.w600,
                               color: isUrlValid
                                   ? const Color(0xFF0F172A)
-                                  : Colors.red,
+                                  : AppColors.red,
                             ),
                           ),
                         ],
@@ -367,7 +384,7 @@ class _EntityQrShareDialogState extends State<EntityQrShareDialog> {
                   ],
                 ),
               ),
-              const SizedBox(height: 12),
+              AppSpacing.v12,
 
               // Protocol Toggle (Public HTTPS vs App Scheme)
               Row(
@@ -376,10 +393,10 @@ class _EntityQrShareDialogState extends State<EntityQrShareDialog> {
                   const Expanded(
                     child: Text(
                       'Use custom app scheme (ecommerce://)',
-                      style: TextStyle(fontSize: 12, color: Color(0xFF475569)),
+                      style: TextStyle(fontSize: 12, color: AppColors.slate600),
                     ),
                   ),
-                  const SizedBox(width: 8),
+                  AppSpacing.h8,
                   Switch(
                     value: _useCustomScheme,
                     activeThumbColor: _themeColor,
@@ -421,7 +438,7 @@ class _EntityQrShareDialogState extends State<EntityQrShareDialog> {
                             height: 14,
                             child: CircularProgressIndicator(
                               strokeWidth: 2,
-                              color: Colors.white,
+                              color: AppColors.white,
                             ),
                           )
                         : const Icon(Icons.download, size: 16),
@@ -444,7 +461,7 @@ class _EntityQrShareDialogState extends State<EntityQrShareDialog> {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
         decoration: BoxDecoration(
-          color: active ? _themeColor : const Color(0xFFF1F5F9),
+          color: active ? _themeColor : AppColors.slate100,
           borderRadius: BorderRadius.circular(16),
         ),
         child: Text(
@@ -452,7 +469,7 @@ class _EntityQrShareDialogState extends State<EntityQrShareDialog> {
           style: TextStyle(
             fontSize: 11,
             fontWeight: active ? FontWeight.bold : FontWeight.normal,
-            color: active ? Colors.white : const Color(0xFF475569),
+            color: active ? AppColors.white : AppColors.slate600,
           ),
         ),
       ),

@@ -1,6 +1,8 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:myshop/core/constants/app_colors.dart';
+import 'package:myshop/core/constants/app_spacing.dart';
 import 'package:myshop/core/widgets/app_toast.dart';
 
 import '../../../app/l10n/app_localizations.dart';
@@ -77,7 +79,7 @@ class _UserSignupScreenState extends State<UserSignupScreen> {
                         errorText: _nameError,
                       ),
                     ),
-                    const SizedBox(height: 16),
+                    AppSpacing.v16,
                     TextField(
                       controller: _mobileCtrl,
                       readOnly: _otpSent || _busy || isAuthenticating,
@@ -109,7 +111,7 @@ class _UserSignupScreenState extends State<UserSignupScreen> {
                       ),
                     ),
                     if (_otpSent) ...[
-                      const SizedBox(height: 16),
+                      AppSpacing.v16,
                       TextField(
                         controller: _otpCtrl,
                         keyboardType: TextInputType.number,
@@ -125,13 +127,12 @@ class _UserSignupScreenState extends State<UserSignupScreen> {
                           hintText: '------',
                           prefixIcon: const Icon(Icons.pin_outlined),
                           errorText: _otpError,
-                          helperText: AppLocalizations.of(
-                            context,
-                          ).enterThe6DigitCodeSentViaSms,
+                          helperText: AppLocalizations.of(context)
+                              .enterThe6DigitCodeSentViaSms,
                         ),
                       ),
                     ],
-                    const SizedBox(height: 24),
+                    AppSpacing.v24,
                     ElevatedButton(
                       onPressed: (_busy || isAuthenticating)
                           ? null
@@ -151,7 +152,7 @@ class _UserSignupScreenState extends State<UserSignupScreen> {
                         onPressed: (_busy || isAuthenticating) ? null : _resend,
                         child: Text(l10n.resendOtp),
                       ),
-                    const SizedBox(height: 20),
+                    AppSpacing.v20,
                     Row(
                       children: [
                         const Expanded(child: Divider()),
@@ -160,7 +161,7 @@ class _UserSignupScreenState extends State<UserSignupScreen> {
                           child: Text(
                             AppLocalizations.of(context).or,
                             style: const TextStyle(
-                              color: Colors.grey,
+                              color: AppColors.grey,
                               fontWeight: FontWeight.bold,
                             ),
                           ),
@@ -168,11 +169,11 @@ class _UserSignupScreenState extends State<UserSignupScreen> {
                         const Expanded(child: Divider()),
                       ],
                     ),
-                    const SizedBox(height: 20),
+                    AppSpacing.v20,
                     OutlinedButton.icon(
                       style: OutlinedButton.styleFrom(
                         padding: const EdgeInsets.symmetric(vertical: 14),
-                        side: BorderSide(color: Colors.grey.shade300),
+                        side: BorderSide(color: AppColors.grey.shade300),
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(12),
                         ),
@@ -186,7 +187,7 @@ class _UserSignupScreenState extends State<UserSignupScreen> {
                           : const Icon(
                               Icons.g_mobiledata,
                               size: 28,
-                              color: Colors.red,
+                              color: AppColors.red,
                             ),
                       label: Text(
                         isAuthenticating
@@ -203,7 +204,7 @@ class _UserSignupScreenState extends State<UserSignupScreen> {
                               context,
                             ),
                     ),
-                    const SizedBox(height: 20),
+                    AppSpacing.v20,
                     TextButton(
                       onPressed: () => context.go(AppRoutes.userLogin),
                       child: Text(
@@ -255,9 +256,8 @@ class _UserSignupScreenState extends State<UserSignupScreen> {
     if (mobile.isEmpty) {
       mobileErr = AppLocalizations.of(context).pleaseEnterYourMobileNumber;
     } else if (!_isValidMobile(mobile)) {
-      mobileErr = AppLocalizations.of(
-        context,
-      ).enterAValid10DigitIndianMobileNumberEG9876543210;
+      mobileErr = AppLocalizations.of(context)
+          .enterAValid10DigitIndianMobileNumberEG9876543210;
     }
 
     if (nameErr != null || mobileErr != null) {
@@ -265,9 +265,8 @@ class _UserSignupScreenState extends State<UserSignupScreen> {
         _nameError = nameErr;
         _mobileError = mobileErr;
       });
-      ScaffoldMessenger.of(
-        context,
-      ).showAppToast(SnackBar(content: Text(nameErr ?? mobileErr ?? '')));
+      ScaffoldMessenger.of(context)
+          .showAppToast(SnackBar(content: Text(nameErr ?? mobileErr ?? '')));
       return;
     }
 
@@ -302,9 +301,8 @@ class _UserSignupScreenState extends State<UserSignupScreen> {
         ScaffoldMessenger.of(context).showAppToast(
           SnackBar(
             content: Text(
-              AppLocalizations.of(
-                context,
-              ).error(e.toString().replaceFirst('Exception: ', '')),
+              AppLocalizations.of(context)
+                  .error(e.toString().replaceFirst('Exception: ', '')),
             ),
           ),
         );

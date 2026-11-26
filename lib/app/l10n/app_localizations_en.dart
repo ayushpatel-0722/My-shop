@@ -10,7 +10,7 @@ class AppLocalizationsEn extends AppLocalizations {
   AppLocalizationsEn([String locale = 'en']) : super(locale);
 
   @override
-  String get appTitle => 'Bazaar';
+  String get appTitle => 'Bynora';
 
   @override
   String get appSubtitle => 'Multi-tenant commerce platform';
@@ -1736,7 +1736,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get weight50mg100mg250mg500mg => 'Weight (50mg, 100mg, 250mg, 500mg)';
 
   @override
-  String get welcomeToBazaar => 'Welcome to Bazaar';
+  String get welcomeToBazaar => 'Welcome to Bynora';
 
   @override
   String get wordDocx => 'Word (.docx)';

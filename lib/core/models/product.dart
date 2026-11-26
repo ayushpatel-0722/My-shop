@@ -713,15 +713,15 @@ class Product {
         .toList(),
     variants: asMapList(map['variants']).map(ProductVariant.fromMap).toList(),
     options: asMapList(map['options']).map(ProductOption.fromMap).toList(),
-    specifications: asMapList(
-      map['specifications'],
-    ).map(ProductSpec.fromMap).toList(),
-    highlights: asMapList(
-      map['highlights'],
-    ).map(HighlightItem.fromMap).toList(),
-    allDetails: asMapList(
-      map['allDetails'],
-    ).map(DetailSection.fromMap).toList(),
+    specifications: asMapList(map['specifications'])
+        .map(ProductSpec.fromMap)
+        .toList(),
+    highlights: asMapList(map['highlights'])
+        .map(HighlightItem.fromMap)
+        .toList(),
+    allDetails: asMapList(map['allDetails'])
+        .map(DetailSection.fromMap)
+        .toList(),
     policy: asString(map['policy']),
     sku: asString(map['sku']),
     color: asString(map['color']),
@@ -729,7 +729,9 @@ class Product {
     isUnlimitedStock: asBool(map['isUnlimitedStock']),
     isRecommended: asBool(map['isRecommended']),
     isPublished: map['isPublished'] is bool ? map['isPublished'] as bool : true,
-    minimumQuantity: asInt(map['minimumQuantity'], 1) <= 0 ? 1 : asInt(map['minimumQuantity'], 1),
+    minimumQuantity: asInt(map['minimumQuantity'], 1) <= 0
+        ? 1
+        : asInt(map['minimumQuantity'], 1),
     addOns: asMapList(map['addOns']).map(ProductAddOn.fromMap).toList(),
     addOnSelection: AddOnSelectionType.normalize(map['addOnSelection']),
   );
@@ -839,4 +841,3 @@ bool isProductAvailable(Product product) {
   final minQty = product.minimumQuantity > 0 ? product.minimumQuantity : 1;
   return product.stock >= minQty && product.stock > 0;
 }
-

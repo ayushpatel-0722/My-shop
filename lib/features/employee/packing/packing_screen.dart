@@ -1,8 +1,10 @@
-import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:myshop/core/constants/app_colors.dart';
+import 'package:myshop/core/constants/app_spacing.dart';
 import 'package:myshop/core/widgets/addon_lines.dart';
 import 'package:myshop/core/widgets/app_toast.dart';
 
@@ -235,14 +237,14 @@ class _PackingScreenState extends State<PackingScreen> {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Expanded(flex: 3, child: items),
-                              const SizedBox(width: 20),
+                              AppSpacing.h20,
                               Expanded(
                                 flex: 2,
                                 child: Column(
                                   children: [
                                     for (final w in side) ...[
                                       w,
-                                      const SizedBox(height: 16),
+                                      AppSpacing.v16,
                                     ],
                                   ],
                                 ),
@@ -251,10 +253,7 @@ class _PackingScreenState extends State<PackingScreen> {
                           )
                         : Column(
                             children: [
-                              for (final w in side) ...[
-                                w,
-                                const SizedBox(height: 12),
-                              ],
+                              for (final w in side) ...[w, AppSpacing.v12],
                               items,
                             ],
                           ),
@@ -317,7 +316,7 @@ class _Panel extends StatelessWidget {
             Row(
               children: [
                 Icon(icon, size: 20, color: theme.colorScheme.primary),
-                const SizedBox(width: 8),
+                AppSpacing.h8,
                 Expanded(
                   child: Text(
                     title,
@@ -331,7 +330,7 @@ class _Panel extends StatelessWidget {
                 ?trailing,
               ],
             ),
-            const SizedBox(height: 12),
+            AppSpacing.v12,
             child,
           ],
         ),
@@ -433,7 +432,7 @@ class _Step extends StatelessWidget {
               child: Container(
                 height: 2,
                 color: first
-                    ? Colors.transparent
+                    ? AppColors.transparent
                     : (reached ? scheme.primary : scheme.outlineVariant),
               ),
             ),
@@ -464,13 +463,13 @@ class _Step extends StatelessWidget {
               child: Container(
                 height: 2,
                 color: last
-                    ? Colors.transparent
+                    ? AppColors.transparent
                     : (done ? scheme.primary : scheme.outlineVariant),
               ),
             ),
           ],
         ),
-        const SizedBox(height: 6),
+        AppSpacing.v6,
         Text(
           label,
           textAlign: TextAlign.center,
@@ -626,7 +625,7 @@ class _InfoRow extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Icon(icon, size: 18, color: theme.colorScheme.outline),
-          const SizedBox(width: 10),
+          AppSpacing.h10,
           SizedBox(
             width: 92,
             child: Text(label, style: theme.textTheme.bodySmall),
@@ -646,7 +645,11 @@ class _InfoRow extends StatelessWidget {
               },
               child: const Padding(
                 padding: EdgeInsets.all(4),
-                child: Icon(Icons.copy_rounded, size: 15, color: Colors.grey),
+                child: Icon(
+                  Icons.copy_rounded,
+                  size: 15,
+                  color: AppColors.grey,
+                ),
               ),
             ),
         ],
@@ -706,13 +709,13 @@ class _ItemsCard extends StatelessWidget {
                 minHeight: 6,
               ),
             ),
-            const SizedBox(height: 6),
+            AppSpacing.v6,
             Text(
               l10n.empPackedProgress(doneCount, total),
               key: const Key('packing-progress'),
               style: Theme.of(context).textTheme.bodySmall,
             ),
-            const SizedBox(height: 10),
+            AppSpacing.v10,
           ],
           if (lockedOpen && total > 0)
             Padding(
@@ -720,7 +723,7 @@ class _ItemsCard extends StatelessWidget {
               child: Row(
                 children: [
                   const Icon(Icons.info_outline, size: 16),
-                  const SizedBox(width: 6),
+                  AppSpacing.h6,
                   Expanded(
                     child: Text(
                       l10n.empStartToCheck,
@@ -813,7 +816,7 @@ class _ItemRow extends StatelessWidget {
                         ),
                 ),
               ),
-              const SizedBox(width: 12),
+              AppSpacing.h12,
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -849,7 +852,7 @@ class _ItemRow extends StatelessWidget {
                   ],
                 ),
               ),
-              const SizedBox(width: 8),
+              AppSpacing.h8,
               Container(
                 key: Key('packing-qty-$index'),
                 padding: const EdgeInsets.symmetric(

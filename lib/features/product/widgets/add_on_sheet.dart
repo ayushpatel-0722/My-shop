@@ -1,4 +1,6 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:myshop/core/constants/app_colors.dart';
+import 'package:myshop/core/constants/app_spacing.dart';
 
 import '../../../app/l10n/app_localizations.dart';
 import '../../../core/domain/addon_rules.dart';
@@ -160,14 +162,14 @@ class _AddOnSheetState extends State<AddOnSheet> {
                     fontWeight: FontWeight.w700,
                   ),
                 ),
-                const SizedBox(height: 2),
+                AppSpacing.v2,
                 Text(
                   radio ? l10n.addOnsPickOne : l10n.addOnsPickAny,
                   style: theme.textTheme.bodySmall?.copyWith(
                     color: theme.colorScheme.onSurfaceVariant,
                   ),
                 ),
-                const SizedBox(height: 8),
+                AppSpacing.v8,
                 for (final a in addOns) _option(theme, a, radio),
                 const Divider(height: 28),
                 _priceRow(l10n.addOnsProductPrice, _money(baseLine)),
@@ -229,7 +231,7 @@ class _AddOnSheetState extends State<AddOnSheet> {
           height: 64,
           borderRadius: BorderRadius.circular(10),
         ),
-        const SizedBox(width: 12),
+        AppSpacing.h12,
         Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -244,7 +246,7 @@ class _AddOnSheetState extends State<AddOnSheet> {
               ),
               if (label.isNotEmpty)
                 Text(label, style: theme.textTheme.bodySmall),
-              const SizedBox(height: 4),
+              AppSpacing.v4,
               Text(
                 _money(item.effectivePrice),
                 key: const Key('addon-product-price'),
@@ -266,7 +268,7 @@ class _AddOnSheetState extends State<AddOnSheet> {
     final minQ = _product.minimumQuantity > 0 ? _product.minimumQuantity : 1;
     return Container(
       decoration: BoxDecoration(
-        border: Border.all(color: Colors.grey.shade300),
+        border: Border.all(color: AppColors.grey.shade300),
         borderRadius: BorderRadius.circular(10),
       ),
       child: Row(
@@ -350,7 +352,7 @@ class _AddOnSheetState extends State<AddOnSheet> {
                     ? theme.colorScheme.primary
                     : theme.colorScheme.onSurfaceVariant,
               ),
-              const SizedBox(width: 10),
+              AppSpacing.h10,
               if (a.hasImage) ...[
                 AppProductImage(
                   url: a.imageUrl,
@@ -358,7 +360,7 @@ class _AddOnSheetState extends State<AddOnSheet> {
                   height: 44,
                   borderRadius: BorderRadius.circular(8),
                 ),
-                const SizedBox(width: 10),
+                AppSpacing.h10,
               ],
               Expanded(
                 child: Column(
@@ -380,7 +382,7 @@ class _AddOnSheetState extends State<AddOnSheet> {
                   ],
                 ),
               ),
-              const SizedBox(width: 8),
+              AppSpacing.h8,
               Column(
                 crossAxisAlignment: CrossAxisAlignment.end,
                 children: [

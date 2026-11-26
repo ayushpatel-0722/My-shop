@@ -1,9 +1,9 @@
 {
-    "name": "myshop",
-    "short_name": "myshop",
+    "name": "Bynora",
+    "short_name": "Bynora",
     "start_url": ".",
     "display": "standalone",
-    "background_color": "#0175C2",
+    "background_color": "#FFFFFF",
     "theme_color": "#0175C2",
     "description": "A new Flutter project.",
     "orientation": "portrait-primary",

@@ -1,5 +1,8 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:myshop/core/cache/app_images.dart';
+import 'package:myshop/core/constants/app_colors.dart';
+import 'package:myshop/core/constants/app_spacing.dart';
 
 import '../../../app/l10n/app_localizations.dart';
 import '../../../app/routes/app_router.dart';
@@ -52,22 +55,22 @@ class AdminBannersScreen extends StatelessWidget {
                     Icon(
                       Icons.image_outlined,
                       size: 64,
-                      color: Colors.grey.shade400,
+                      color: AppColors.grey.shade400,
                     ),
-                    const SizedBox(height: 16),
+                    AppSpacing.v16,
                     Text(
                       AppLocalizations.of(context).noOfferBanners,
                       style: theme.textTheme.titleMedium?.copyWith(
-                        color: Colors.grey.shade700,
+                        color: AppColors.grey.shade700,
                       ),
                     ),
-                    const SizedBox(height: 8),
+                    AppSpacing.v8,
                     const Text(
                       'Promote seasonal discounts, products, or collections by creating a banner.',
                       textAlign: TextAlign.center,
-                      style: TextStyle(color: Colors.grey),
+                      style: TextStyle(color: AppColors.grey),
                     ),
-                    const SizedBox(height: 16),
+                    AppSpacing.v16,
                     FilledButton.icon(
                       icon: const Icon(Icons.add),
                       label: const Text('Create First Banner'),
@@ -84,11 +87,17 @@ class AdminBannersScreen extends StatelessWidget {
               constraints: const BoxConstraints(maxWidth: 800),
               child: ListView.separated(
                 padding: const EdgeInsets.all(16),
+                scrollCacheExtent: const ScrollCacheExtent.pixels(800),
                 itemCount: list.length,
-                separatorBuilder: (_, _) => const SizedBox(height: 16),
+                separatorBuilder: (_, _) => AppSpacing.v16,
                 itemBuilder: (context, i) {
                   final banner = list[i];
-                  return _BannerCard(banner: banner, companyId: companyId);
+                  return _BannerCard(
+                    banner: banner,
+                    companyId: companyId,
+                    onEdit: () =>
+                        _showCreateSheet(context, companyId, banner: banner),
+                  );
                 },
               ),
             ),
@@ -98,14 +107,18 @@ class AdminBannersScreen extends StatelessWidget {
     );
   }
 
-  void _showCreateSheet(BuildContext context, String companyId) {
+  void _showCreateSheet(
+    BuildContext context,
+    String companyId, {
+    OfferBanner? banner,
+  }) {
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
       ),
-      builder: (_) => _CreateBannerSheet(companyId: companyId),
+      builder: (_) => _CreateBannerSheet(companyId: companyId, initial: banner),
     );
   }
 }
@@ -113,8 +126,13 @@ class AdminBannersScreen extends StatelessWidget {
 class _BannerCard extends StatelessWidget {
   final OfferBanner banner;
   final String companyId;
+  final VoidCallback onEdit;
 
-  const _BannerCard({required this.banner, required this.companyId});
+  const _BannerCard({
+    required this.banner,
+    required this.companyId,
+    required this.onEdit,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -140,20 +158,13 @@ class _BannerCard extends StatelessWidget {
                 alpha: 0.4,
               ),
               child: banner.image.isNotEmpty
-                  ? Image.network(
+                  ? AppNetworkImage(
                       banner.image,
                       fit: BoxFit.cover,
-                      loadingBuilder: (ctx, child, progress) {
-                        if (progress == null) return child;
-                        return Center(
-                          child: CircularProgressIndicator(
-                            value: progress.expectedTotalBytes != null
-                                ? progress.cumulativeBytesLoaded /
-                                      progress.expectedTotalBytes!
-                                : null,
-                          ),
-                        );
-                      },
+                      decodeWidth: 800,
+                      placeholder: const Center(
+                        child: CircularProgressIndicator(),
+                      ),
                       errorBuilder: (ctx, error, stackTrace) => Center(
                         child: Column(
                           mainAxisSize: MainAxisSize.min,
@@ -161,14 +172,14 @@ class _BannerCard extends StatelessWidget {
                             const Icon(
                               Icons.broken_image_outlined,
                               size: 40,
-                              color: Colors.grey,
+                              color: AppColors.grey,
                             ),
-                            const SizedBox(height: 6),
+                            AppSpacing.v6,
                             Text(
                               'Failed to load image',
                               style: TextStyle(
                                 fontSize: 12,
-                                color: Colors.grey.shade600,
+                                color: AppColors.grey.shade600,
                               ),
                             ),
                           ],
@@ -179,7 +190,7 @@ class _BannerCard extends StatelessWidget {
                       child: Icon(
                         Icons.image_not_supported_outlined,
                         size: 48,
-                        color: Colors.grey,
+                        color: AppColors.grey,
                       ),
                     ),
             ),
@@ -215,14 +226,14 @@ class _BannerCard extends StatelessWidget {
                               ),
                             ),
                           ),
-                          const SizedBox(width: 8),
+                          AppSpacing.h8,
                           Container(
                             padding: const EdgeInsets.symmetric(
                               horizontal: 6,
                               vertical: 3,
                             ),
                             decoration: BoxDecoration(
-                              color: Colors.grey.withValues(alpha: 0.15),
+                              color: AppColors.grey.withValues(alpha: 0.15),
                               borderRadius: BorderRadius.circular(4),
                             ),
                             child: Text(
@@ -235,14 +246,14 @@ class _BannerCard extends StatelessWidget {
                           ),
                         ],
                       ),
-                      const SizedBox(height: 6),
+                      AppSpacing.v6,
                       if (banner.targetProdId != null &&
                           banner.targetProdId!.isNotEmpty)
                         Text(
                           'Target Product: ${banner.targetProdId}',
                           style: TextStyle(
                             fontSize: 12,
-                            color: Colors.grey.shade700,
+                            color: AppColors.grey.shade700,
                           ),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
@@ -253,13 +264,19 @@ class _BannerCard extends StatelessWidget {
                           'Target Category: ${banner.targetCatId}',
                           style: TextStyle(
                             fontSize: 12,
-                            color: Colors.grey.shade700,
+                            color: AppColors.grey.shade700,
                           ),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                         ),
                     ],
                   ),
+                ),
+                IconButton(
+                  key: Key('edit-banner-${banner.id}'),
+                  icon: const Icon(Icons.edit_outlined),
+                  tooltip: 'Edit Banner',
+                  onPressed: onEdit,
                 ),
                 IconButton(
                   icon: Icon(
@@ -314,7 +331,7 @@ class _BannerCard extends StatelessWidget {
       ScaffoldMessenger.of(context).showAppToast(
         SnackBar(
           content: Text('Failed to delete banner: $e'),
-          backgroundColor: Colors.red,
+          backgroundColor: AppColors.red,
         ),
       );
     }
@@ -323,7 +340,10 @@ class _BannerCard extends StatelessWidget {
 
 class _CreateBannerSheet extends StatefulWidget {
   final String companyId;
-  const _CreateBannerSheet({required this.companyId});
+
+  /// The banner being edited; null creates a new one.
+  final OfferBanner? initial;
+  const _CreateBannerSheet({required this.companyId, this.initial});
 
   @override
   State<_CreateBannerSheet> createState() => _CreateBannerSheetState();
@@ -337,11 +357,36 @@ class _CreateBannerSheetState extends State<_CreateBannerSheet> {
   String? _targetCatId;
   bool _isSaving = false;
   AppPickedImage? _pickedImage;
+  final _targetCtrl = TextEditingController();
+
+  bool get _isEditing => widget.initial != null;
+
+  @override
+  void initState() {
+    super.initState();
+    final b = widget.initial;
+    if (b == null) return;
+    _imageUrlCtrl.text = b.image;
+    _priorityCtrl.text = '${b.priority}';
+    _actionType = b.actionType == BannerActionType.category
+        ? 'category'
+        : b.actionType == BannerActionType.externalUrl
+        ? 'external_url'
+        : 'product';
+    _targetProdId = b.targetProdId;
+    _targetCatId = b.targetCatId;
+    _targetCtrl.text = switch (_actionType) {
+      'category' => b.targetCatId ?? '',
+      'product' => b.targetProdId ?? '',
+      _ => '',
+    };
+  }
 
   @override
   void dispose() {
     _imageUrlCtrl.dispose();
     _priorityCtrl.dispose();
+    _targetCtrl.dispose();
     super.dispose();
   }
 
@@ -361,7 +406,7 @@ class _CreateBannerSheetState extends State<_CreateBannerSheet> {
         ScaffoldMessenger.of(context).showAppToast(
           SnackBar(
             content: Text(e.toString().replaceAll('Exception: ', '')),
-            backgroundColor: Colors.red.shade700,
+            backgroundColor: AppColors.red.shade700,
           ),
         );
       }
@@ -384,7 +429,7 @@ class _CreateBannerSheetState extends State<_CreateBannerSheet> {
         ScaffoldMessenger.of(context).showAppToast(
           SnackBar(
             content: Text(e.toString().replaceAll('Exception: ', '')),
-            backgroundColor: Colors.red.shade700,
+            backgroundColor: AppColors.red.shade700,
           ),
         );
       }
@@ -412,7 +457,9 @@ class _CreateBannerSheetState extends State<_CreateBannerSheet> {
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 Text(
-                  AppLocalizations.of(context).createOfferBanner,
+                  _isEditing
+                      ? 'Edit Offer Banner'
+                      : AppLocalizations.of(context).createOfferBanner,
                   style: theme.textTheme.titleMedium?.copyWith(
                     fontWeight: FontWeight.bold,
                   ),
@@ -423,7 +470,7 @@ class _CreateBannerSheetState extends State<_CreateBannerSheet> {
                 ),
               ],
             ),
-            const SizedBox(height: 12),
+            AppSpacing.v12,
 
             // Live 16:9 Image Preview
             Container(
@@ -451,7 +498,7 @@ class _CreateBannerSheetState extends State<_CreateBannerSheet> {
                                 'Invalid or inaccessible image URL',
                                 style: TextStyle(
                                   fontSize: 12,
-                                  color: Colors.grey.shade600,
+                                  color: AppColors.grey.shade600,
                                 ),
                               ),
                             ),
@@ -469,21 +516,21 @@ class _CreateBannerSheetState extends State<_CreateBannerSheet> {
                                 Icon(
                                   Icons.add_photo_alternate_outlined,
                                   size: 32,
-                                  color: Colors.grey.shade500,
+                                  color: AppColors.grey.shade500,
                                 ),
-                                const SizedBox(height: 4),
+                                AppSpacing.v4,
                                 Text(
                                   'Select from gallery, camera, or enter URL below',
                                   style: TextStyle(
                                     fontSize: 12,
-                                    color: Colors.grey.shade600,
+                                    color: AppColors.grey.shade600,
                                   ),
                                 ),
                               ],
                             ),
                           )),
             ),
-            const SizedBox(height: 10),
+            AppSpacing.v10,
             Wrap(
               spacing: 8,
               runSpacing: 8,
@@ -506,15 +553,19 @@ class _CreateBannerSheetState extends State<_CreateBannerSheet> {
                       _pickedImage = null;
                       _imageUrlCtrl.clear();
                     }),
-                    icon: const Icon(Icons.close, size: 18, color: Colors.red),
+                    icon: const Icon(
+                      Icons.close,
+                      size: 18,
+                      color: AppColors.red,
+                    ),
                     label: const Text(
                       'Clear Image',
-                      style: TextStyle(color: Colors.red),
+                      style: TextStyle(color: AppColors.red),
                     ),
                   ),
               ],
             ),
-            const SizedBox(height: 14),
+            AppSpacing.v14,
 
             TextField(
               controller: _imageUrlCtrl,
@@ -526,7 +577,7 @@ class _CreateBannerSheetState extends State<_CreateBannerSheet> {
               ),
               onChanged: (_) => setState(() {}),
             ),
-            const SizedBox(height: 12),
+            AppSpacing.v12,
 
             Row(
               children: [
@@ -557,7 +608,7 @@ class _CreateBannerSheetState extends State<_CreateBannerSheet> {
                         setState(() => _actionType = v ?? 'product'),
                   ),
                 ),
-                const SizedBox(width: 10),
+                AppSpacing.h10,
                 Expanded(
                   flex: 2,
                   child: TextField(
@@ -572,9 +623,10 @@ class _CreateBannerSheetState extends State<_CreateBannerSheet> {
                 ),
               ],
             ),
-            const SizedBox(height: 12),
+            AppSpacing.v12,
 
             TextField(
+              controller: _targetCtrl,
               decoration: InputDecoration(
                 labelText: _actionType == 'category'
                     ? AppLocalizations.of(context).categoryId
@@ -592,7 +644,7 @@ class _CreateBannerSheetState extends State<_CreateBannerSheet> {
                 }
               }),
             ),
-            const SizedBox(height: 20),
+            AppSpacing.v20,
 
             FilledButton(
               onPressed: _isSaving ? null : _saveBanner,
@@ -602,7 +654,7 @@ class _CreateBannerSheetState extends State<_CreateBannerSheet> {
                       height: 20,
                       child: CircularProgressIndicator(
                         strokeWidth: 2,
-                        color: Colors.white,
+                        color: AppColors.white,
                       ),
                     )
                   : Text(AppLocalizations.of(context).save),
@@ -638,7 +690,7 @@ class _CreateBannerSheetState extends State<_CreateBannerSheet> {
 
       await repo.saveBanner(
         OfferBanner(
-          id: '',
+          id: widget.initial?.id ?? '',
           companyId: widget.companyId,
           image: url,
           actionType: _actionType == 'category'
@@ -658,9 +710,8 @@ class _CreateBannerSheetState extends State<_CreateBannerSheet> {
       );
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(
-        context,
-      ).showAppToast(SnackBar(content: Text('Failed to save banner: $e')));
+      ScaffoldMessenger.of(context)
+          .showAppToast(SnackBar(content: Text('Failed to save banner: $e')));
     } finally {
       if (mounted) setState(() => _isSaving = false);
     }

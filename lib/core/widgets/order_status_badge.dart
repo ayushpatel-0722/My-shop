@@ -1,4 +1,5 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:myshop/core/constants/app_colors.dart';
 
 import '../../app/l10n/app_localizations.dart';
 import '../models/order.dart';
@@ -58,12 +59,12 @@ Color orderStatusColor(String status) {
     case OrderStatus.delivered:
       return const Color(0xFF0E9AA7);
     case OrderStatus.completed:
-      return const Color(0xFF1E8F66);
+      return AppColors.success;
     case OrderStatus.cancelled:
-      return const Color(0xFFDC2626);
+      return AppColors.danger;
     case OrderStatus.pending:
     default:
-      return const Color(0xFFFF5247);
+      return AppColors.primary;
   }
 }
 

@@ -1,7 +1,9 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:myshop/app/theme/app_theme.dart';
+import 'package:myshop/core/constants/app_colors.dart';
+import 'package:myshop/core/constants/app_spacing.dart';
 import 'package:myshop/core/utils/favorite_actions.dart';
 import 'package:myshop/core/widgets/addon_lines.dart';
 import 'package:myshop/core/widgets/app_toast.dart';
@@ -91,9 +93,9 @@ class CartScreen extends StatelessWidget {
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
                     const Icon(Icons.shopping_cart_outlined, size: 64),
-                    const SizedBox(height: 12),
+                    AppSpacing.v12,
                     Text(AppLocalizations.of(context).yourCartIsEmpty),
-                    const SizedBox(height: 12),
+                    AppSpacing.v12,
                     FilledButton(
                       onPressed: () => context.go(AppRoutes.home),
                       child: Text(l10n.home),
@@ -120,12 +122,12 @@ class CartScreen extends StatelessWidget {
                             _companyHeader(entry.key),
                             for (final item in entry.value)
                               _CartLineCard(item: item, companyId: entry.key),
-                            const SizedBox(height: 12),
+                            AppSpacing.v12,
                           ],
                         ],
                       ),
                     ),
-                    const SizedBox(width: 24),
+                    AppSpacing.h24,
                     SizedBox(
                       width: 360,
                       child: _desktopCartSummary(context, state),
@@ -147,7 +149,7 @@ class CartScreen extends StatelessWidget {
                         _companyHeader(entry.key),
                         for (final item in entry.value)
                           _CartLineCard(item: item, companyId: entry.key),
-                        const SizedBox(height: 12),
+                        AppSpacing.v12,
                       ],
                     ],
                   ),
@@ -170,10 +172,10 @@ class CartScreen extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        color: isDark ? const Color(0xFF1E293B) : Colors.white,
+        color: isDark ? AppColors.slate800 : AppColors.white,
         borderRadius: BorderRadius.circular(16),
         border: Border.all(
-          color: isDark ? const Color(0xFF334155) : const Color(0xFFE2E8F0),
+          color: isDark ? AppColors.slate700 : AppColors.slate200,
         ),
         boxShadow: const [
           BoxShadow(
@@ -191,13 +193,13 @@ class CartScreen extends StatelessWidget {
             l10n.summary,
             style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
           ),
-          const SizedBox(height: 16),
+          AppSpacing.v16,
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Text(
                 'Items (${state.totalItems}):',
-                style: const TextStyle(fontSize: 14, color: Color(0xFF64748B)),
+                style: const TextStyle(fontSize: 14, color: AppColors.slate500),
               ),
               Text(
                 formatCurrency(summary.totalMrp),
@@ -209,7 +211,7 @@ class CartScreen extends StatelessWidget {
             ],
           ),
           if (summary.totalDiscount > 0) ...[
-            const SizedBox(height: 8),
+            AppSpacing.v8,
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
@@ -244,18 +246,18 @@ class CartScreen extends StatelessWidget {
                 style: const TextStyle(
                   fontSize: 20,
                   fontWeight: FontWeight.bold,
-                  color: Color(0xFFFF5247),
+                  color: AppColors.primary,
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 20),
+          AppSpacing.v20,
           SizedBox(
             width: double.infinity,
             height: 48,
             child: FilledButton(
               style: FilledButton.styleFrom(
-                backgroundColor: const Color(0xFFFF5247),
+                backgroundColor: AppColors.primary,
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(12),
                 ),
@@ -285,37 +287,36 @@ class CartScreen extends StatelessWidget {
             Container(
               padding: const EdgeInsets.all(20),
               decoration: const BoxDecoration(
-                color: Color(0xFFFFEBEA),
+                color: AppColors.primarySoft,
                 shape: BoxShape.circle,
               ),
               child: const Icon(
                 Icons.shopping_cart_outlined,
                 size: 56,
-                color: Color(0xFFFF5247),
+                color: AppColors.primary,
               ),
             ),
-            const SizedBox(height: 20),
+            AppSpacing.v20,
             Text(
               AppLocalizations.of(context).signInToViewCart,
               style: const TextStyle(
                 fontSize: 20,
                 fontWeight: FontWeight.bold,
-                color: Color(0xFF1E2229),
+                color: AppColors.textPrimary,
               ),
             ),
-            const SizedBox(height: 8),
+            AppSpacing.v8,
             Text(
-              AppLocalizations.of(
-                context,
-              ).addProductsToYourCartAfterSigningInToContinueCheckout,
+              AppLocalizations.of(context)
+                  .addProductsToYourCartAfterSigningInToContinueCheckout,
               textAlign: TextAlign.center,
-              style: const TextStyle(fontSize: 14, color: Color(0xFF6B7280)),
+              style: const TextStyle(fontSize: 14, color: AppColors.gray500),
             ),
-            const SizedBox(height: 24),
+            AppSpacing.v24,
             ElevatedButton.icon(
               style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFFFF5247),
-                foregroundColor: Colors.white,
+                backgroundColor: AppColors.primary,
+                foregroundColor: AppColors.white,
                 padding: const EdgeInsets.symmetric(
                   horizontal: 28,
                   vertical: 14,
@@ -360,7 +361,7 @@ class CartScreen extends StatelessWidget {
           return Row(
             children: [
               const Icon(Icons.storefront, size: 18),
-              const SizedBox(width: 8),
+              AppSpacing.h8,
               Text(
                 name,
                 style: const TextStyle(
@@ -383,8 +384,8 @@ class CartScreen extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        boxShadow: const [BoxShadow(color: Colors.black12, blurRadius: 8)],
-        color: isDark ? AppTheme.surfaceContainerDark : Colors.white,
+        boxShadow: const [BoxShadow(color: AppColors.black12, blurRadius: 8)],
+        color: isDark ? AppTheme.surfaceContainerDark : AppColors.white,
       ),
       child: SafeArea(
         child: Row(
@@ -397,21 +398,20 @@ class CartScreen extends StatelessWidget {
                     children: [
                       Text(
                         l10n.totalAmount,
-                        style: const TextStyle(color: Colors.grey),
+                        style: const TextStyle(color: AppColors.grey),
                       ),
                       if (summary.totalDiscount > 0) ...[
-                        const SizedBox(width: 8),
+                        AppSpacing.h8,
                         Flexible(
                           child: Text(
-                            AppLocalizations.of(
-                              context,
-                            ).youSave(formatCurrency(summary.totalDiscount)),
+                            AppLocalizations.of(context)
+                                .youSave(formatCurrency(summary.totalDiscount)),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: TextStyle(
                               fontSize: 11.5,
                               fontWeight: FontWeight.w600,
-                              color: Colors.green.shade700,
+                              color: AppColors.green.shade700,
                             ),
                           ),
                         ),
@@ -428,17 +428,17 @@ class CartScreen extends StatelessWidget {
                           fontSize: 20,
                           fontWeight: FontWeight.bold,
                           color: isDark
-                              ? Colors.white
+                              ? AppColors.white
                               : const Color(0xFF0F172A),
                         ),
                       ),
                       if (summary.totalDiscount > 0) ...[
-                        const SizedBox(width: 8),
+                        AppSpacing.h8,
                         Text(
                           formatCurrency(summary.totalMrp),
                           style: const TextStyle(
                             fontSize: 12.5,
-                            color: Colors.grey,
+                            color: AppColors.grey,
                             decoration: TextDecoration.lineThrough,
                           ),
                         ),
@@ -535,7 +535,7 @@ class _CartLineCard extends StatelessWidget {
                 TextButton(
                   onPressed: () => Navigator.of(ctx).pop(true),
                   style: TextButton.styleFrom(
-                    foregroundColor: const Color(0xFFDC2626),
+                    foregroundColor: AppColors.danger,
                   ),
                   child: const Text('Remove'),
                 ),
@@ -567,26 +567,26 @@ class _CartLineCard extends StatelessWidget {
       alignment: Alignment.centerRight,
       padding: const EdgeInsets.only(right: 20),
       decoration: BoxDecoration(
-        color: const Color(0xFFDC2626),
+        color: AppColors.danger,
         borderRadius: BorderRadius.circular(14),
       ),
       child: const Column(
         mainAxisAlignment: MainAxisAlignment.center,
         crossAxisAlignment: CrossAxisAlignment.end,
         children: [
-          Icon(Icons.bookmark_add_outlined, color: Colors.white70, size: 16),
-          SizedBox(height: 2),
+          Icon(Icons.bookmark_add_outlined, color: AppColors.white70, size: 16),
+          AppSpacing.v2,
           Text(
             'Move to Wishlist?',
-            style: TextStyle(color: Colors.white70, fontSize: 10),
+            style: TextStyle(color: AppColors.white70, fontSize: 10),
           ),
-          SizedBox(height: 6),
-          Icon(Icons.delete_outline, color: Colors.white, size: 26),
-          SizedBox(height: 2),
+          AppSpacing.v6,
+          Icon(Icons.delete_outline, color: AppColors.white, size: 26),
+          AppSpacing.v2,
           Text(
             'Remove',
             style: TextStyle(
-              color: Colors.white,
+              color: AppColors.white,
               fontSize: 12,
               fontWeight: FontWeight.bold,
             ),
@@ -605,10 +605,10 @@ class _CartLineCard extends StatelessWidget {
         margin: const EdgeInsets.only(bottom: 10),
         padding: const EdgeInsets.all(12),
         decoration: BoxDecoration(
-          color: isDark ? AppTheme.surfaceContainerDark : Colors.white,
+          color: isDark ? AppTheme.surfaceContainerDark : AppColors.white,
           borderRadius: BorderRadius.circular(14),
           border: Border.all(
-            color: isDark ? AppTheme.borderDark : const Color(0xFFE2E8F0),
+            color: isDark ? AppTheme.borderDark : AppColors.slate200,
           ),
           boxShadow: const [
             BoxShadow(
@@ -637,7 +637,7 @@ class _CartLineCard extends StatelessWidget {
                 ),
               ),
             ),
-            const SizedBox(width: 12),
+            AppSpacing.h12,
 
             // Details, stepper and live subtotal.
             Expanded(
@@ -657,8 +657,8 @@ class _CartLineCard extends StatelessWidget {
                             fontWeight: FontWeight.bold,
                             fontSize: 14,
                             color: isDark
-                                ? Colors.white
-                                : const Color(0xFF1E2229),
+                                ? AppColors.white
+                                : AppColors.textPrimary,
                           ),
                         ),
                       ),
@@ -670,13 +670,13 @@ class _CartLineCard extends StatelessWidget {
                           child: Icon(
                             Icons.close,
                             size: 16,
-                            color: Color(0xFF94A3B8),
+                            color: AppColors.slate400,
                           ),
                         ),
                       ),
                     ],
                   ),
-                  const SizedBox(height: 2),
+                  AppSpacing.v2,
 
                   // Variant label (e.g. "500g") / pack size.
                   if (item.subLabel.isNotEmpty) ...[
@@ -687,17 +687,15 @@ class _CartLineCard extends StatelessWidget {
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
                         fontSize: 11.5,
-                        color: isDark
-                            ? const Color(0xFF94A3B8)
-                            : const Color(0xFF64748B),
+                        color: isDark ? AppColors.slate400 : AppColors.slate500,
                       ),
                     ),
-                    const SizedBox(height: 6),
+                    AppSpacing.v6,
                   ],
 
                   if (item.addOns.isNotEmpty) ...[
                     AddOnLines(addOns: item.addOns),
-                    const SizedBox(height: 6),
+                    AppSpacing.v6,
                   ],
 
                   // Unit price of ONE pack + strikethrough MRP — always
@@ -710,26 +708,26 @@ class _CartLineCard extends StatelessWidget {
                         style: TextStyle(
                           fontSize: 11.5,
                           color: isDark
-                              ? const Color(0xFF94A3B8)
-                              : const Color(0xFF64748B),
+                              ? AppColors.slate400
+                              : AppColors.slate500,
                         ),
                       ),
                       if (item.effectiveMrp > item.effectivePrice) ...[
-                        const SizedBox(width: 6),
+                        AppSpacing.h6,
                         Text(
                           formatCurrency(item.effectiveMrp),
                           style: TextStyle(
                             fontSize: 11,
                             color: isDark
-                                ? const Color(0xFF64748B)
-                                : const Color(0xFF94A3B8),
+                                ? AppColors.slate500
+                                : AppColors.slate400,
                             decoration: TextDecoration.lineThrough,
                           ),
                         ),
                       ],
                     ],
                   ),
-                  const SizedBox(height: 8),
+                  AppSpacing.v8,
 
                   // Stepper (quantity of packs) + live subtotal.
                   Row(
@@ -745,7 +743,7 @@ class _CartLineCard extends StatelessWidget {
                         onTapQty: handleEditQuantity,
                       ),
                       if (stockWarning != null) ...[
-                        const SizedBox(width: 8),
+                        AppSpacing.h8,
                         Container(
                           key: Key('stock-warning-${item.cartKey}'),
                           padding: const EdgeInsets.symmetric(
@@ -775,7 +773,7 @@ class _CartLineCard extends StatelessWidget {
                           fontSize: 15,
                           fontWeight: FontWeight.w800,
                           color: isDark
-                              ? Colors.white
+                              ? AppColors.white
                               : const Color(0xFF0F172A),
                         ),
                       ),
@@ -787,16 +785,15 @@ class _CartLineCard extends StatelessWidget {
                     Padding(
                       padding: const EdgeInsets.only(top: 4),
                       child: Text(
-                        AppLocalizations.of(
-                          context,
-                        ).total2(item.totalUnitLabel),
+                        AppLocalizations.of(context)
+                            .total2(item.totalUnitLabel),
                         key: Key('cart-total-unit-${item.cartKey}'),
                         style: TextStyle(
                           fontSize: 11,
                           fontWeight: FontWeight.w600,
                           color: isDark
-                              ? const Color(0xFF94A3B8)
-                              : const Color(0xFF64748B),
+                              ? AppColors.slate400
+                              : AppColors.slate500,
                         ),
                       ),
                     ),
@@ -808,7 +805,7 @@ class _CartLineCard extends StatelessWidget {
                         AppLocalizations.of(context).outOfStock,
                         style: const TextStyle(
                           fontSize: 11,
-                          color: Colors.redAccent,
+                          color: AppColors.redAccent,
                           fontWeight: FontWeight.bold,
                         ),
                       ),
@@ -823,8 +820,8 @@ class _CartLineCard extends StatelessWidget {
   }
 
   Widget _thumbFallback(bool isDark) => Container(
-    color: isDark ? AppTheme.surfaceDark : Colors.grey.shade100,
-    child: const Icon(Icons.shopping_bag_outlined, color: Colors.grey),
+    color: isDark ? AppTheme.surfaceDark : AppColors.grey.shade100,
+    child: const Icon(Icons.shopping_bag_outlined, color: AppColors.grey),
   );
 
   /// "₹300 / 500g" — the price of ONE stepper step, taken from the variant
@@ -901,14 +898,14 @@ class _Stepper extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final fg = isDark ? Colors.white70 : const Color(0xFF475569);
-    final dim = isDark ? Colors.white24 : const Color(0xFFCBD5E1);
+    final fg = isDark ? AppColors.white70 : AppColors.slate600;
+    final dim = isDark ? AppColors.white24 : AppColors.slate300;
     return Container(
       decoration: BoxDecoration(
-        color: isDark ? AppTheme.surfaceDark : const Color(0xFFF8FAFC),
+        color: isDark ? AppTheme.surfaceDark : AppColors.slate50,
         borderRadius: BorderRadius.circular(8),
         border: Border.all(
-          color: isDark ? AppTheme.borderDark : const Color(0xFFCBD5E1),
+          color: isDark ? AppTheme.borderDark : AppColors.slate300,
         ),
       ),
       child: Row(
@@ -940,7 +937,7 @@ class _Stepper extends StatelessWidget {
                   style: TextStyle(
                     fontWeight: FontWeight.bold,
                     fontSize: 13,
-                    color: isDark ? Colors.white : const Color(0xFF1E293B),
+                    color: isDark ? AppColors.white : AppColors.slate800,
                   ),
                 ),
               ),

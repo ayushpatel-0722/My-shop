@@ -1,6 +1,9 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:myshop/core/constants/app_colors.dart';
+import 'package:myshop/core/constants/app_constants.dart';
+import 'package:myshop/core/constants/app_spacing.dart';
 
 import '../../../app/l10n/app_localizations.dart';
 import '../../../app/routes/app_router.dart';
@@ -104,9 +107,9 @@ class _WebHeaderState extends State<WebHeader> {
               : address.name)
         : null;
 
-    final bg = isDark ? const Color(0xFF0F172A) : Colors.white;
-    final border = isDark ? const Color(0xFF1E293B) : const Color(0xFFE5E7EB);
-    const accent = Color(0xFFFF5247);
+    final bg = isDark ? const Color(0xFF0F172A) : AppColors.white;
+    final border = isDark ? AppColors.slate800 : AppColors.gray200;
+    const accent = AppColors.primary;
 
     return Container(
       decoration: BoxDecoration(
@@ -114,7 +117,7 @@ class _WebHeaderState extends State<WebHeader> {
         border: Border(bottom: BorderSide(color: border, width: 1)),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: isDark ? 0.3 : 0.06),
+            color: AppColors.black.withValues(alpha: isDark ? 0.3 : 0.06),
             blurRadius: 12,
             offset: const Offset(0, 2),
           ),
@@ -138,7 +141,7 @@ class _WebHeaderState extends State<WebHeader> {
                       context.push('${AppRoutes.home}?showLocation=1'),
                 ),
 
-                const SizedBox(width: 20),
+                AppSpacing.h20,
 
                 // ── Center: Search bar (fluid full-width) ─────────────────
                 Expanded(
@@ -152,7 +155,7 @@ class _WebHeaderState extends State<WebHeader> {
                   ),
                 ),
 
-                const SizedBox(width: 20),
+                AppSpacing.h20,
 
                 // Admins previewing the shopper app get a way back.
                 const BackToAdminButton(),
@@ -212,25 +215,25 @@ class _LogoSection extends StatelessWidget {
                       width: 38,
                       height: 38,
                       decoration: BoxDecoration(
-                        color: const Color(0xFFFF5247),
+                        color: AppColors.primary,
                         borderRadius: BorderRadius.circular(8),
                       ),
                       alignment: Alignment.center,
                       child: const Icon(
                         Icons.storefront,
-                        color: Colors.white,
+                        color: AppColors.white,
                         size: 22,
                       ),
                     ),
                   ),
                 ),
-                const SizedBox(width: 10),
+                AppSpacing.h10,
                 const Text(
-                  'MyShop',
+                  AppConstants.appName,
                   style: TextStyle(
                     fontSize: 20,
                     fontWeight: FontWeight.w900,
-                    color: Color(0xFFFF5247),
+                    color: AppColors.primary,
                     letterSpacing: -0.4,
                   ),
                 ),
@@ -241,20 +244,16 @@ class _LogoSection extends StatelessWidget {
 
         // Location pill (only if address exists)
         if (locationLabel != null) ...[
-          const SizedBox(width: 12),
+          AppSpacing.h12,
           GestureDetector(
             onTap: onLocationTap,
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
               decoration: BoxDecoration(
-                color: isDark
-                    ? const Color(0xFF1E293B)
-                    : const Color(0xFFF3F4F6),
+                color: isDark ? AppColors.slate800 : const Color(0xFFF3F4F6),
                 borderRadius: BorderRadius.circular(20),
                 border: Border.all(
-                  color: isDark
-                      ? const Color(0xFF334155)
-                      : const Color(0xFFE5E7EB),
+                  color: isDark ? AppColors.slate700 : AppColors.gray200,
                 ),
               ),
               child: Row(
@@ -263,9 +262,9 @@ class _LogoSection extends StatelessWidget {
                   const Icon(
                     Icons.location_on,
                     size: 13,
-                    color: Color(0xFFFF5247),
+                    color: AppColors.primary,
                   ),
-                  const SizedBox(width: 4),
+                  AppSpacing.h4,
                   ConstrainedBox(
                     constraints: const BoxConstraints(maxWidth: 120),
                     child: Text(
@@ -276,18 +275,16 @@ class _LogoSection extends StatelessWidget {
                         fontSize: 12,
                         fontWeight: FontWeight.w500,
                         color: isDark
-                            ? const Color(0xFFCBD5E1)
+                            ? AppColors.slate300
                             : const Color(0xFF374151),
                       ),
                     ),
                   ),
-                  const SizedBox(width: 2),
+                  AppSpacing.h2,
                   Icon(
                     Icons.keyboard_arrow_down,
                     size: 14,
-                    color: isDark
-                        ? const Color(0xFF94A3B8)
-                        : const Color(0xFF6B7280),
+                    color: isDark ? AppColors.slate400 : AppColors.gray500,
                   ),
                 ],
               ),
@@ -322,14 +319,12 @@ class _SearchBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final borderColor = focused
-        ? const Color(0xFFFF5247)
+        ? AppColors.primary
         : isDark
-        ? const Color(0xFF334155)
+        ? AppColors.slate700
         : const Color(0xFFD1D5DB);
 
-    final fillColor = isDark
-        ? const Color(0xFF1E293B)
-        : const Color(0xFFF9FAFB);
+    final fillColor = isDark ? AppColors.slate800 : const Color(0xFFF9FAFB);
 
     return AnimatedContainer(
       duration: const Duration(milliseconds: 180),
@@ -342,7 +337,7 @@ class _SearchBar extends StatelessWidget {
         boxShadow: focused
             ? [
                 BoxShadow(
-                  color: const Color(0xFFFF5247).withValues(alpha: 0.15),
+                  color: AppColors.primary.withValues(alpha: 0.15),
                   blurRadius: 8,
                   offset: const Offset(0, 2),
                 ),
@@ -360,69 +355,70 @@ class _SearchBar extends StatelessWidget {
               focusNode: focusNode,
               textInputAction: TextInputAction.search,
               onSubmitted: onSubmit,
-            style: TextStyle(
-              fontSize: 14,
-              color: isDark ? Colors.white : const Color(0xFF111827),
-            ),
-            decoration: InputDecoration(
-              hintText: l10n.searchProductsCategoriesOrStores,
-              hintStyle: TextStyle(
+              style: TextStyle(
                 fontSize: 14,
-                color: isDark
-                    ? const Color(0xFF64748B)
-                    : const Color(0xFF9CA3AF),
+                color: isDark ? AppColors.white : const Color(0xFF111827),
               ),
-              prefixIcon: const Icon(
-                Icons.search,
-                color: Color(0xFFFF5247),
-                size: 20,
-              ),
-              suffixIconConstraints: const BoxConstraints(minWidth: 50, minHeight: 40),
-              suffixIcon: ClipRect(
-                child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  if (hasText)
-                    IconButton(
-                      icon: Icon(
-                        Icons.close,
-                        size: 18,
-                        color: isDark
-                            ? const Color(0xFF94A3B8)
-                            : const Color(0xFF6B7280),
-                      ),
-                      tooltip: 'Clear',
-                      onPressed: () => controller.clear(),
-                    ),
-                  Material(
-                    color: const Color(0xFFFF5247),
-                    child: InkWell(
-                      onTap: () => onSubmit(controller.text),
-                      child: Container(
-                        height: 42,
-                        padding: const EdgeInsets.symmetric(horizontal: 16),
-                        alignment: Alignment.center,
-                        child: const Icon(
-                          Icons.arrow_forward_rounded,
-                          color: Colors.white,
-                          size: 18,
+              decoration: InputDecoration(
+                hintText: l10n.searchProductsCategoriesOrStores,
+                hintStyle: TextStyle(
+                  fontSize: 14,
+                  color: isDark ? AppColors.slate500 : AppColors.gray400,
+                ),
+                prefixIcon: const Icon(
+                  Icons.search,
+                  color: AppColors.primary,
+                  size: 20,
+                ),
+                suffixIconConstraints: const BoxConstraints(
+                  minWidth: 50,
+                  minHeight: 40,
+                ),
+                suffixIcon: ClipRect(
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      if (hasText)
+                        IconButton(
+                          icon: Icon(
+                            Icons.close,
+                            size: 18,
+                            color: isDark
+                                ? AppColors.slate400
+                                : AppColors.gray500,
+                          ),
+                          tooltip: 'Clear',
+                          onPressed: () => controller.clear(),
+                        ),
+                      Material(
+                        color: AppColors.primary,
+                        child: InkWell(
+                          onTap: () => onSubmit(controller.text),
+                          child: Container(
+                            height: 42,
+                            padding: const EdgeInsets.symmetric(horizontal: 16),
+                            alignment: Alignment.center,
+                            child: const Icon(
+                              Icons.arrow_forward_rounded,
+                              color: AppColors.white,
+                              size: 18,
+                            ),
+                          ),
                         ),
                       ),
-                    ),
+                    ],
                   ),
-                ],
+                ),
+                border: InputBorder.none,
+                contentPadding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 10,
+                ),
               ),
             ),
-            border: InputBorder.none,
-              contentPadding: const EdgeInsets.symmetric(
-                horizontal: 16,
-                vertical: 10,
-              ),
-            ),
-          ),
-        );
-      },
-    ),
+          );
+        },
+      ),
     );
   }
 }
@@ -447,9 +443,7 @@ class _NavActions extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final labelColor = isDark
-        ? const Color(0xFFCBD5E1)
-        : const Color(0xFF374151);
+    final labelColor = isDark ? AppColors.slate300 : const Color(0xFF374151);
     final activeColor = accent;
 
     return Row(
@@ -489,7 +483,7 @@ class _NavActions extends StatelessWidget {
             onAuthenticated: () => context.go(AppRoutes.orders),
           ),
         ),
-        const SizedBox(width: 4),
+        AppSpacing.h4,
 
         // Notifications icon
         _NotificationButton(isDark: isDark),
@@ -497,7 +491,7 @@ class _NavActions extends StatelessWidget {
         // Cart with badge
         _CartButton(isDark: isDark, accent: accent),
 
-        const SizedBox(width: 4),
+        AppSpacing.h4,
 
         // Account avatar / login
         _AccountButton(user: user, isDark: isDark, accent: accent),
@@ -556,9 +550,9 @@ class _NavItemState extends State<_NavItem> {
                 ? widget.activeColor.withValues(alpha: 0.08)
                 : _hovered
                 ? (widget.isDark
-                      ? Colors.white.withValues(alpha: 0.05)
-                      : Colors.black.withValues(alpha: 0.04))
-                : Colors.transparent,
+                      ? AppColors.white.withValues(alpha: 0.05)
+                      : AppColors.black.withValues(alpha: 0.04))
+                : AppColors.transparent,
             borderRadius: BorderRadius.circular(8),
           ),
           child: Column(
@@ -569,7 +563,7 @@ class _NavItemState extends State<_NavItem> {
                 color: color,
                 size: 20,
               ),
-              const SizedBox(height: 2),
+              AppSpacing.v2,
               Text(
                 widget.label,
                 style: TextStyle(
@@ -614,20 +608,20 @@ class _NotificationButtonState extends State<_NotificationButton> {
           decoration: BoxDecoration(
             color: _hovered
                 ? (widget.isDark
-                      ? Colors.white.withValues(alpha: 0.06)
-                      : Colors.black.withValues(alpha: 0.04))
-                : Colors.transparent,
+                      ? AppColors.white.withValues(alpha: 0.06)
+                      : AppColors.black.withValues(alpha: 0.04))
+                : AppColors.transparent,
             borderRadius: BorderRadius.circular(20),
           ),
           alignment: Alignment.center,
           child: Badge(
             smallSize: 7,
-            backgroundColor: const Color(0xFFFF5247),
+            backgroundColor: AppColors.primary,
             child: Icon(
               Icons.notifications_outlined,
               size: 22,
               color: widget.isDark
-                  ? const Color(0xFFCBD5E1)
+                  ? AppColors.slate300
                   : const Color(0xFF374151),
             ),
           ),
@@ -676,12 +670,12 @@ class _CartButtonState extends State<_CartButton> {
               decoration: BoxDecoration(
                 color: _hovered
                     ? widget.accent.withValues(alpha: 0.08)
-                    : Colors.transparent,
+                    : AppColors.transparent,
                 borderRadius: BorderRadius.circular(8),
                 border: Border.all(
                   color: _hovered
                       ? widget.accent.withValues(alpha: 0.3)
-                      : Colors.transparent,
+                      : AppColors.transparent,
                 ),
               ),
               child: Row(
@@ -692,7 +686,7 @@ class _CartButtonState extends State<_CartButton> {
                     label: Text(
                       '$count',
                       style: const TextStyle(
-                        color: Colors.white,
+                        color: AppColors.white,
                         fontSize: 10,
                         fontWeight: FontWeight.bold,
                       ),
@@ -702,21 +696,10 @@ class _CartButtonState extends State<_CartButton> {
                       Icons.shopping_cart_outlined,
                       size: 22,
                       color: widget.isDark
-                          ? const Color(0xFFCBD5E1)
+                          ? AppColors.slate300
                           : const Color(0xFF374151),
                     ),
                   ),
-                  if (count > 0) ...[
-                    const SizedBox(width: 6),
-                    Text(
-                      '$count',
-                      style: TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w700,
-                        color: widget.accent,
-                      ),
-                    ),
-                  ],
                 ],
               ),
             ),
@@ -763,9 +746,9 @@ class _AccountButtonState extends State<_AccountButton> {
           decoration: BoxDecoration(
             color: _hovered
                 ? (widget.isDark
-                      ? Colors.white.withValues(alpha: 0.06)
-                      : Colors.black.withValues(alpha: 0.04))
-                : Colors.transparent,
+                      ? AppColors.white.withValues(alpha: 0.06)
+                      : AppColors.black.withValues(alpha: 0.04))
+                : AppColors.transparent,
             borderRadius: BorderRadius.circular(8),
           ),
           child: Row(
@@ -780,13 +763,13 @@ class _AccountButtonState extends State<_AccountButton> {
                   color: user != null
                       ? widget.accent.withValues(alpha: 0.12)
                       : (widget.isDark
-                            ? const Color(0xFF1E293B)
+                            ? AppColors.slate800
                             : const Color(0xFFF3F4F6)),
                   border: Border.all(
                     color: user != null
                         ? widget.accent.withValues(alpha: 0.3)
                         : (widget.isDark
-                              ? const Color(0xFF334155)
+                              ? AppColors.slate700
                               : const Color(0xFFD1D5DB)),
                     width: 1.5,
                   ),
@@ -807,11 +790,11 @@ class _AccountButtonState extends State<_AccountButton> {
                         Icons.person_outline,
                         size: 16,
                         color: widget.isDark
-                            ? const Color(0xFF94A3B8)
-                            : const Color(0xFF6B7280),
+                            ? AppColors.slate400
+                            : AppColors.gray500,
                       ),
               ),
-              const SizedBox(width: 6),
+              AppSpacing.h6,
               Column(
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -822,7 +805,7 @@ class _AccountButtonState extends State<_AccountButton> {
                       fontSize: 12,
                       fontWeight: FontWeight.w600,
                       color: widget.isDark
-                          ? Colors.white
+                          ? AppColors.white
                           : const Color(0xFF111827),
                     ),
                   ),
@@ -831,19 +814,17 @@ class _AccountButtonState extends State<_AccountButton> {
                     style: TextStyle(
                       fontSize: 10,
                       color: widget.isDark
-                          ? const Color(0xFF64748B)
-                          : const Color(0xFF9CA3AF),
+                          ? AppColors.slate500
+                          : AppColors.gray400,
                     ),
                   ),
                 ],
               ),
-              const SizedBox(width: 2),
+              AppSpacing.h2,
               Icon(
                 Icons.keyboard_arrow_down,
                 size: 14,
-                color: widget.isDark
-                    ? const Color(0xFF64748B)
-                    : const Color(0xFF9CA3AF),
+                color: widget.isDark ? AppColors.slate500 : AppColors.gray400,
               ),
             ],
           ),

@@ -103,7 +103,7 @@ abstract class AppLocalizations {
   /// No description provided for @appTitle.
   ///
   /// In en, this message translates to:
-  /// **'Bazaar'**
+  /// **'Bynora'**
   String get appTitle;
 
   /// No description provided for @appSubtitle.
@@ -3332,7 +3332,7 @@ abstract class AppLocalizations {
   /// No description provided for @welcomeToBazaar.
   ///
   /// In en, this message translates to:
-  /// **'Welcome to Bazaar'**
+  /// **'Welcome to Bynora'**
   String get welcomeToBazaar;
 
   /// No description provided for @wordDocx.

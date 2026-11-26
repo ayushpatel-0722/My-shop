@@ -1,4 +1,5 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:myshop/core/constants/app_colors.dart';
 
 import '../../app/theme/app_theme.dart';
 
@@ -62,7 +63,7 @@ class _ModernCardState extends State<ModernCard> {
         Border.all(
           color: isDark
               ? (_isHovered
-                    ? Colors.white.withValues(alpha: 0.18)
+                    ? AppColors.white.withValues(alpha: 0.18)
                     : AppTheme.borderDark)
               : (_isHovered
                     ? AppTheme.primaryLight.withValues(alpha: 0.3)
@@ -94,7 +95,7 @@ class _ModernCardState extends State<ModernCard> {
         border: border,
         boxShadow: shadows,
       ),
-      child: Material(color: Colors.transparent, child: widget.child),
+      child: Material(color: AppColors.transparent, child: widget.child),
     );
 
     if (interactive) {

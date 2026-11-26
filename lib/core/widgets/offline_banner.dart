@@ -1,7 +1,9 @@
 import 'dart:async';
 
 import 'package:connectivity_plus/connectivity_plus.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:myshop/core/constants/app_colors.dart';
+import 'package:myshop/core/constants/app_spacing.dart';
 
 import '../../app/l10n/app_localizations.dart';
 
@@ -70,7 +72,7 @@ class _OfflineBannerState extends State<OfflineBanner> {
       children: [
         if (_offline)
           Material(
-            color: const Color(0xFF334155),
+            color: AppColors.slate700,
             child: SafeArea(
               bottom: false,
               child: Padding(
@@ -81,14 +83,18 @@ class _OfflineBannerState extends State<OfflineBanner> {
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    const Icon(Icons.cloud_off, size: 14, color: Colors.white),
-                    const SizedBox(width: 6),
+                    const Icon(
+                      Icons.cloud_off,
+                      size: 14,
+                      color: AppColors.white,
+                    ),
+                    AppSpacing.h6,
                     Flexible(
                       child: Text(
                         AppLocalizations.of(context).offlineShowingSaved,
                         key: const Key('offline-banner'),
                         style: const TextStyle(
-                          color: Colors.white,
+                          color: AppColors.white,
                           fontSize: 12,
                         ),
                       ),

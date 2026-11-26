@@ -42,11 +42,11 @@ android {
             // existing Firebase project registration. When you register
             // "com.example.myshop.uat" in the Firebase Console, uncomment:
             // applicationIdSuffix = ".uat"
-            resValue("string", "app_name", "Bazaar UAT")
+            resValue("string", "app_name", "Bynora UAT")
         }
         create("prod") {
             dimension = "environment"
-            resValue("string", "app_name", "Bazaar")
+            resValue("string", "app_name", "Bynora")
         }
     }
 

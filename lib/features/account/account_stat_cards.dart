@@ -1,6 +1,8 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:myshop/core/constants/app_colors.dart';
+import 'package:myshop/core/constants/app_spacing.dart';
 
 import '../../app/l10n/app_localizations.dart';
 import '../../app/routes/app_router.dart';
@@ -63,7 +65,7 @@ class _AccountStatCardsState extends State<AccountStatCards> {
         child: Container(
           padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 12),
           decoration: BoxDecoration(
-            color: Colors.white,
+            color: AppColors.white,
             borderRadius: BorderRadius.circular(12),
             border: Border.all(color: const Color(0xFFF0F2F5)),
             boxShadow: const [
@@ -83,13 +85,13 @@ class _AccountStatCardsState extends State<AccountStatCards> {
                 style: const TextStyle(
                   fontSize: 18,
                   fontWeight: FontWeight.bold,
-                  color: Color(0xFF1E2229),
+                  color: AppColors.textPrimary,
                 ),
               ),
-              const SizedBox(height: 6),
+              AppSpacing.v6,
               Text(
                 label,
-                style: const TextStyle(fontSize: 12, color: Color(0xFF6B7280)),
+                style: const TextStyle(fontSize: 12, color: AppColors.gray500),
               ),
             ],
           ),
@@ -129,7 +131,7 @@ class _AccountStatCardsState extends State<AccountStatCards> {
             );
           },
         ),
-        const SizedBox(width: 10),
+        AppSpacing.h10,
         // Vouchers: every voucher that can be used right now.
         StreamBuilder<List<Voucher>>(
           stream: _vouchers,
@@ -147,7 +149,7 @@ class _AccountStatCardsState extends State<AccountStatCards> {
             );
           },
         ),
-        const SizedBox(width: 10),
+        AppSpacing.h10,
         // Likes: liked products.
         _card(
           context,

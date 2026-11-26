@@ -1,7 +1,8 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:myshop/app/l10n/app_delegates.dart';
 import 'package:myshop/app/l10n/app_localizations.dart';
 import 'package:myshop/app/routes/app_router.dart';
 import 'package:myshop/app/theme/app_theme.dart';
@@ -95,7 +96,7 @@ void main() {
           theme: AppTheme.light(),
           locale: const Locale('en'),
           supportedLocales: AppLocalizations.supportedLocales,
-          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          localizationsDelegates: appLocalizationsDelegates,
           routerConfig: router,
         ),
       ),
@@ -164,9 +165,8 @@ void main() {
 
     // 7. Opened by direct link while locked: cannot be edited, the add
     // button does nothing.
-    GoRouter.of(
-      tester.element(find.byType(AdminShell).first),
-    ).go(AppRoutes.adminAdsBanners);
+    GoRouter.of(tester.element(find.byType(AdminShell).first))
+        .go(AppRoutes.adminAdsBanners);
     await tester.pumpAndSettle();
     expect(overlay, findsOneWidget);
     expect(find.byKey(const Key('ads-banner-add')), findsOneWidget);

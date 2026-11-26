@@ -1,4 +1,6 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:myshop/core/constants/app_colors.dart';
+import 'package:myshop/core/constants/app_spacing.dart';
 import 'package:myshop/core/widgets/app_toast.dart';
 
 import '../../../core/models/category.dart';
@@ -104,16 +106,16 @@ class _AdminExploreCategoriesScreenState
                   children: [
                     const Icon(
                       Icons.category_rounded,
-                      color: Color(0xFFFF5247),
+                      color: AppColors.primary,
                     ),
-                    const SizedBox(width: 10),
+                    AppSpacing.h10,
                     Expanded(
                       child: Text(
                         'Add Category to Explore (${shop.name})',
                         style: const TextStyle(
                           fontSize: 17,
                           fontWeight: FontWeight.bold,
-                          color: Color(0xFF1E2229),
+                          color: AppColors.textPrimary,
                         ),
                       ),
                     ),
@@ -123,119 +125,127 @@ class _AdminExploreCategoriesScreenState
                     ),
                   ],
                 ),
-                const SizedBox(height: 12),
+                AppSpacing.v12,
                 ConstrainedBox(
                   constraints: BoxConstraints(
                     maxHeight: MediaQuery.of(context).size.height * 0.60,
                   ),
                   child: CategoryCoverBuilder(
                     companyId: shop.id,
-                    builder: (context, coverFor) => StreamBuilder<List<Category>>(
-                      stream: repo.categories(companyId: shop.id),
-                      builder: (context, snap) {
-                        if (snap.connectionState == ConnectionState.waiting &&
-                            !snap.hasData) {
-                          return const SizedBox(
-                            height: 200,
-                            child: Center(child: CircularProgressIndicator()),
-                          );
-                        }
-
-                        final categories = snap.data ?? const <Category>[];
-                        if (categories.isEmpty) {
-                          return const Padding(
-                            padding: EdgeInsets.symmetric(vertical: 40),
-                            child: Center(
-                              child: Text(
-                                'No categories found for this shop.\nPlease add categories first in Category Management.',
-                                textAlign: TextAlign.center,
-                                style: TextStyle(color: Color(0xFF64748B)),
-                              ),
-                            ),
-                          );
-                        }
-
-                        return ListView.separated(
-                          shrinkWrap: true,
-                          itemCount: categories.length,
-                          separatorBuilder: (_, _) => const Divider(height: 1),
-                          itemBuilder: (context, i) {
-                            final cat = categories[i];
-                            final isAlreadyConfigured = existingCategoryIds
-                                .contains(cat.id);
-
-                            return ListTile(
-                              leading: Container(
-                                width: 44,
-                                height: 44,
-                                decoration: BoxDecoration(
-                                  color: const Color(0xFFF1F5F9),
-                                  borderRadius: BorderRadius.circular(10),
+                    builder: (context, coverFor) =>
+                        StreamBuilder<List<Category>>(
+                          stream: repo.categories(companyId: shop.id),
+                          builder: (context, snap) {
+                            if (snap.connectionState ==
+                                    ConnectionState.waiting &&
+                                !snap.hasData) {
+                              return const SizedBox(
+                                height: 200,
+                                child: Center(
+                                  child: CircularProgressIndicator(),
                                 ),
-                                child: ClipRRect(
-                                  borderRadius: BorderRadius.circular(10),
-                                  child: _buildCategoryIcon(cat, coverFor(cat)),
+                              );
+                            }
+
+                            final categories = snap.data ?? const <Category>[];
+                            if (categories.isEmpty) {
+                              return const Padding(
+                                padding: EdgeInsets.symmetric(vertical: 40),
+                                child: Center(
+                                  child: Text(
+                                    'No categories found for this shop.\nPlease add categories first in Category Management.',
+                                    textAlign: TextAlign.center,
+                                    style: TextStyle(color: AppColors.slate500),
+                                  ),
                                 ),
-                              ),
-                              title: Text(
-                                cat.name,
-                                style: TextStyle(
-                                  fontWeight: FontWeight.bold,
-                                  color: isAlreadyConfigured
-                                      ? const Color(0xFF94A3B8)
-                                      : const Color(0xFF1E2229),
-                                ),
-                              ),
-                              subtitle: Text(
-                                'ID: ${cat.id}',
-                                style: const TextStyle(fontSize: 11),
-                              ),
-                              trailing: isAlreadyConfigured
-                                  ? Container(
-                                      padding: const EdgeInsets.symmetric(
-                                        horizontal: 8,
-                                        vertical: 4,
-                                      ),
-                                      decoration: BoxDecoration(
-                                        color: const Color(0xFFE2E8F0),
-                                        borderRadius: BorderRadius.circular(8),
-                                      ),
-                                      child: const Text(
-                                        'Already Added',
-                                        style: TextStyle(
-                                          fontSize: 11,
-                                          fontWeight: FontWeight.w600,
-                                          color: Color(0xFF64748B),
-                                        ),
-                                      ),
-                                    )
-                                  : ElevatedButton(
-                                      style: ElevatedButton.styleFrom(
-                                        backgroundColor: const Color(
-                                          0xFFFF5247,
-                                        ),
-                                        foregroundColor: Colors.white,
-                                        elevation: 0,
-                                        padding: const EdgeInsets.symmetric(
-                                          horizontal: 14,
-                                          vertical: 6,
-                                        ),
-                                      ),
-                                      onPressed: () async {
-                                        Navigator.pop(ctx);
-                                        await _addCategory(
-                                          shop,
-                                          cat,
-                                          existing.length,
-                                        );
-                                      },
-                                      child: const Text('Add'),
+                              );
+                            }
+
+                            return ListView.separated(
+                              shrinkWrap: true,
+                              itemCount: categories.length,
+                              separatorBuilder: (_, _) =>
+                                  const Divider(height: 1),
+                              itemBuilder: (context, i) {
+                                final cat = categories[i];
+                                final isAlreadyConfigured = existingCategoryIds
+                                    .contains(cat.id);
+
+                                return ListTile(
+                                  leading: Container(
+                                    width: 44,
+                                    height: 44,
+                                    decoration: BoxDecoration(
+                                      color: AppColors.slate100,
+                                      borderRadius: BorderRadius.circular(10),
                                     ),
+                                    child: ClipRRect(
+                                      borderRadius: BorderRadius.circular(10),
+                                      child: _buildCategoryIcon(
+                                        cat,
+                                        coverFor(cat),
+                                      ),
+                                    ),
+                                  ),
+                                  title: Text(
+                                    cat.name,
+                                    style: TextStyle(
+                                      fontWeight: FontWeight.bold,
+                                      color: isAlreadyConfigured
+                                          ? AppColors.slate400
+                                          : AppColors.textPrimary,
+                                    ),
+                                  ),
+                                  subtitle: Text(
+                                    'ID: ${cat.id}',
+                                    style: const TextStyle(fontSize: 11),
+                                  ),
+                                  trailing: isAlreadyConfigured
+                                      ? Container(
+                                          padding: const EdgeInsets.symmetric(
+                                            horizontal: 8,
+                                            vertical: 4,
+                                          ),
+                                          decoration: BoxDecoration(
+                                            color: AppColors.slate200,
+                                            borderRadius: BorderRadius.circular(
+                                              8,
+                                            ),
+                                          ),
+                                          child: const Text(
+                                            'Already Added',
+                                            style: TextStyle(
+                                              fontSize: 11,
+                                              fontWeight: FontWeight.w600,
+                                              color: AppColors.slate500,
+                                            ),
+                                          ),
+                                        )
+                                      : ElevatedButton(
+                                          style: ElevatedButton.styleFrom(
+                                            backgroundColor: AppColors.primary,
+                                            foregroundColor: AppColors.white,
+                                            elevation: 0,
+                                            padding: const EdgeInsets.symmetric(
+                                              horizontal: 14,
+                                              vertical: 6,
+                                            ),
+                                          ),
+                                          onPressed: () async {
+                                            Navigator.pop(ctx);
+                                            await _addCategory(
+                                              shop,
+                                              cat,
+                                              existing.length,
+                                            );
+                                          },
+                                          child: const Text('Add'),
+                                        ),
+                                );
+                              },
                             );
                           },
-                        );
-                      },
-                    ),
+                        ),
                   ),
                 ),
               ],
@@ -285,9 +295,7 @@ class _AdminExploreCategoriesScreenState
           ),
           TextButton(
             onPressed: () => Navigator.pop(ctx, true),
-            style: TextButton.styleFrom(
-              foregroundColor: const Color(0xFFDC2626),
-            ),
+            style: TextButton.styleFrom(foregroundColor: AppColors.danger),
             child: const Text('Remove'),
           ),
         ],
@@ -333,7 +341,7 @@ class _AdminExploreCategoriesScreenState
       );
     }
     return const Center(
-      child: Icon(Icons.category_rounded, color: Color(0xFFFF5247), size: 24),
+      child: Icon(Icons.category_rounded, color: AppColors.primary, size: 24),
     );
   }
 
@@ -354,10 +362,10 @@ class _AdminExploreCategoriesScreenState
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Icon(Icons.storefront, size: 56, color: Colors.grey),
-              const SizedBox(height: 12),
+              const Icon(Icons.storefront, size: 56, color: AppColors.grey),
+              AppSpacing.v12,
               const Text('No authorized shop found.'),
-              const SizedBox(height: 12),
+              AppSpacing.v12,
               ElevatedButton(onPressed: _initShop, child: const Text('Retry')),
             ],
           ),
@@ -395,8 +403,8 @@ class _AdminExploreCategoriesScreenState
         ),
       ],
       floatingActionButton: FloatingActionButton.extended(
-        backgroundColor: const Color(0xFFFF5247),
-        foregroundColor: Colors.white,
+        backgroundColor: AppColors.primary,
+        foregroundColor: AppColors.white,
         icon: const Icon(Icons.add),
         label: const Text('Add Category'),
         onPressed: () async {
@@ -447,14 +455,14 @@ class _AdminExploreCategoriesScreenState
                                   style: const TextStyle(
                                     fontWeight: FontWeight.bold,
                                     fontSize: 14,
-                                    color: Color(0xFF475569),
+                                    color: AppColors.slate600,
                                   ),
                                 ),
                                 const Spacer(),
                                 ElevatedButton.icon(
                                   style: ElevatedButton.styleFrom(
-                                    backgroundColor: const Color(0xFFFF5247),
-                                    foregroundColor: Colors.white,
+                                    backgroundColor: AppColors.primary,
+                                    foregroundColor: AppColors.white,
                                     elevation: 0,
                                     padding: const EdgeInsets.symmetric(
                                       horizontal: 14,
@@ -475,7 +483,7 @@ class _AdminExploreCategoriesScreenState
                               ],
                             ),
                           ),
-                          const SizedBox(height: 6),
+                          AppSpacing.v6,
                           Expanded(
                             child: ReorderableListView.builder(
                               padding: const EdgeInsets.fromLTRB(16, 4, 16, 80),
@@ -501,12 +509,12 @@ class _AdminExploreCategoriesScreenState
                                   key: ValueKey(entry.id),
                                   margin: const EdgeInsets.only(bottom: 10),
                                   decoration: BoxDecoration(
-                                    color: Colors.white,
+                                    color: AppColors.white,
                                     borderRadius: BorderRadius.circular(12),
                                     border: Border.all(
                                       color: entry.isActive
-                                          ? const Color(0xFFE2E8F0)
-                                          : const Color(0xFFCBD5E1),
+                                          ? AppColors.slate200
+                                          : AppColors.slate300,
                                     ),
                                     boxShadow: const [
                                       BoxShadow(
@@ -528,7 +536,7 @@ class _AdminExploreCategoriesScreenState
                                           width: 26,
                                           height: 26,
                                           decoration: BoxDecoration(
-                                            color: const Color(0xFFF1F5F9),
+                                            color: AppColors.slate100,
                                             borderRadius: BorderRadius.circular(
                                               6,
                                             ),
@@ -539,17 +547,17 @@ class _AdminExploreCategoriesScreenState
                                               style: const TextStyle(
                                                 fontSize: 11,
                                                 fontWeight: FontWeight.bold,
-                                                color: Color(0xFF64748B),
+                                                color: AppColors.slate500,
                                               ),
                                             ),
                                           ),
                                         ),
-                                        const SizedBox(width: 10),
+                                        AppSpacing.h10,
                                         Container(
                                           width: 44,
                                           height: 44,
                                           decoration: BoxDecoration(
-                                            color: const Color(0xFFFFEBEA),
+                                            color: AppColors.primarySoft,
                                             borderRadius: BorderRadius.circular(
                                               10,
                                             ),
@@ -565,7 +573,7 @@ class _AdminExploreCategoriesScreenState
                                                   )
                                                 : const Icon(
                                                     Icons.category_outlined,
-                                                    color: Color(0xFFFF5247),
+                                                    color: AppColors.primary,
                                                   ),
                                           ),
                                         ),
@@ -576,15 +584,15 @@ class _AdminExploreCategoriesScreenState
                                       style: TextStyle(
                                         fontWeight: FontWeight.bold,
                                         color: entry.isActive
-                                            ? const Color(0xFF1E2229)
-                                            : const Color(0xFF94A3B8),
+                                            ? AppColors.textPrimary
+                                            : AppColors.slate400,
                                       ),
                                     ),
                                     subtitle: Text(
                                       'Category ID: ${entry.categoryId}',
                                       style: const TextStyle(
                                         fontSize: 11.5,
-                                        color: Color(0xFF64748B),
+                                        color: AppColors.slate500,
                                       ),
                                     ),
                                     trailing: Row(
@@ -592,9 +600,7 @@ class _AdminExploreCategoriesScreenState
                                       children: [
                                         Switch.adaptive(
                                           value: entry.isActive,
-                                          activeThumbColor: const Color(
-                                            0xFFFF5247,
-                                          ),
+                                          activeThumbColor: AppColors.primary,
                                           onChanged: (val) async {
                                             await repo.saveHomeExploreCategory(
                                               entry.copyWith(isActive: val),
@@ -604,7 +610,7 @@ class _AdminExploreCategoriesScreenState
                                         IconButton(
                                           icon: const Icon(
                                             Icons.delete_outline,
-                                            color: Color(0xFFDC2626),
+                                            color: AppColors.danger,
                                             size: 20,
                                           ),
                                           tooltip: 'Remove',
@@ -613,7 +619,7 @@ class _AdminExploreCategoriesScreenState
                                         ),
                                         const Icon(
                                           Icons.drag_handle,
-                                          color: Color(0xFF94A3B8),
+                                          color: AppColors.slate400,
                                         ),
                                       ],
                                     ),
@@ -649,36 +655,36 @@ class _AdminExploreCategoriesScreenState
             Container(
               padding: const EdgeInsets.all(20),
               decoration: const BoxDecoration(
-                color: Color(0xFFFFEBEA),
+                color: AppColors.primarySoft,
                 shape: BoxShape.circle,
               ),
               child: const Icon(
                 Icons.grid_view_rounded,
                 size: 48,
-                color: Color(0xFFFF5247),
+                color: AppColors.primary,
               ),
             ),
-            const SizedBox(height: 18),
+            AppSpacing.v18,
             Text(
               'No Explore Categories for ${shop.name}',
               style: const TextStyle(
                 fontSize: 17,
                 fontWeight: FontWeight.bold,
-                color: Color(0xFF1E2229),
+                color: AppColors.textPrimary,
               ),
               textAlign: TextAlign.center,
             ),
-            const SizedBox(height: 8),
+            AppSpacing.v8,
             const Text(
               'Configure the category order shown on the customer home screen. If none are configured, the home screen displays the shop\'s default categories.',
               textAlign: TextAlign.center,
-              style: TextStyle(fontSize: 13, color: Color(0xFF64748B)),
+              style: TextStyle(fontSize: 13, color: AppColors.slate500),
             ),
-            const SizedBox(height: 20),
+            AppSpacing.v20,
             ElevatedButton.icon(
               style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFFFF5247),
-                foregroundColor: Colors.white,
+                backgroundColor: AppColors.primary,
+                foregroundColor: AppColors.white,
                 padding: const EdgeInsets.symmetric(
                   horizontal: 22,
                   vertical: 12,

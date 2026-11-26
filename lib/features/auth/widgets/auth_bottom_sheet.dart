@@ -1,6 +1,8 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:myshop/app/l10n/app_localizations.dart';
+import 'package:myshop/core/constants/app_colors.dart';
+import 'package:myshop/core/constants/app_spacing.dart';
 import 'package:myshop/core/widgets/app_toast.dart';
 
 import '../../../core/models/customer.dart';
@@ -40,7 +42,7 @@ class AuthBottomSheet extends StatefulWidget {
     final result = await showModalBottomSheet<bool>(
       context: context,
       isScrollControlled: true,
-      backgroundColor: Colors.transparent,
+      backgroundColor: AppColors.transparent,
       builder: (ctx) {
         final sheet = AuthBottomSheet(
           onAuthenticated: onAuthenticated,
@@ -145,7 +147,7 @@ class _AuthBottomSheetState extends State<AuthBottomSheet> {
           content: Text(
             AppLocalizations.of(context).failedToSaveMobileNumberTryAgain,
           ),
-          backgroundColor: Colors.redAccent,
+          backgroundColor: AppColors.redAccent,
         ),
       );
       return;
@@ -185,7 +187,7 @@ class _AuthBottomSheetState extends State<AuthBottomSheet> {
           content: Text(
             AppLocalizations.of(context).failedToSaveAddressTryAgain,
           ),
-          backgroundColor: Colors.redAccent,
+          backgroundColor: AppColors.redAccent,
         ),
       );
       return;
@@ -199,7 +201,7 @@ class _AuthBottomSheetState extends State<AuthBottomSheet> {
     final bottomInset = MediaQuery.of(context).viewInsets.bottom;
     return Container(
       decoration: const BoxDecoration(
-        color: Colors.white,
+        color: AppColors.white,
         borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
       ),
       padding: EdgeInsets.fromLTRB(24, 16, 24, bottomInset + 24),
@@ -214,7 +216,7 @@ class _AuthBottomSheetState extends State<AuthBottomSheet> {
               height: 4,
               margin: const EdgeInsets.only(bottom: 20),
               decoration: BoxDecoration(
-                color: Colors.grey.shade300,
+                color: AppColors.grey.shade300,
                 borderRadius: BorderRadius.circular(2),
               ),
             ),
@@ -264,16 +266,16 @@ class _AuthBottomSheetState extends State<AuthBottomSheet> {
             Container(
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
-                color: const Color(0xFFFF5247).withValues(alpha: 0.12),
+                color: AppColors.primary.withValues(alpha: 0.12),
                 shape: BoxShape.circle,
               ),
               child: const Icon(
                 Icons.storefront_rounded,
-                color: Color(0xFFFF5247),
+                color: AppColors.primary,
                 size: 28,
               ),
             ),
-            const SizedBox(width: 14),
+            AppSpacing.h14,
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -287,28 +289,30 @@ class _AuthBottomSheetState extends State<AuthBottomSheet> {
                       letterSpacing: -0.3,
                     ),
                   ),
-                  const SizedBox(height: 3),
+                  AppSpacing.v3,
                   Text(
                     widget.message ??
-                        AppLocalizations.of(
-                          context,
-                        ).signInToPlaceOrdersSaveCartApplyVouchers,
-                    style: const TextStyle(fontSize: 13, color: Colors.black54),
+                        AppLocalizations.of(context)
+                            .signInToPlaceOrdersSaveCartApplyVouchers,
+                    style: const TextStyle(
+                      fontSize: 13,
+                      color: AppColors.black54,
+                    ),
                   ),
                 ],
               ),
             ),
           ],
         ),
-        const SizedBox(height: 24),
+        AppSpacing.v24,
         OutlinedButton(
           style: OutlinedButton.styleFrom(
             padding: const EdgeInsets.symmetric(vertical: 14),
-            side: BorderSide(color: Colors.grey.shade300, width: 1.2),
+            side: BorderSide(color: AppColors.grey.shade300, width: 1.2),
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(14),
             ),
-            backgroundColor: Colors.white,
+            backgroundColor: AppColors.white,
           ),
           onPressed: _busy ? null : _handleGoogleSignIn,
           child: _busy
@@ -317,7 +321,7 @@ class _AuthBottomSheetState extends State<AuthBottomSheet> {
                   width: 22,
                   child: CircularProgressIndicator(
                     strokeWidth: 2.5,
-                    color: Color(0xFFFF5247),
+                    color: AppColors.primary,
                   ),
                 )
               : Row(
@@ -328,26 +332,25 @@ class _AuthBottomSheetState extends State<AuthBottomSheet> {
                       size: 30,
                       color: Color(0xFFEA4335),
                     ),
-                    const SizedBox(width: 8),
+                    AppSpacing.h8,
                     Text(
                       AppLocalizations.of(context).continueWithGoogle,
                       style: const TextStyle(
                         fontSize: 15,
                         fontWeight: FontWeight.w600,
-                        color: Colors.black87,
+                        color: AppColors.black87,
                       ),
                     ),
                   ],
                 ),
         ),
-        const SizedBox(height: 16),
+        AppSpacing.v16,
         Center(
           child: Text(
-            AppLocalizations.of(
-              context,
-            ).byContinuingYouAgreeToOurTermsPrivacyPolicy,
+            AppLocalizations.of(context)
+                .byContinuingYouAgreeToOurTermsPrivacyPolicy,
             textAlign: TextAlign.center,
-            style: const TextStyle(fontSize: 11, color: Colors.black45),
+            style: const TextStyle(fontSize: 11, color: AppColors.black45),
           ),
         ),
       ],
@@ -369,16 +372,16 @@ class _AuthBottomSheetState extends State<AuthBottomSheet> {
               Container(
                 padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFFF5247).withValues(alpha: 0.12),
+                  color: AppColors.primary.withValues(alpha: 0.12),
                   shape: BoxShape.circle,
                 ),
                 child: const Icon(
                   Icons.phone_iphone_rounded,
-                  color: Color(0xFFFF5247),
+                  color: AppColors.primary,
                   size: 26,
                 ),
               ),
-              const SizedBox(width: 14),
+              AppSpacing.h14,
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -390,14 +393,13 @@ class _AuthBottomSheetState extends State<AuthBottomSheet> {
                         fontWeight: FontWeight.bold,
                       ),
                     ),
-                    const SizedBox(height: 2),
+                    AppSpacing.v2,
                     Text(
-                      AppLocalizations.of(
-                        context,
-                      ).forDeliveryTrackingOrderSmsUpdates,
+                      AppLocalizations.of(context)
+                          .forDeliveryTrackingOrderSmsUpdates,
                       style: const TextStyle(
                         fontSize: 13,
-                        color: Colors.black54,
+                        color: AppColors.black54,
                       ),
                     ),
                   ],
@@ -405,7 +407,7 @@ class _AuthBottomSheetState extends State<AuthBottomSheet> {
               ),
             ],
           ),
-          const SizedBox(height: 20),
+          AppSpacing.v20,
           TextFormField(
             controller: _mobileCtrl,
             keyboardType: TextInputType.phone,
@@ -415,9 +417,8 @@ class _AuthBottomSheetState extends State<AuthBottomSheet> {
               hintText: '9876543210',
               prefixText: '+91  ',
               prefixIcon: const Icon(Icons.phone),
-              helperText: AppLocalizations.of(
-                context,
-              ).enter10DigitIndianMobileNumber,
+              helperText: AppLocalizations.of(context)
+                  .enter10DigitIndianMobileNumber,
               border: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(14),
               ),
@@ -432,18 +433,17 @@ class _AuthBottomSheetState extends State<AuthBottomSheet> {
                   ? raw.substring(1)
                   : raw;
               if (!RegExp(r'^[6-9]\d{9}$').hasMatch(digits)) {
-                return AppLocalizations.of(
-                  context,
-                ).enterAValid10DigitMobileNumber;
+                return AppLocalizations.of(context)
+                    .enterAValid10DigitMobileNumber;
               }
               return null;
             },
           ),
-          const SizedBox(height: 22),
+          AppSpacing.v22,
           ElevatedButton(
             style: ElevatedButton.styleFrom(
-              backgroundColor: const Color(0xFFFF5247),
-              foregroundColor: Colors.white,
+              backgroundColor: AppColors.primary,
+              foregroundColor: AppColors.white,
               padding: const EdgeInsets.symmetric(vertical: 14),
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(14),
@@ -456,7 +456,7 @@ class _AuthBottomSheetState extends State<AuthBottomSheet> {
                     width: 20,
                     child: CircularProgressIndicator(
                       strokeWidth: 2,
-                      color: Colors.white,
+                      color: AppColors.white,
                     ),
                   )
                 : Text(
@@ -487,16 +487,16 @@ class _AuthBottomSheetState extends State<AuthBottomSheet> {
               Container(
                 padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(
-                  color: const Color(0xFF3D38D9).withValues(alpha: 0.12),
+                  color: AppColors.secondary.withValues(alpha: 0.12),
                   shape: BoxShape.circle,
                 ),
                 child: const Icon(
                   Icons.location_on_rounded,
-                  color: Color(0xFF3D38D9),
+                  color: AppColors.secondary,
                   size: 26,
                 ),
               ),
-              const SizedBox(width: 14),
+              AppSpacing.h14,
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -508,14 +508,13 @@ class _AuthBottomSheetState extends State<AuthBottomSheet> {
                         fontWeight: FontWeight.bold,
                       ),
                     ),
-                    const SizedBox(height: 2),
+                    AppSpacing.v2,
                     Text(
-                      AppLocalizations.of(
-                        context,
-                      ).enterYourAddressForAccurateDelivery,
+                      AppLocalizations.of(context)
+                          .enterYourAddressForAccurateDelivery,
                       style: const TextStyle(
                         fontSize: 13,
-                        color: Colors.black54,
+                        color: AppColors.black54,
                       ),
                     ),
                   ],
@@ -523,7 +522,7 @@ class _AuthBottomSheetState extends State<AuthBottomSheet> {
               ),
             ],
           ),
-          const SizedBox(height: 18),
+          AppSpacing.v18,
           TextFormField(
             controller: _houseNoCtrl,
             decoration: InputDecoration(
@@ -537,14 +536,13 @@ class _AuthBottomSheetState extends State<AuthBottomSheet> {
                 ? AppLocalizations.of(context).houseFlatNumberIsRequired
                 : null,
           ),
-          const SizedBox(height: 12),
+          AppSpacing.v12,
           TextFormField(
             controller: _streetCtrl,
             decoration: InputDecoration(
               labelText: AppLocalizations.of(context).streetAreaLandmark,
-              hintText: AppLocalizations.of(
-                context,
-              ).eGGreenValleyRoadNearCityMall,
+              hintText: AppLocalizations.of(context)
+                  .eGGreenValleyRoadNearCityMall,
               border: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(12),
               ),
@@ -553,7 +551,7 @@ class _AuthBottomSheetState extends State<AuthBottomSheet> {
                 ? AppLocalizations.of(context).streetOrAreaIsRequired
                 : null,
           ),
-          const SizedBox(height: 12),
+          AppSpacing.v12,
           TextFormField(
             controller: _pincodeCtrl,
             keyboardType: TextInputType.number,
@@ -577,11 +575,11 @@ class _AuthBottomSheetState extends State<AuthBottomSheet> {
               return null;
             },
           ),
-          const SizedBox(height: 20),
+          AppSpacing.v20,
           ElevatedButton(
             style: ElevatedButton.styleFrom(
-              backgroundColor: const Color(0xFFFF5247),
-              foregroundColor: Colors.white,
+              backgroundColor: AppColors.primary,
+              foregroundColor: AppColors.white,
               padding: const EdgeInsets.symmetric(vertical: 14),
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(14),
@@ -594,7 +592,7 @@ class _AuthBottomSheetState extends State<AuthBottomSheet> {
                     width: 20,
                     child: CircularProgressIndicator(
                       strokeWidth: 2,
-                      color: Colors.white,
+                      color: AppColors.white,
                     ),
                   )
                 : Text(

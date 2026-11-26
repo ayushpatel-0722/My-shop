@@ -1,5 +1,5 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:myshop/core/database/mock_app_repository.dart';
 import 'package:myshop/core/domain/quantity_validator.dart';
 import 'package:myshop/core/models/cart_item.dart';
@@ -55,47 +55,68 @@ void main() {
       expect(p4.minimumQuantity, 1);
     });
 
-    test('Product.toMap serializes minimumQuantity and copyWith updates it', () {
-      const p = Product(id: 'p1', companyId: 'c1', name: 'Item', minimumQuantity: 4);
-      final map = p.toMap();
-      expect(map['minimumQuantity'], 4);
+    test(
+      'Product.toMap serializes minimumQuantity and copyWith updates it',
+      () {
+        const p = Product(
+          id: 'p1',
+          companyId: 'c1',
+          name: 'Item',
+          minimumQuantity: 4,
+        );
+        final map = p.toMap();
+        expect(map['minimumQuantity'], 4);
 
-      final updated = p.copyWith(minimumQuantity: 10);
-      expect(updated.minimumQuantity, 10);
-      expect(updated.toMap()['minimumQuantity'], 10);
-    });
+        final updated = p.copyWith(minimumQuantity: 10);
+        expect(updated.minimumQuantity, 10);
+        expect(updated.toMap()['minimumQuantity'], 10);
+      },
+    );
 
     test('Company defaults defaultMinimumQuantity to 1', () {
       const c = Company(id: 'c1', name: 'Test Shop', slug: 'test-shop');
       expect(c.defaultMinimumQuantity, 1);
     });
 
-    test('Company.fromMap parses defaultMinimumQuantity and falls back to 1', () {
-      final c1 = Company.fromMap('c1', {
-        'name': 'Shop 1',
-        'defaultMinimumQuantity': 6,
-      });
-      expect(c1.defaultMinimumQuantity, 6);
+    test(
+      'Company.fromMap parses defaultMinimumQuantity and falls back to 1',
+      () {
+        final c1 = Company.fromMap('c1', {
+          'name': 'Shop 1',
+          'defaultMinimumQuantity': 6,
+        });
+        expect(c1.defaultMinimumQuantity, 6);
 
-      final c2 = Company.fromMap('c2', {
-        'name': 'Shop 2',
-        // missing
-      });
-      expect(c2.defaultMinimumQuantity, 1);
+        final c2 = Company.fromMap('c2', {
+          'name': 'Shop 2',
+          // missing
+        });
+        expect(c2.defaultMinimumQuantity, 1);
 
-      final c3 = Company.fromMap('c3', {
-        'name': 'Shop 3',
-        'defaultMinimumQuantity': 0,
-      });
-      expect(c3.defaultMinimumQuantity, 1);
-    });
+        final c3 = Company.fromMap('c3', {
+          'name': 'Shop 3',
+          'defaultMinimumQuantity': 0,
+        });
+        expect(c3.defaultMinimumQuantity, 1);
+      },
+    );
 
     test('Company toMap, toEditableMap, withEditableFieldsFrom handle defaultMinimumQuantity', () {
-      const c = Company(id: 'c1', name: 'Shop', slug: 'shop', defaultMinimumQuantity: 3);
+      const c = Company(
+        id: 'c1',
+        name: 'Shop',
+        slug: 'shop',
+        defaultMinimumQuantity: 3,
+      );
       expect(c.toMap()['defaultMinimumQuantity'], 3);
       expect(c.toEditableMap()['defaultMinimumQuantity'], 3);
 
-      const edited = Company(id: 'c1', name: 'Shop', slug: 'shop', defaultMinimumQuantity: 8);
+      const edited = Company(
+        id: 'c1',
+        name: 'Shop',
+        slug: 'shop',
+        defaultMinimumQuantity: 8,
+      );
       final merged = c.withEditableFieldsFrom(edited);
       expect(merged.defaultMinimumQuantity, 8);
     });
@@ -103,8 +124,18 @@ void main() {
 
   group('QuantityValidator tests', () {
     test('minQuantity resolves effective minimum >= 1', () {
-      const p1 = Product(id: '1', companyId: 'c1', name: 'P1', minimumQuantity: 4);
-      const p2 = Product(id: '2', companyId: 'c1', name: 'P2', minimumQuantity: 0);
+      const p1 = Product(
+        id: '1',
+        companyId: 'c1',
+        name: 'P1',
+        minimumQuantity: 4,
+      );
+      const p2 = Product(
+        id: '2',
+        companyId: 'c1',
+        name: 'P2',
+        minimumQuantity: 0,
+      );
       expect(QuantityValidator.minQuantity(p1), 4);
       expect(QuantityValidator.minQuantity(p2), 1);
     });
@@ -118,7 +149,10 @@ void main() {
         stockQty: 0,
         minimumQuantity: 10,
       );
-      expect(QuantityValidator.hasSufficientStockForMinimum(pUnlimited), isTrue);
+      expect(
+        QuantityValidator.hasSufficientStockForMinimum(pUnlimited),
+        isTrue,
+      );
 
       const pSufficient = Product(
         id: '2',
@@ -128,7 +162,10 @@ void main() {
         stockQty: 10,
         minimumQuantity: 5,
       );
-      expect(QuantityValidator.hasSufficientStockForMinimum(pSufficient), isTrue);
+      expect(
+        QuantityValidator.hasSufficientStockForMinimum(pSufficient),
+        isTrue,
+      );
 
       const pInsufficient = Product(
         id: '3',
@@ -138,18 +175,36 @@ void main() {
         stockQty: 3,
         minimumQuantity: 5,
       );
-      expect(QuantityValidator.hasSufficientStockForMinimum(pInsufficient), isFalse);
+      expect(
+        QuantityValidator.hasSufficientStockForMinimum(pInsufficient),
+        isFalse,
+      );
     });
 
     test('validateQuantity and parseAndValidate handle boundary cases', () {
       // Valid cases
-      expect(QuantityValidator.validateQuantity(5, minQuantity: 5, maxStock: 10), isNull);
-      expect(QuantityValidator.validateQuantity(7, minQuantity: 5, maxStock: 10), isNull);
+      expect(
+        QuantityValidator.validateQuantity(5, minQuantity: 5, maxStock: 10),
+        isNull,
+      );
+      expect(
+        QuantityValidator.validateQuantity(7, minQuantity: 5, maxStock: 10),
+        isNull,
+      );
 
       // Null or <= 0
-      expect(QuantityValidator.validateQuantity(null, minQuantity: 5), contains('valid positive'));
-      expect(QuantityValidator.validateQuantity(0, minQuantity: 5), contains('valid positive'));
-      expect(QuantityValidator.validateQuantity(-2, minQuantity: 5), contains('valid positive'));
+      expect(
+        QuantityValidator.validateQuantity(null, minQuantity: 5),
+        contains('valid positive'),
+      );
+      expect(
+        QuantityValidator.validateQuantity(0, minQuantity: 5),
+        contains('valid positive'),
+      );
+      expect(
+        QuantityValidator.validateQuantity(-2, minQuantity: 5),
+        contains('valid positive'),
+      );
 
       // Below minimum
       expect(
@@ -164,18 +219,36 @@ void main() {
       );
 
       // Parsing strings
-      expect(QuantityValidator.parseAndValidate('   ', minQuantity: 2).error, isNotNull);
-      expect(QuantityValidator.parseAndValidate('abc', minQuantity: 2).error, isNotNull);
-      expect(QuantityValidator.parseAndValidate('0', minQuantity: 2).error, isNotNull);
-      expect(QuantityValidator.parseAndValidate('1', minQuantity: 5).error, contains('Minimum purchase quantity'));
-      final valid = QuantityValidator.parseAndValidate('12', minQuantity: 5, maxStock: 20);
+      expect(
+        QuantityValidator.parseAndValidate('   ', minQuantity: 2).error,
+        isNotNull,
+      );
+      expect(
+        QuantityValidator.parseAndValidate('abc', minQuantity: 2).error,
+        isNotNull,
+      );
+      expect(
+        QuantityValidator.parseAndValidate('0', minQuantity: 2).error,
+        isNotNull,
+      );
+      expect(
+        QuantityValidator.parseAndValidate('1', minQuantity: 5).error,
+        contains('Minimum purchase quantity'),
+      );
+      final valid = QuantityValidator.parseAndValidate(
+        '12',
+        minQuantity: 5,
+        maxStock: 20,
+      );
       expect(valid.error, isNull);
       expect(valid.quantity, 12);
     });
   });
 
   group('QuantityInputDialog Widget tests', () {
-    testWidgets('shows dialog, validates input, applies or cancels', (tester) async {
+    testWidgets('shows dialog, validates input, applies or cancels', (
+      tester,
+    ) async {
       int? returnedQty;
 
       await tester.pumpWidget(
@@ -206,27 +279,45 @@ void main() {
 
       expect(find.text('Enter Quantity'), findsOneWidget);
       expect(find.text('Premium Basmati Rice'), findsOneWidget);
-      expect(find.text('Minimum order: 5 units • Available: 20'), findsOneWidget);
+      expect(
+        find.text('Minimum order: 5 units • Available: 20'),
+        findsOneWidget,
+      );
       expect(find.byKey(const Key('quantity-input-field')), findsOneWidget);
 
       // 2. Try entering invalid quantity: 2 (< min 5)
-      await tester.enterText(find.byKey(const Key('quantity-input-field')), '2');
+      await tester.enterText(
+        find.byKey(const Key('quantity-input-field')),
+        '2',
+      );
       await tester.tap(find.byKey(const Key('quantity-dialog-apply-button')));
       await tester.pumpAndSettle();
 
-      expect(find.text('Minimum purchase quantity for this product is 5.'), findsOneWidget);
+      expect(
+        find.text('Minimum purchase quantity for this product is 5.'),
+        findsOneWidget,
+      );
       expect(returnedQty, isNull);
 
       // 3. Try entering quantity exceeding stock: 25 (> max 20)
-      await tester.enterText(find.byKey(const Key('quantity-input-field')), '25');
+      await tester.enterText(
+        find.byKey(const Key('quantity-input-field')),
+        '25',
+      );
       await tester.tap(find.byKey(const Key('quantity-dialog-apply-button')));
       await tester.pumpAndSettle();
 
-      expect(find.text('Entered quantity exceeds available stock (20).'), findsOneWidget);
+      expect(
+        find.text('Entered quantity exceeds available stock (20).'),
+        findsOneWidget,
+      );
       expect(returnedQty, isNull);
 
       // 4. Try entering valid quantity: 10
-      await tester.enterText(find.byKey(const Key('quantity-input-field')), '10');
+      await tester.enterText(
+        find.byKey(const Key('quantity-input-field')),
+        '10',
+      );
       await tester.tap(find.byKey(const Key('quantity-dialog-apply-button')));
       await tester.pumpAndSettle();
 
@@ -350,10 +441,16 @@ void main() {
 
     tearDown(() => TestHarness.signOut());
 
-    testWidgets('AdminShopSettingsScreen displays shop-default-min-qty-field', (tester) async {
+    testWidgets('AdminShopSettingsScreen displays shop-default-min-qty-field', (
+      tester,
+    ) async {
       final adminUser = TestHarness.admin.copyWith(companyId: 'c_test');
       TestHarness.signIn(adminUser);
-      await pumpTestApp(tester, const AdminShopSettingsScreen(), user: adminUser);
+      await pumpTestApp(
+        tester,
+        const AdminShopSettingsScreen(),
+        user: adminUser,
+      );
       await tester.pumpAndSettle();
 
       final minQtyField = find.byKey(const Key('shop-default-min-qty-field'));
@@ -362,19 +459,25 @@ void main() {
       expect(minQtyField, findsOneWidget);
     });
 
-    testWidgets('AdminAddProductScreen displays admin-product-min-qty-field', (tester) async {
+    testWidgets('AdminAddProductScreen displays admin-product-min-qty-field', (
+      tester,
+    ) async {
       final adminUser = TestHarness.admin.copyWith(companyId: 'c_test');
       TestHarness.signIn(adminUser);
       await pumpTestApp(tester, const AdminAddProductScreen(), user: adminUser);
       await tester.pumpAndSettle();
 
-      final productMinQtyField = find.byKey(const Key('admin-product-min-qty-field'));
+      final productMinQtyField = find.byKey(
+        const Key('admin-product-min-qty-field'),
+      );
       await tester.ensureVisible(productMinQtyField);
       await tester.pumpAndSettle();
       expect(productMinQtyField, findsOneWidget);
     });
 
-    testWidgets('ProductDetailsScreen displays Sold by and quantity selector', (tester) async {
+    testWidgets('ProductDetailsScreen displays Sold by and quantity selector', (
+      tester,
+    ) async {
       TestHarness.signIn(TestHarness.shopper);
       await repo.saveProduct(
         const Product(
@@ -402,7 +505,10 @@ void main() {
       expect(find.text('Sold by: Green Grocers'), findsAtLeastNWidgets(1));
 
       // Verify quantity starts at minimumQuantity (5)
-      expect(find.byKey(const Key('product-details-qty-value')), findsAtLeastNWidgets(1));
+      expect(
+        find.byKey(const Key('product-details-qty-value')),
+        findsAtLeastNWidgets(1),
+      );
       expect(find.text('5'), findsAtLeastNWidgets(1));
 
       // Tap decrement button -> should show snackbar because it's at minimum (5)
@@ -424,7 +530,10 @@ void main() {
       expect(find.byKey(const Key('quantity-input-field')), findsOneWidget);
 
       // Enter 12 and apply
-      await tester.enterText(find.byKey(const Key('quantity-input-field')), '12');
+      await tester.enterText(
+        find.byKey(const Key('quantity-input-field')),
+        '12',
+      );
       await tester.tap(find.byKey(const Key('quantity-dialog-apply-button')));
       await tester.pumpAndSettle();
       expect(find.text('12'), findsAtLeastNWidgets(1));

@@ -1,7 +1,9 @@
-import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:myshop/core/constants/app_colors.dart';
+import 'package:myshop/core/constants/app_spacing.dart';
 import 'package:myshop/core/widgets/app_toast.dart';
 
 import '../../app/l10n/app_localizations.dart';
@@ -83,7 +85,7 @@ class _VouchersScreenState extends State<VouchersScreen> {
             key: const Key('vouchers-list'),
             padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
             itemCount: list.length,
-            separatorBuilder: (_, _) => const SizedBox(height: 10),
+            separatorBuilder: (_, _) => AppSpacing.v10,
             itemBuilder: (context, i) => _tile(context, list[i]),
           );
         },
@@ -112,15 +114,15 @@ class _VouchersScreenState extends State<VouchersScreen> {
               width: 44,
               height: 44,
               decoration: BoxDecoration(
-                color: const Color(0xFFFFEBEA),
+                color: AppColors.primarySoft,
                 borderRadius: BorderRadius.circular(10),
               ),
               child: const Icon(
                 Icons.confirmation_number_outlined,
-                color: Color(0xFFFF5247),
+                color: AppColors.primary,
               ),
             ),
-            const SizedBox(width: 12),
+            AppSpacing.h12,
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -131,23 +133,23 @@ class _VouchersScreenState extends State<VouchersScreen> {
                       fontWeight: FontWeight.w800,
                     ),
                   ),
-                  const SizedBox(height: 2),
+                  AppSpacing.v2,
                   VoucherTargetLine(
                     voucher: v,
                     style: theme.textTheme.bodySmall?.copyWith(
                       fontWeight: FontWeight.w600,
                     ),
                   ),
-                  const SizedBox(height: 4),
+                  AppSpacing.v4,
                   Text(
                     v.code,
                     style: theme.textTheme.labelLarge?.copyWith(
-                      color: const Color(0xFFFF5247),
+                      color: AppColors.primary,
                       fontWeight: FontWeight.bold,
                       letterSpacing: 0.5,
                     ),
                   ),
-                  const SizedBox(height: 2),
+                  AppSpacing.v2,
                   Text(
                     conditions.join(' · '),
                     style: theme.textTheme.bodySmall?.copyWith(

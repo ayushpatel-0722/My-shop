@@ -1,6 +1,8 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:myshop/core/constants/app_colors.dart';
+import 'package:myshop/core/constants/app_spacing.dart';
 import 'package:myshop/core/widgets/app_toast.dart';
 
 import '../../app/l10n/app_localizations.dart';
@@ -226,7 +228,7 @@ class _LeaveReviewScreenState extends State<LeaveReviewScreen> {
                       key: const Key('review-blocked-message'),
                       textAlign: TextAlign.center,
                     ),
-                    const SizedBox(height: 16),
+                    AppSpacing.v16,
                     OutlinedButton(
                       onPressed: _goBack,
                       child: Text(
@@ -261,7 +263,7 @@ class _LeaveReviewScreenState extends State<LeaveReviewScreen> {
                       child: AppProductImage(url: item.image),
                     ),
                   ),
-                  const SizedBox(width: 14),
+                  AppSpacing.h14,
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -287,9 +289,9 @@ class _LeaveReviewScreenState extends State<LeaveReviewScreen> {
                   ),
                 ],
               ),
-            const SizedBox(height: 24),
+            AppSpacing.v24,
             Text(l10n.reviewYourRating, style: theme.textTheme.labelLarge),
-            const SizedBox(height: 4),
+            AppSpacing.v4,
             Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: List.generate(5, (i) {
@@ -298,7 +300,7 @@ class _LeaveReviewScreenState extends State<LeaveReviewScreen> {
                   iconSize: 40,
                   icon: Icon(
                     i < _rating ? Icons.star : Icons.star_border,
-                    color: Colors.amber,
+                    color: AppColors.amber,
                   ),
                   onPressed: _submitting
                       ? null
@@ -306,7 +308,7 @@ class _LeaveReviewScreenState extends State<LeaveReviewScreen> {
                 );
               }),
             ),
-            const SizedBox(height: 16),
+            AppSpacing.v16,
             TextField(
               key: const Key('review-message-field'),
               controller: _messageCtrl,
@@ -321,14 +323,14 @@ class _LeaveReviewScreenState extends State<LeaveReviewScreen> {
               ),
             ),
             if (_submitError != null) ...[
-              const SizedBox(height: 8),
+              AppSpacing.v8,
               Text(
                 _submitError!,
                 key: const Key('review-error'),
                 style: TextStyle(color: theme.colorScheme.error),
               ),
             ],
-            const SizedBox(height: 16),
+            AppSpacing.v16,
             FilledButton(
               key: const Key('review-submit-button'),
               onPressed: _submitting ? null : _submit,

@@ -1,6 +1,9 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:myshop/app/l10n/app_localizations.dart';
 import 'package:myshop/app/theme/app_theme.dart';
+import 'package:myshop/core/constants/app_colors.dart';
+import 'package:myshop/core/constants/app_spacing.dart';
+
 import '../../../core/utils/responsive_extensions.dart';
 
 /// Reusable section title with an optional "view all" action.
@@ -34,7 +37,7 @@ class SectionHeader extends StatelessWidget {
               children: [
                 Text(title, style: AppTheme.shopperSectionHeading(context)),
                 if (subtitle != null && subtitle!.isNotEmpty) ...[
-                  const SizedBox(height: 3),
+                  AppSpacing.v3,
                   Text(
                     subtitle!,
                     style: TextStyle(
@@ -64,14 +67,14 @@ class SectionHeader extends StatelessWidget {
                       style: TextStyle(
                         fontSize: isDesktop ? 14 : 13,
                         fontWeight: FontWeight.w700,
-                        color: const Color(0xFFFF5247),
+                        color: AppColors.primary,
                       ),
                     ),
-                    const SizedBox(width: 3),
+                    AppSpacing.h3,
                     const Icon(
                       Icons.arrow_forward_ios_rounded,
                       size: 11,
-                      color: Color(0xFFFF5247),
+                      color: AppColors.primary,
                     ),
                   ],
                 ),

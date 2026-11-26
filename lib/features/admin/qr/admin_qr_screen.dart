@@ -1,4 +1,6 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:myshop/core/constants/app_colors.dart';
+import 'package:myshop/core/constants/app_spacing.dart';
 import 'package:myshop/core/services/admin_company_name.dart';
 import 'package:myshop/core/widgets/app_toast.dart';
 import 'package:qr_flutter/qr_flutter.dart';
@@ -133,8 +135,12 @@ class _AdminQrScreenState extends State<AdminQrScreen> {
           SnackBar(
             content: Row(
               children: [
-                const Icon(Icons.download_done, color: Colors.white, size: 18),
-                const SizedBox(width: 8),
+                const Icon(
+                  Icons.download_done,
+                  color: AppColors.white,
+                  size: 18,
+                ),
+                AppSpacing.h8,
                 Expanded(
                   child: Text(
                     path != null
@@ -170,7 +176,7 @@ class _AdminQrScreenState extends State<AdminQrScreen> {
             selectedShop: _selectedShop,
             onShopChanged: _onShopChanged,
           ),
-          const SizedBox(height: 16),
+          AppSpacing.v16,
 
           // 2. Entity Type Selector Segmented Button
           SegmentedButton<QrEntityType>(
@@ -198,7 +204,7 @@ class _AdminQrScreenState extends State<AdminQrScreen> {
               });
             },
           ),
-          const SizedBox(height: 18),
+          AppSpacing.v18,
 
           // 3. Entity Specific Dropdown (for Category or Product)
           if (_entityType == QrEntityType.category)
@@ -208,7 +214,7 @@ class _AdminQrScreenState extends State<AdminQrScreen> {
           else
             _buildShopBanner(),
 
-          const SizedBox(height: 20),
+          AppSpacing.v20,
 
           // 4. QR Code Card Container with RepaintBoundary
           Center(
@@ -217,12 +223,15 @@ class _AdminQrScreenState extends State<AdminQrScreen> {
               child: Container(
                 padding: const EdgeInsets.all(18),
                 decoration: BoxDecoration(
-                  color: Colors.white,
+                  color: AppColors.white,
                   borderRadius: BorderRadius.circular(20),
-                  border: Border.all(color: Colors.grey.shade300, width: 1.5),
+                  border: Border.all(
+                    color: AppColors.grey.shade300,
+                    width: 1.5,
+                  ),
                   boxShadow: [
                     BoxShadow(
-                      color: Colors.black.withValues(alpha: 0.06),
+                      color: AppColors.black.withValues(alpha: 0.06),
                       blurRadius: 12,
                       offset: const Offset(0, 4),
                     ),
@@ -233,18 +242,18 @@ class _AdminQrScreenState extends State<AdminQrScreen> {
                         data: _currentUrl,
                         version: QrVersions.auto,
                         size: 220,
-                        backgroundColor: Colors.white,
+                        backgroundColor: AppColors.white,
                         eyeStyle: QrEyeStyle(
                           eyeShape: _style == 2
                               ? QrEyeShape.circle
                               : QrEyeShape.square,
-                          color: _style == 1 ? _themeColor : Colors.black,
+                          color: _style == 1 ? _themeColor : AppColors.black,
                         ),
                         dataModuleStyle: QrDataModuleStyle(
                           dataModuleShape: _style == 2
                               ? QrDataModuleShape.circle
                               : QrDataModuleShape.square,
-                          color: _style == 1 ? _themeColor : Colors.black,
+                          color: _style == 1 ? _themeColor : AppColors.black,
                         ),
                       )
                     : Container(
@@ -257,9 +266,9 @@ class _AdminQrScreenState extends State<AdminQrScreen> {
                             Icon(
                               Icons.qr_code_2_rounded,
                               size: 56,
-                              color: Colors.grey.shade400,
+                              color: AppColors.grey.shade400,
                             ),
-                            const SizedBox(height: 12),
+                            AppSpacing.v12,
                             Text(
                               _entityType == QrEntityType.category
                                   ? 'Please select a category above'
@@ -269,7 +278,7 @@ class _AdminQrScreenState extends State<AdminQrScreen> {
                               textAlign: TextAlign.center,
                               style: TextStyle(
                                 fontSize: 13,
-                                color: Colors.grey.shade600,
+                                color: AppColors.grey.shade600,
                               ),
                             ),
                           ],
@@ -278,28 +287,28 @@ class _AdminQrScreenState extends State<AdminQrScreen> {
               ),
             ),
           ),
-          const SizedBox(height: 16),
+          AppSpacing.v16,
 
           // 5. QR Code Style Selector
           Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
               _styleButton(0, 'B&W (Printable)', Icons.contrast),
-              const SizedBox(width: 12),
+              AppSpacing.h12,
               _styleButton(1, 'Branded Color', Icons.palette),
-              const SizedBox(width: 12),
+              AppSpacing.h12,
               _styleButton(2, 'Rounded Modules', Icons.rounded_corner),
             ],
           ),
-          const SizedBox(height: 20),
+          AppSpacing.v20,
 
           // 6. Deep Link URL Display & Copy Box
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
             decoration: BoxDecoration(
-              color: const Color(0xFFF8FAFC),
+              color: AppColors.slate50,
               borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: const Color(0xFFE2E8F0)),
+              border: Border.all(color: AppColors.slate200),
             ),
             child: Row(
               children: [
@@ -314,10 +323,10 @@ class _AdminQrScreenState extends State<AdminQrScreen> {
                         style: const TextStyle(
                           fontSize: 11,
                           fontWeight: FontWeight.bold,
-                          color: Color(0xFF64748B),
+                          color: AppColors.slate500,
                         ),
                       ),
-                      const SizedBox(height: 4),
+                      AppSpacing.v4,
                       SelectableText(
                         isUrlValid
                             ? _currentUrl
@@ -327,7 +336,7 @@ class _AdminQrScreenState extends State<AdminQrScreen> {
                           fontWeight: FontWeight.w600,
                           color: isUrlValid
                               ? const Color(0xFF0F172A)
-                              : Colors.grey,
+                              : AppColors.grey,
                         ),
                       ),
                     ],
@@ -346,24 +355,24 @@ class _AdminQrScreenState extends State<AdminQrScreen> {
               ],
             ),
           ),
-          const SizedBox(height: 12),
+          AppSpacing.v12,
 
           // 7. Scheme Switcher
           SwitchListTile(
             dense: true,
             title: const Text(
               'Use native app scheme (ecommerce://)',
-              style: TextStyle(fontSize: 13, color: Color(0xFF334155)),
+              style: TextStyle(fontSize: 13, color: AppColors.slate700),
             ),
             subtitle: const Text(
               'Default uses public HTTPS links compatible with web & App Links',
-              style: TextStyle(fontSize: 11, color: Color(0xFF64748B)),
+              style: TextStyle(fontSize: 11, color: AppColors.slate500),
             ),
             value: _useCustomScheme,
             activeThumbColor: _themeColor,
             onChanged: (val) => setState(() => _useCustomScheme = val),
           ),
-          const SizedBox(height: 20),
+          AppSpacing.v20,
 
           // 8. Action Buttons: Download PNG, Test Link, Copy
           Row(
@@ -383,7 +392,7 @@ class _AdminQrScreenState extends State<AdminQrScreen> {
                   ),
                 ),
               ),
-              const SizedBox(width: 12),
+              AppSpacing.h12,
               Expanded(
                 child: FilledButton.icon(
                   onPressed: isUrlValid && !_isExporting
@@ -395,7 +404,7 @@ class _AdminQrScreenState extends State<AdminQrScreen> {
                           height: 16,
                           child: CircularProgressIndicator(
                             strokeWidth: 2,
-                            color: Colors.white,
+                            color: AppColors.white,
                           ),
                         )
                       : const Icon(Icons.download, size: 18),
@@ -408,7 +417,7 @@ class _AdminQrScreenState extends State<AdminQrScreen> {
               ),
             ],
           ),
-          const SizedBox(height: 10),
+          AppSpacing.v10,
           OutlinedButton.icon(
             onPressed: isUrlValid
                 ? () => QrDeepLinkService.openUrl(_currentUrl)
@@ -419,7 +428,7 @@ class _AdminQrScreenState extends State<AdminQrScreen> {
               padding: const EdgeInsets.symmetric(vertical: 12),
             ),
           ),
-          const SizedBox(height: 24),
+          AppSpacing.v24,
         ],
       ),
     );
@@ -436,7 +445,7 @@ class _AdminQrScreenState extends State<AdminQrScreen> {
       child: Row(
         children: [
           const Icon(Icons.storefront, color: Color(0xFF2563EB), size: 24),
-          const SizedBox(width: 10),
+          AppSpacing.h10,
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -584,17 +593,17 @@ class _AdminQrScreenState extends State<AdminQrScreen> {
           style: active
               ? IconButton.styleFrom(
                   backgroundColor: _themeColor,
-                  foregroundColor: Colors.white,
+                  foregroundColor: AppColors.white,
                 )
               : null,
         ),
-        const SizedBox(height: 4),
+        AppSpacing.v4,
         Text(
           label,
           style: TextStyle(
             fontSize: 10.5,
             fontWeight: active ? FontWeight.bold : FontWeight.normal,
-            color: active ? _themeColor : Colors.grey.shade700,
+            color: active ? _themeColor : AppColors.grey.shade700,
           ),
         ),
       ],

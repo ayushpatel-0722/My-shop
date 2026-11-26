@@ -1,11 +1,14 @@
 import 'dart:async';
 import 'dart:convert';
+
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_database/firebase_database.dart';
 import 'package:firebase_remote_config/firebase_remote_config.dart';
-import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:myshop/core/constants/app_colors.dart';
+import 'package:myshop/core/constants/app_spacing.dart';
 
 import '../../../app/l10n/app_localizations.dart';
 import '../../../app/routes/app_router.dart';
@@ -145,12 +148,16 @@ class _SearchScreenState extends State<SearchScreen> {
             }
           },
           onError: (e) {
-            debugPrint('[SearchScreen] RTDB popular_searches stream warning: $e');
+            debugPrint(
+              '[SearchScreen] RTDB popular_searches stream warning: $e',
+            );
           },
         );
 
         // Immediate fetch with timeout
-        final snapshot = await popularRef.get().timeout(const Duration(seconds: 3));
+        final snapshot = await popularRef.get().timeout(
+          const Duration(seconds: 3),
+        );
         if (snapshot.exists && snapshot.value != null) {
           final list = _parsePopularList(snapshot.value);
           if (list != null && list.isNotEmpty && mounted) {
@@ -170,7 +177,10 @@ class _SearchScreenState extends State<SearchScreen> {
         final rtdb = FirebaseDatabase.instance;
         for (final key in ['popular_key', 'popularxkex']) {
           try {
-            final snap = await rtdb.ref(key).get().timeout(const Duration(seconds: 2));
+            final snap = await rtdb
+                .ref(key)
+                .get()
+                .timeout(const Duration(seconds: 2));
             if (snap.exists && snap.value != null) {
               final list = _parsePopularList(snap.value);
               if (list != null && list.isNotEmpty && mounted) {
@@ -218,7 +228,8 @@ class _SearchScreenState extends State<SearchScreen> {
             final snap = await docRef.get();
             if (snap.exists && snap.data() != null) {
               final data = snap.data()!;
-              final rawField = data['popular_key'] ??
+              final rawField =
+                  data['popular_key'] ??
                   data['popularxkex'] ??
                   data['popular_keys'] ??
                   data['popular_searches'];
@@ -234,7 +245,9 @@ class _SearchScreenState extends State<SearchScreen> {
           } catch (_) {}
         }
       } catch (e) {
-        debugPrint('[SearchScreen] _fetchPopularSearches Firestore fallback warning: $e');
+        debugPrint(
+          '[SearchScreen] _fetchPopularSearches Firestore fallback warning: $e',
+        );
       }
     } finally {
       if (mounted && _loadingPopular) {
@@ -339,14 +352,14 @@ class _SearchScreenState extends State<SearchScreen> {
         }
       },
       child: Scaffold(
-        backgroundColor: const Color(0xFFF8FAFC),
+        backgroundColor: AppColors.slate50,
         appBar: isDesktop
             ? const PreferredSize(
                 preferredSize: Size.fromHeight(64),
                 child: WebHeader(),
               )
             : AppBar(
-                backgroundColor: Colors.white,
+                backgroundColor: AppColors.white,
                 elevation: 0,
                 scrolledUnderElevation: 1,
                 leading: BackButton(onPressed: _handleBack),
@@ -356,18 +369,18 @@ class _SearchScreenState extends State<SearchScreen> {
                     vertical: 4,
                   ),
                   decoration: BoxDecoration(
-                    color: const Color(0xFFF1F5F9),
+                    color: AppColors.slate100,
                     borderRadius: BorderRadius.circular(20),
-                    border: Border.all(color: const Color(0xFFE2E8F0)),
+                    border: Border.all(color: AppColors.slate200),
                   ),
                   child: Row(
                     children: [
                       const Icon(
                         Icons.search,
                         size: 20,
-                        color: Color(0xFF94A3B8),
+                        color: AppColors.slate400,
                       ),
-                      const SizedBox(width: 6),
+                      AppSpacing.h6,
                       Expanded(
                         child: TextField(
                           key: const Key('search-input-field'),
@@ -380,13 +393,12 @@ class _SearchScreenState extends State<SearchScreen> {
                               vertical: 8,
                             ),
                             hintText: scoped
-                                ? AppLocalizations.of(
-                                    context,
-                                  ).searchIn(storeName)
+                                ? AppLocalizations.of(context)
+                                      .searchIn(storeName)
                                 : l10n.searchHint,
                             border: InputBorder.none,
                             hintStyle: const TextStyle(
-                              color: Color(0xFF94A3B8),
+                              color: AppColors.slate400,
                               fontSize: 14,
                             ),
                           ),
@@ -398,7 +410,7 @@ class _SearchScreenState extends State<SearchScreen> {
                           icon: const Icon(
                             Icons.close_rounded,
                             size: 18,
-                            color: Color(0xFF64748B),
+                            color: AppColors.slate500,
                           ),
                           splashRadius: 18,
                           padding: EdgeInsets.zero,
@@ -440,9 +452,9 @@ class _SearchScreenState extends State<SearchScreen> {
                     const Icon(
                       Icons.storefront_rounded,
                       size: 16,
-                      color: Color(0xFF3D38D9),
+                      color: AppColors.secondary,
                     ),
-                    const SizedBox(width: 6),
+                    AppSpacing.h6,
                     Expanded(
                       child: Text(
                         'Searching in $storeName',
@@ -451,7 +463,7 @@ class _SearchScreenState extends State<SearchScreen> {
                         style: const TextStyle(
                           fontSize: 12.5,
                           fontWeight: FontWeight.w600,
-                          color: Color(0xFF3D38D9),
+                          color: AppColors.secondary,
                         ),
                       ),
                     ),
@@ -504,7 +516,7 @@ class _SearchScreenState extends State<SearchScreen> {
                               size: 48,
                               color: Color(0xFFEF4444),
                             ),
-                            const SizedBox(height: 12),
+                            AppSpacing.v12,
                             const Text(
                               'Could not load products. Please try again.',
                               style: TextStyle(
@@ -512,7 +524,7 @@ class _SearchScreenState extends State<SearchScreen> {
                                 fontWeight: FontWeight.w600,
                               ),
                             ),
-                            const SizedBox(height: 12),
+                            AppSpacing.v12,
                             OutlinedButton(
                               onPressed: () => setState(() {}),
                               child: const Text('Retry'),
@@ -614,8 +626,8 @@ class _SearchScreenState extends State<SearchScreen> {
       width: double.infinity,
       padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
       decoration: const BoxDecoration(
-        color: Colors.white,
-        border: Border(bottom: BorderSide(color: Color(0xFFE2E8F0), width: 1)),
+        color: AppColors.white,
+        border: Border(bottom: BorderSide(color: AppColors.slate200, width: 1)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -632,13 +644,13 @@ class _SearchScreenState extends State<SearchScreen> {
                     Icon(
                       Icons.arrow_back_rounded,
                       size: 16,
-                      color: Color(0xFF64748B),
+                      color: AppColors.slate500,
                     ),
-                    SizedBox(width: 4),
+                    AppSpacing.h4,
                     Text(
                       'Back',
                       style: TextStyle(
-                        color: Color(0xFF64748B),
+                        color: AppColors.slate500,
                         fontWeight: FontWeight.w600,
                         fontSize: 13,
                       ),
@@ -648,14 +660,14 @@ class _SearchScreenState extends State<SearchScreen> {
               ),
               const Padding(
                 padding: EdgeInsets.symmetric(horizontal: 10),
-                child: Text('•', style: TextStyle(color: Color(0xFFCBD5E1))),
+                child: Text('•', style: TextStyle(color: AppColors.slate300)),
               ),
               InkWell(
                 onTap: () => context.go(AppRoutes.home),
                 child: const Text(
                   'Home',
                   style: TextStyle(
-                    color: Color(0xFF64748B),
+                    color: AppColors.slate500,
                     fontSize: 13,
                     fontWeight: FontWeight.w500,
                   ),
@@ -667,7 +679,7 @@ class _SearchScreenState extends State<SearchScreen> {
                   child: Icon(
                     Icons.chevron_right,
                     size: 15,
-                    color: Color(0xFF94A3B8),
+                    color: AppColors.slate400,
                   ),
                 ),
                 InkWell(
@@ -675,7 +687,7 @@ class _SearchScreenState extends State<SearchScreen> {
                   child: Text(
                     storeName,
                     style: const TextStyle(
-                      color: Color(0xFF64748B),
+                      color: AppColors.slate500,
                       fontSize: 13,
                       fontWeight: FontWeight.w500,
                     ),
@@ -687,13 +699,13 @@ class _SearchScreenState extends State<SearchScreen> {
                 child: Icon(
                   Icons.chevron_right,
                   size: 15,
-                  color: Color(0xFF94A3B8),
+                  color: AppColors.slate400,
                 ),
               ),
               Text(
                 _query.isNotEmpty ? 'Search: "$_query"' : 'Search Products',
                 style: const TextStyle(
-                  color: Color(0xFF1E293B),
+                  color: AppColors.slate800,
                   fontSize: 13,
                   fontWeight: FontWeight.w700,
                 ),
@@ -701,7 +713,7 @@ class _SearchScreenState extends State<SearchScreen> {
             ],
           ),
 
-          const SizedBox(height: 12),
+          AppSpacing.v12,
 
           // Search Input Bar
           Row(
@@ -710,22 +722,19 @@ class _SearchScreenState extends State<SearchScreen> {
                 child: Container(
                   height: 48,
                   decoration: BoxDecoration(
-                    color: const Color(0xFFF8FAFC),
+                    color: AppColors.slate50,
                     borderRadius: BorderRadius.circular(10),
-                    border: Border.all(
-                      color: const Color(0xFFCBD5E1),
-                      width: 1.2,
-                    ),
+                    border: Border.all(color: AppColors.slate300, width: 1.2),
                   ),
                   padding: const EdgeInsets.symmetric(horizontal: 14),
                   child: Row(
                     children: [
                       const Icon(
                         Icons.search,
-                        color: Color(0xFFFF5247),
+                        color: AppColors.primary,
                         size: 22,
                       ),
-                      const SizedBox(width: 10),
+                      AppSpacing.h10,
                       Expanded(
                         child: TextField(
                           key: const Key('search-input-field'),
@@ -741,7 +750,7 @@ class _SearchScreenState extends State<SearchScreen> {
                                 ? 'Search products in $storeName...'
                                 : 'Search products, categories, or brands...',
                             hintStyle: const TextStyle(
-                              color: Color(0xFF94A3B8),
+                              color: AppColors.slate400,
                               fontSize: 14,
                             ),
                             border: InputBorder.none,
@@ -754,7 +763,7 @@ class _SearchScreenState extends State<SearchScreen> {
                           icon: const Icon(
                             Icons.close_rounded,
                             size: 20,
-                            color: Color(0xFF64748B),
+                            color: AppColors.slate500,
                           ),
                           splashRadius: 18,
                           onPressed: () {
@@ -766,7 +775,7 @@ class _SearchScreenState extends State<SearchScreen> {
                   ),
                 ),
               ),
-              const SizedBox(width: 12),
+              AppSpacing.h12,
               SizedBox(
                 height: 48,
                 child: FilledButton.icon(
@@ -777,7 +786,7 @@ class _SearchScreenState extends State<SearchScreen> {
                     style: TextStyle(fontWeight: FontWeight.bold),
                   ),
                   style: FilledButton.styleFrom(
-                    backgroundColor: const Color(0xFFFF5247),
+                    backgroundColor: AppColors.primary,
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(10),
                     ),
@@ -789,7 +798,7 @@ class _SearchScreenState extends State<SearchScreen> {
 
           // Scoped store banner (if active)
           if (scoped) ...[
-            const SizedBox(height: 10),
+            AppSpacing.v10,
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
               decoration: BoxDecoration(
@@ -803,18 +812,18 @@ class _SearchScreenState extends State<SearchScreen> {
                   const Icon(
                     Icons.storefront_rounded,
                     size: 16,
-                    color: Color(0xFF3D38D9),
+                    color: AppColors.secondary,
                   ),
-                  const SizedBox(width: 6),
+                  AppSpacing.h6,
                   Text(
                     'Searching in $storeName',
                     style: const TextStyle(
                       fontSize: 12.5,
                       fontWeight: FontWeight.w600,
-                      color: Color(0xFF3D38D9),
+                      color: AppColors.secondary,
                     ),
                   ),
-                  const SizedBox(width: 10),
+                  AppSpacing.h10,
                   InkWell(
                     onTap: _clearCompanyScope,
                     borderRadius: BorderRadius.circular(4),
@@ -824,7 +833,7 @@ class _SearchScreenState extends State<SearchScreen> {
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           Icon(Icons.close, size: 14, color: Color(0xFF6366F1)),
-                          SizedBox(width: 3),
+                          AppSpacing.h3,
                           Text(
                             'Search all stores',
                             style: TextStyle(
@@ -849,7 +858,7 @@ class _SearchScreenState extends State<SearchScreen> {
 
   Widget _buildFilterBar(int resultCount) {
     return Container(
-      color: Colors.white,
+      color: AppColors.white,
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
       child: Row(
         children: [
@@ -858,7 +867,7 @@ class _SearchScreenState extends State<SearchScreen> {
             style: const TextStyle(
               fontSize: 12.5,
               fontWeight: FontWeight.w700,
-              color: Color(0xFF475569),
+              color: AppColors.slate600,
             ),
           ),
           const Spacer(),
@@ -869,12 +878,12 @@ class _SearchScreenState extends State<SearchScreen> {
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
               decoration: BoxDecoration(
-                color: _onlyInStock ? const Color(0xFFFFEBEA) : Colors.white,
+                color: _onlyInStock ? AppColors.primarySoft : AppColors.white,
                 borderRadius: BorderRadius.circular(16),
                 border: Border.all(
                   color: _onlyInStock
-                      ? const Color(0xFFB3261E)
-                      : const Color(0xFFCBD5E1),
+                      ? AppColors.errorDeep
+                      : AppColors.slate300,
                 ),
               ),
               child: Text(
@@ -883,13 +892,13 @@ class _SearchScreenState extends State<SearchScreen> {
                   fontSize: 11.5,
                   fontWeight: FontWeight.w600,
                   color: _onlyInStock
-                      ? const Color(0xFFB3261E)
-                      : const Color(0xFF475569),
+                      ? AppColors.errorDeep
+                      : AppColors.slate600,
                 ),
               ),
             ),
           ),
-          const SizedBox(width: 8),
+          AppSpacing.h8,
           // Price Sort
           InkWell(
             onTap: () => setState(() {
@@ -906,13 +915,13 @@ class _SearchScreenState extends State<SearchScreen> {
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
               decoration: BoxDecoration(
                 color: _sort != ProductSort.relevance
-                    ? const Color(0xFFFFEBEA)
-                    : Colors.white,
+                    ? AppColors.primarySoft
+                    : AppColors.white,
                 borderRadius: BorderRadius.circular(16),
                 border: Border.all(
                   color: _sort != ProductSort.relevance
-                      ? const Color(0xFFB3261E)
-                      : const Color(0xFFCBD5E1),
+                      ? AppColors.errorDeep
+                      : AppColors.slate300,
                 ),
               ),
               child: Row(
@@ -927,8 +936,8 @@ class _SearchScreenState extends State<SearchScreen> {
                       fontSize: 11.5,
                       fontWeight: FontWeight.w600,
                       color: _sort != ProductSort.relevance
-                          ? const Color(0xFFB3261E)
-                          : const Color(0xFF475569),
+                          ? AppColors.errorDeep
+                          : AppColors.slate600,
                     ),
                   ),
                 ],
@@ -941,174 +950,196 @@ class _SearchScreenState extends State<SearchScreen> {
   }
 
   Widget _buildDiscoveryView(List<Product> products, bool scoped) {
-    return ListView(
-      padding: const EdgeInsets.all(16),
-      children: [
-        // Popular Searches (from Firebase Realtime Database)
-        if (_loadingPopular) ...[
-          Row(
-            children: [
-              Text(
-                AppLocalizations.of(context).popularSearches,
-                style: const TextStyle(
-                  fontSize: 14,
-                  fontWeight: FontWeight.w800,
-                  color: Color(0xFF1E2229),
-                ),
-              ),
-              const SizedBox(width: 8),
-              const SizedBox(
-                width: 14,
-                height: 14,
-                child: CircularProgressIndicator(
-                  strokeWidth: 2,
-                  color: Color(0xFFB3261E),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 12),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: List.generate(
-              6,
-              (index) => Container(
-                width: (index % 3 == 0) ? 96 : (index % 2 == 0 ? 116 : 84),
-                height: 32,
-                decoration: BoxDecoration(
-                  color: const Color(0xFFF1F5F9),
-                  borderRadius: BorderRadius.circular(20),
-                  border: Border.all(color: const Color(0xFFE2E8F0)),
-                ),
-                child: Center(
-                  child: Container(
-                    width: (index % 3 == 0) ? 56 : (index % 2 == 0 ? 68 : 48),
-                    height: 10,
-                    decoration: BoxDecoration(
-                      color: const Color(0xFFCBD5E1),
-                      borderRadius: BorderRadius.circular(5),
+    // A lazy sliver grid: a shrink-wrapped GridView built every product card
+    // at once (150+), which froze the screen when it opened.
+    return CustomScrollView(
+      scrollCacheExtent: const ScrollCacheExtent.pixels(800),
+      slivers: [
+        SliverPadding(
+          padding: const EdgeInsets.all(16),
+          sliver: SliverMainAxisGroup(
+            slivers: [
+              SliverList(
+                delegate: SliverChildListDelegate([
+                  // Popular Searches (from Firebase Realtime Database)
+                  if (_loadingPopular) ...[
+                    Row(
+                      children: [
+                        Text(
+                          AppLocalizations.of(context).popularSearches,
+                          style: const TextStyle(
+                            fontSize: 14,
+                            fontWeight: FontWeight.w800,
+                            color: AppColors.textPrimary,
+                          ),
+                        ),
+                        AppSpacing.h8,
+                        const SizedBox(
+                          width: 14,
+                          height: 14,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            color: AppColors.errorDeep,
+                          ),
+                        ),
+                      ],
                     ),
-                  ),
-                ),
-              ),
-            ),
-          ),
-          const SizedBox(height: 24),
-        ] else if (_popularQueries.isNotEmpty) ...[
-          Text(
-            AppLocalizations.of(context).popularSearches,
-            style: const TextStyle(
-              fontSize: 14,
-              fontWeight: FontWeight.w800,
-              color: Color(0xFF1E2229),
-            ),
-          ),
-          const SizedBox(height: 10),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: _popularQueries.map((q) {
-              return InkWell(
-                onTap: () => _setQuery(q),
-                borderRadius: BorderRadius.circular(20),
-                child: Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 14,
-                    vertical: 7,
-                  ),
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(20),
-                    border: Border.all(color: const Color(0xFFE2E8F0)),
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      const Icon(
-                        Icons.trending_up_rounded,
-                        size: 15,
-                        color: Color(0xFFB3261E),
-                      ),
-                      const SizedBox(width: 6),
-                      Text(
-                        q,
-                        style: const TextStyle(
-                          fontSize: 12.5,
-                          fontWeight: FontWeight.w600,
-                          color: Color(0xFF334155),
+                    AppSpacing.v12,
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: List.generate(
+                        6,
+                        (index) => Container(
+                          width: (index % 3 == 0)
+                              ? 96
+                              : (index % 2 == 0 ? 116 : 84),
+                          height: 32,
+                          decoration: BoxDecoration(
+                            color: AppColors.slate100,
+                            borderRadius: BorderRadius.circular(20),
+                            border: Border.all(color: AppColors.slate200),
+                          ),
+                          child: Center(
+                            child: Container(
+                              width: (index % 3 == 0)
+                                  ? 56
+                                  : (index % 2 == 0 ? 68 : 48),
+                              height: 10,
+                              decoration: BoxDecoration(
+                                color: AppColors.slate300,
+                                borderRadius: BorderRadius.circular(5),
+                              ),
+                            ),
+                          ),
                         ),
                       ),
-                    ],
-                  ),
-                ),
-              );
-            }).toList(),
-          ),
-          const SizedBox(height: 24),
-        ],
+                    ),
+                    AppSpacing.v24,
+                  ] else if (_popularQueries.isNotEmpty) ...[
+                    Text(
+                      AppLocalizations.of(context).popularSearches,
+                      style: const TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w800,
+                        color: AppColors.textPrimary,
+                      ),
+                    ),
+                    AppSpacing.v10,
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: _popularQueries.map((q) {
+                        return InkWell(
+                          onTap: () => _setQuery(q),
+                          borderRadius: BorderRadius.circular(20),
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 14,
+                              vertical: 7,
+                            ),
+                            decoration: BoxDecoration(
+                              color: AppColors.white,
+                              borderRadius: BorderRadius.circular(20),
+                              border: Border.all(color: AppColors.slate200),
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                const Icon(
+                                  Icons.trending_up_rounded,
+                                  size: 15,
+                                  color: AppColors.errorDeep,
+                                ),
+                                AppSpacing.h6,
+                                Text(
+                                  q,
+                                  style: const TextStyle(
+                                    fontSize: 12.5,
+                                    fontWeight: FontWeight.w600,
+                                    color: AppColors.slate700,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        );
+                      }).toList(),
+                    ),
+                    AppSpacing.v24,
+                  ],
 
-        // Browse All Products
-        if (products.isNotEmpty) ...[
-          Row(
-            children: [
-              Text(
-                scoped
-                    ? AppLocalizations.of(context).allStoreProducts
-                    : AppLocalizations.of(context).browseAllProducts,
-                style: const TextStyle(
-                  fontSize: 14,
-                  fontWeight: FontWeight.w800,
-                  color: Color(0xFF1E2229),
-                ),
+                  // Browse All Products
+                  if (products.isNotEmpty) ...[
+                    Row(
+                      children: [
+                        Text(
+                          scoped
+                              ? AppLocalizations.of(context).allStoreProducts
+                              : AppLocalizations.of(context).browseAllProducts,
+                          style: const TextStyle(
+                            fontSize: 14,
+                            fontWeight: FontWeight.w800,
+                            color: AppColors.textPrimary,
+                          ),
+                        ),
+                        AppSpacing.h6,
+                        Text(
+                          '(${products.length})',
+                          style: const TextStyle(
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w600,
+                            color: AppColors.slate500,
+                          ),
+                        ),
+                      ],
+                    ),
+                    AppSpacing.v12,
+                  ],
+                ]),
               ),
-              const SizedBox(width: 6),
-              Text(
-                '(${products.length})',
-                style: const TextStyle(
-                  fontSize: 12.5,
-                  fontWeight: FontWeight.w600,
-                  color: Color(0xFF64748B),
+              if (products.isNotEmpty)
+                SliverLayoutBuilder(
+                  builder: (context, constraints) {
+                    final isDesktop = context.isDesktop;
+                    final width = constraints.crossAxisExtent;
+                    final crossAxisCount =
+                        ResponsiveGrid.calculateCrossAxisCount(
+                          width,
+                          maxCardWidth: 280,
+                          maxCount: isDesktop ? 5 : 4,
+                        );
+                    final childAspectRatio =
+                        ResponsiveGrid.calculateProductAspectRatio(
+                          width,
+                          crossAxisCount,
+                          spacing: 12,
+                          showBrand: true,
+                        );
+                    return SliverGrid(
+                      gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                        crossAxisCount: crossAxisCount,
+                        childAspectRatio: childAspectRatio,
+                        crossAxisSpacing: 12,
+                        mainAxisSpacing: 14,
+                      ),
+                      delegate: SliverChildBuilderDelegate(
+                        (context, i) => RepaintBoundary(
+                          child: ProductCard(
+                            product: products[i],
+                            onTap: () => context.push(
+                              AppRoutes.productPath(products[i].id),
+                            ),
+                          ),
+                        ),
+                        childCount: products.length,
+                      ),
+                    );
+                  },
                 ),
-              ),
             ],
           ),
-          const SizedBox(height: 12),
-          LayoutBuilder(
-            builder: (context, constraints) {
-              final isDesktop = context.isDesktop;
-              final width = constraints.maxWidth;
-              final crossAxisCount = ResponsiveGrid.calculateCrossAxisCount(
-                width,
-                maxCardWidth: 280,
-                maxCount: isDesktop ? 5 : 4,
-              );
-              final childAspectRatio =
-                  ResponsiveGrid.calculateProductAspectRatio(
-                    width,
-                    crossAxisCount,
-                    spacing: 12,
-                    showBrand: true,
-                  );
-              return GridView.builder(
-                shrinkWrap: true,
-                physics: const NeverScrollableScrollPhysics(),
-                gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                  crossAxisCount: crossAxisCount,
-                  childAspectRatio: childAspectRatio,
-                  crossAxisSpacing: 12,
-                  mainAxisSpacing: 14,
-                ),
-                itemCount: products.length,
-                itemBuilder: (context, i) => ProductCard(
-                  product: products[i],
-                  onTap: () =>
-                      context.push(AppRoutes.productPath(products[i].id)),
-                ),
-              );
-            },
-          ),
-        ],
+        ),
       ],
     );
   }
@@ -1123,27 +1154,26 @@ class _SearchScreenState extends State<SearchScreen> {
             const Icon(
               Icons.search_off_rounded,
               size: 56,
-              color: Color(0xFF94A3B8),
+              color: AppColors.slate400,
             ),
-            const SizedBox(height: 14),
+            AppSpacing.v14,
             Text(
               AppLocalizations.of(context).noProductsFoundFor(_query),
               textAlign: TextAlign.center,
               style: const TextStyle(
                 fontSize: 16,
                 fontWeight: FontWeight.w700,
-                color: Color(0xFF1E2229),
+                color: AppColors.textPrimary,
               ),
             ),
-            const SizedBox(height: 6),
+            AppSpacing.v6,
             Text(
-              AppLocalizations.of(
-                context,
-              ).tryCheckingForTyposOrSearchingForADifferentKeyword,
+              AppLocalizations.of(context)
+                  .tryCheckingForTyposOrSearchingForADifferentKeyword,
               textAlign: TextAlign.center,
-              style: const TextStyle(fontSize: 13, color: Color(0xFF64748B)),
+              style: const TextStyle(fontSize: 13, color: AppColors.slate500),
             ),
-            const SizedBox(height: 16),
+            AppSpacing.v16,
             Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
@@ -1155,7 +1185,7 @@ class _SearchScreenState extends State<SearchScreen> {
                   child: Text(AppLocalizations.of(context).clearSearch),
                 ),
                 if (_companyId.isNotEmpty) ...[
-                  const SizedBox(width: 12),
+                  AppSpacing.h12,
                   FilledButton.tonal(
                     onPressed: _clearCompanyScope,
                     child: const Text('Search in all stores'),

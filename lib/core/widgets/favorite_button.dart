@@ -1,5 +1,6 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:myshop/core/constants/app_colors.dart';
 
 import '../../features/checkout/cart/wishlist_cubit.dart';
 import '../models/product.dart';
@@ -30,7 +31,7 @@ class FavoriteButton extends StatelessWidget {
       icon: Icon(
         liked ? Icons.favorite_rounded : Icons.favorite_border_rounded,
         size: size,
-        color: liked ? const Color(0xFFFF5247) : const Color(0xFF64748B),
+        color: liked ? AppColors.primary : AppColors.slate500,
       ),
     );
   }

@@ -1,5 +1,7 @@
-import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:myshop/core/constants/app_colors.dart';
+import 'package:myshop/core/constants/app_spacing.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../../app/l10n/app_localizations.dart';
@@ -120,19 +122,18 @@ class _AdminSubscriptionScreenState extends State<AdminSubscriptionScreen> {
                     counts: usage.counts,
                     categories: usage.categories,
                   ),
-                  const SizedBox(height: 24),
+                  AppSpacing.v24,
                   Text(
                     l10n.planChoose,
-                    style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                      fontWeight: FontWeight.w800,
-                    ),
+                    style: Theme.of(context).textTheme.titleLarge
+                        ?.copyWith(fontWeight: FontWeight.w800),
                   ),
-                  const SizedBox(height: 4),
+                  AppSpacing.v4,
                   Text(
                     l10n.planChooseHint,
-                    style: TextStyle(color: Colors.grey.shade700),
+                    style: TextStyle(color: AppColors.grey.shade700),
                   ),
-                  const SizedBox(height: 16),
+                  AppSpacing.v16,
                   LayoutBuilder(
                     builder: (context, c) {
                       final wide = c.maxWidth >= 760;
@@ -154,10 +155,7 @@ class _AdminSubscriptionScreenState extends State<AdminSubscriptionScreen> {
                       if (!wide) {
                         return Column(
                           children: [
-                            for (final card in cards) ...[
-                              card,
-                              const SizedBox(height: 14),
-                            ],
+                            for (final card in cards) ...[card, AppSpacing.v14],
                           ],
                         );
                       }
@@ -166,7 +164,7 @@ class _AdminSubscriptionScreenState extends State<AdminSubscriptionScreen> {
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
                             for (var i = 0; i < cards.length; i++) ...[
-                              if (i > 0) const SizedBox(width: 14),
+                              if (i > 0) AppSpacing.h14,
                               Expanded(child: cards[i]),
                             ],
                           ],
@@ -174,7 +172,7 @@ class _AdminSubscriptionScreenState extends State<AdminSubscriptionScreen> {
                       );
                     },
                   ),
-                  const SizedBox(height: 24),
+                  AppSpacing.v24,
                   const _ContactCard(),
                 ],
               ),
@@ -220,7 +218,7 @@ class _CurrentPlanCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final color = plan == null ? Colors.blueGrey : _look(plan!).color;
+    final color = plan == null ? AppColors.blueGrey : _look(plan!).color;
     return Container(
       key: const Key('subscription-current'),
       padding: const EdgeInsets.all(18),
@@ -251,7 +249,7 @@ class _CurrentPlanCard extends StatelessWidget {
                   color: color,
                 ),
               ),
-              const SizedBox(width: 12),
+              AppSpacing.h12,
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -260,7 +258,7 @@ class _CurrentPlanCard extends StatelessWidget {
                       l10n.planYourPlan,
                       style: TextStyle(
                         fontSize: 12.5,
-                        color: Colors.grey.shade700,
+                        color: AppColors.grey.shade700,
                       ),
                     ),
                     Text(
@@ -277,7 +275,7 @@ class _CurrentPlanCard extends StatelessWidget {
               ),
             ],
           ),
-          const SizedBox(height: 16),
+          AppSpacing.v16,
           if (!limits.hasLimit)
             Text(l10n.subscriptionNoLimit)
           else ...[
@@ -287,7 +285,7 @@ class _CurrentPlanCard extends StatelessWidget {
               used: counts.published,
               of: limits.maxProducts!,
             ),
-            const SizedBox(height: 12),
+            AppSpacing.v12,
             _Meter(
               meterKey: 'subscription-total',
               label: l10n.subscriptionTotalUsage,
@@ -295,7 +293,7 @@ class _CurrentPlanCard extends StatelessWidget {
               of: limits.totalCap!,
             ),
             if (plan != null) ...[
-              const SizedBox(height: 12),
+              AppSpacing.v12,
               _Meter(
                 meterKey: 'subscription-categories',
                 label: l10n.planCategoriesUsage,
@@ -326,7 +324,7 @@ class _Meter extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final full = used >= of;
-    final color = full ? Colors.red.shade700 : null;
+    final color = full ? AppColors.red.shade700 : null;
     return Column(
       key: Key(meterKey),
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -346,7 +344,7 @@ class _Meter extends StatelessWidget {
             ),
           ],
         ),
-        const SizedBox(height: 6),
+        AppSpacing.v6,
         ClipRRect(
           borderRadius: BorderRadius.circular(4),
           child: LinearProgressIndicator(
@@ -425,7 +423,7 @@ class _PlanCard extends StatelessWidget {
                     ),
                     child: Icon(look.icon, color: look.color),
                   ),
-                  const SizedBox(width: 12),
+                  AppSpacing.h12,
                   Expanded(
                     child: Text(
                       name,
@@ -438,7 +436,7 @@ class _PlanCard extends StatelessWidget {
                   ),
                 ],
               ),
-              const SizedBox(height: 16),
+              AppSpacing.v16,
               _Feature(
                 icon: Icons.inventory_2_outlined,
                 color: look.color,
@@ -455,7 +453,7 @@ class _PlanCard extends StatelessWidget {
                 text: l10n.planCategoriesFeature(plan.maxCategories),
               ),
               if (fillHeight) const Spacer(),
-              const SizedBox(height: 14),
+              AppSpacing.v14,
               if (isCurrent)
                 _StatusPill(
                   key: Key('plan-current-${plan.id}'),
@@ -478,7 +476,7 @@ class _PlanCard extends StatelessWidget {
               else
                 _StatusPill(
                   label: l10n.planIncluded,
-                  color: Colors.grey.shade600,
+                  color: AppColors.grey.shade600,
                 ),
             ],
           ),
@@ -497,7 +495,7 @@ class _PlanCard extends StatelessWidget {
               child: Text(
                 l10n.planMostPopular,
                 style: const TextStyle(
-                  color: Colors.white,
+                  color: AppColors.white,
                   fontSize: 11.5,
                   fontWeight: FontWeight.w800,
                 ),
@@ -523,7 +521,7 @@ class _Feature extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Icon(Icons.check_circle, size: 18, color: color),
-        const SizedBox(width: 8),
+        AppSpacing.h8,
         Expanded(child: Text(text, style: const TextStyle(height: 1.3))),
       ],
     ),
@@ -581,7 +579,7 @@ class _ContactCard extends StatelessWidget {
               ),
             ),
           ),
-          const SizedBox(width: 14),
+          AppSpacing.h14,
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -592,18 +590,18 @@ class _ContactCard extends StatelessWidget {
                     fontWeight: FontWeight.w800,
                   ),
                 ),
-                const SizedBox(height: 4),
+                AppSpacing.v4,
                 Text(
                   l10n.planContactBody(PlanContact.name),
-                  style: TextStyle(color: Colors.grey.shade800, height: 1.4),
+                  style: TextStyle(color: AppColors.grey.shade800, height: 1.4),
                 ),
-                const SizedBox(height: 10),
+                AppSpacing.v10,
                 const SelectableText(
                   '${PlanContact.name} · ${PlanContact.email}',
                   key: Key('plan-contact-email'),
                   style: TextStyle(fontWeight: FontWeight.w700),
                 ),
-                const SizedBox(height: 12),
+                AppSpacing.v12,
                 Wrap(
                   spacing: 8,
                   runSpacing: 8,

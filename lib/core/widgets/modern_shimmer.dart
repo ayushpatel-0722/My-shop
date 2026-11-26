@@ -1,4 +1,6 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:myshop/core/constants/app_colors.dart';
+import 'package:myshop/core/constants/app_spacing.dart';
 
 import '../../app/theme/app_theme.dart';
 import '../utils/responsive_extensions.dart';
@@ -58,11 +60,9 @@ class _ModernShimmerState extends State<ModernShimmer>
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
-    final baseColor = isDark
-        ? const Color(0xFF1E293B)
-        : const Color(0xFFE5E7EB);
+    final baseColor = isDark ? AppColors.slate800 : AppColors.gray200;
     final highlightColor = isDark
-        ? const Color(0xFF334155)
+        ? AppColors.slate700
         : const Color(0xFFF3F4F6);
 
     return AnimatedBuilder(
@@ -123,7 +123,7 @@ class M3ShadowCardContainer extends StatelessWidget {
       margin: margin,
       padding: padding,
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: AppColors.white,
         borderRadius: BorderRadius.circular(borderRadius),
         border: Border.all(color: const Color(0xFFF0F2F5)),
         boxShadow: const [
@@ -167,21 +167,21 @@ class M3ProductCardSkeleton extends StatelessWidget {
               ),
             ),
           ),
-          const SizedBox(height: 10),
+          AppSpacing.v10,
           // Category / brand placeholder
           const ModernShimmer.rectangular(
             width: 60,
             height: 10,
             borderRadius: BorderRadius.all(Radius.circular(4)),
           ),
-          const SizedBox(height: 6),
+          AppSpacing.v6,
           // Product name line
           const ModernShimmer.rectangular(
             width: double.infinity,
             height: 14,
             borderRadius: BorderRadius.all(Radius.circular(4)),
           ),
-          const SizedBox(height: 10),
+          AppSpacing.v10,
           // Price and add button row
           const Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -263,7 +263,7 @@ class M3BannerSkeleton extends StatelessWidget {
               child: ModernShimmer(width: double.infinity, height: 155),
             ),
           ),
-          const SizedBox(height: 8),
+          AppSpacing.v8,
           Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: List.generate(
@@ -274,8 +274,8 @@ class M3BannerSkeleton extends StatelessWidget {
                 height: 6,
                 decoration: BoxDecoration(
                   color: index == 0
-                      ? const Color(0xFFFF5247).withValues(alpha: 0.3)
-                      : const Color(0xFFE5E7EB),
+                      ? AppColors.primary.withValues(alpha: 0.3)
+                      : AppColors.gray200,
                   borderRadius: BorderRadius.circular(3),
                 ),
               ),
@@ -299,7 +299,7 @@ class M3CategoryRailSkeleton extends StatelessWidget {
         scrollDirection: Axis.horizontal,
         padding: const EdgeInsets.symmetric(horizontal: 16),
         itemCount: 6,
-        separatorBuilder: (_, _) => const SizedBox(width: 14),
+        separatorBuilder: (_, _) => AppSpacing.h14,
         itemBuilder: (_, _) => const Column(
           children: [
             M3ShadowCardContainer(
@@ -312,7 +312,7 @@ class M3CategoryRailSkeleton extends StatelessWidget {
                 child: ModernShimmer(width: 58, height: 58),
               ),
             ),
-            SizedBox(height: 6),
+            AppSpacing.v6,
             ModernShimmer.rectangular(
               width: 48,
               height: 10,
@@ -337,7 +337,7 @@ class M3VoucherRailSkeleton extends StatelessWidget {
         scrollDirection: Axis.horizontal,
         padding: const EdgeInsets.symmetric(horizontal: 16),
         itemCount: 3,
-        separatorBuilder: (_, _) => const SizedBox(width: 12),
+        separatorBuilder: (_, _) => AppSpacing.h12,
         itemBuilder: (_, _) => const M3ShadowCardContainer(
           width: 275,
           padding: EdgeInsets.symmetric(horizontal: 12, vertical: 10),
@@ -349,7 +349,7 @@ class M3VoucherRailSkeleton extends StatelessWidget {
                 height: 40,
                 borderRadius: BorderRadius.all(Radius.circular(10)),
               ),
-              SizedBox(width: 10),
+              AppSpacing.h10,
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -360,7 +360,7 @@ class M3VoucherRailSkeleton extends StatelessWidget {
                       height: 12,
                       borderRadius: BorderRadius.all(Radius.circular(4)),
                     ),
-                    SizedBox(height: 6),
+                    AppSpacing.v6,
                     ModernShimmer.rectangular(
                       width: 55,
                       height: 14,
@@ -369,7 +369,7 @@ class M3VoucherRailSkeleton extends StatelessWidget {
                   ],
                 ),
               ),
-              SizedBox(width: 8),
+              AppSpacing.h8,
               ModernShimmer.rectangular(
                 width: 48,
                 height: 24,
@@ -400,7 +400,7 @@ class M3ShopCardSkeleton extends StatelessWidget {
             height: 72,
             borderRadius: BorderRadius.all(Radius.circular(12)),
           ),
-          SizedBox(width: 14),
+          AppSpacing.h14,
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -410,13 +410,13 @@ class M3ShopCardSkeleton extends StatelessWidget {
                   height: 15,
                   borderRadius: BorderRadius.all(Radius.circular(4)),
                 ),
-                SizedBox(height: 8),
+                AppSpacing.v8,
                 ModernShimmer.rectangular(
                   width: 100,
                   height: 12,
                   borderRadius: BorderRadius.all(Radius.circular(4)),
                 ),
-                SizedBox(height: 8),
+                AppSpacing.v8,
                 ModernShimmer.rectangular(
                   width: 60,
                   height: 12,
@@ -459,9 +459,9 @@ class M3OrderCardSkeleton extends StatelessWidget {
               ),
             ],
           ),
-          SizedBox(height: 12),
+          AppSpacing.v12,
           Divider(height: 1, color: Color(0xFFF0F2F5)),
-          SizedBox(height: 12),
+          AppSpacing.v12,
           Row(
             children: [
               ModernShimmer.rectangular(
@@ -469,7 +469,7 @@ class M3OrderCardSkeleton extends StatelessWidget {
                 height: 50,
                 borderRadius: BorderRadius.all(Radius.circular(8)),
               ),
-              SizedBox(width: 12),
+              AppSpacing.h12,
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -479,7 +479,7 @@ class M3OrderCardSkeleton extends StatelessWidget {
                       height: 13,
                       borderRadius: BorderRadius.all(Radius.circular(4)),
                     ),
-                    SizedBox(height: 6),
+                    AppSpacing.v6,
                     ModernShimmer.rectangular(
                       width: 70,
                       height: 11,
@@ -514,7 +514,7 @@ class M3ListTileSkeleton extends StatelessWidget {
       child: Row(
         children: [
           ModernShimmer.circular(size: 40),
-          SizedBox(width: 14),
+          AppSpacing.h14,
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -524,7 +524,7 @@ class M3ListTileSkeleton extends StatelessWidget {
                   height: 14,
                   borderRadius: BorderRadius.all(Radius.circular(4)),
                 ),
-                SizedBox(height: 6),
+                AppSpacing.v6,
                 ModernShimmer.rectangular(
                   width: 120,
                   height: 11,
@@ -533,7 +533,7 @@ class M3ListTileSkeleton extends StatelessWidget {
               ],
             ),
           ),
-          SizedBox(width: 10),
+          AppSpacing.h10,
           ModernShimmer.rectangular(
             width: 20,
             height: 20,
@@ -574,20 +574,20 @@ class M3ProductDetailSkeleton extends StatelessWidget {
                   height: 12,
                   borderRadius: BorderRadius.all(Radius.circular(4)),
                 ),
-                SizedBox(height: 10),
+                AppSpacing.v10,
                 // Title
                 ModernShimmer.rectangular(
                   width: double.infinity,
                   height: 22,
                   borderRadius: BorderRadius.all(Radius.circular(6)),
                 ),
-                SizedBox(height: 8),
+                AppSpacing.v8,
                 ModernShimmer.rectangular(
                   width: 180,
                   height: 18,
                   borderRadius: BorderRadius.all(Radius.circular(6)),
                 ),
-                SizedBox(height: 16),
+                AppSpacing.v16,
                 // Price & Badge
                 Row(
                   children: [
@@ -596,7 +596,7 @@ class M3ProductDetailSkeleton extends StatelessWidget {
                       height: 26,
                       borderRadius: BorderRadius.all(Radius.circular(6)),
                     ),
-                    SizedBox(width: 12),
+                    AppSpacing.h12,
                     ModernShimmer.rectangular(
                       width: 60,
                       height: 20,
@@ -604,16 +604,16 @@ class M3ProductDetailSkeleton extends StatelessWidget {
                     ),
                   ],
                 ),
-                SizedBox(height: 20),
+                AppSpacing.v20,
                 Divider(height: 1, color: Color(0xFFF0F2F5)),
-                SizedBox(height: 20),
+                AppSpacing.v20,
                 // Variants title & chips
                 ModernShimmer.rectangular(
                   width: 110,
                   height: 14,
                   borderRadius: BorderRadius.all(Radius.circular(4)),
                 ),
-                SizedBox(height: 10),
+                AppSpacing.v10,
                 Row(
                   children: [
                     ModernShimmer.rectangular(
@@ -621,13 +621,13 @@ class M3ProductDetailSkeleton extends StatelessWidget {
                       height: 34,
                       borderRadius: BorderRadius.all(Radius.circular(10)),
                     ),
-                    SizedBox(width: 10),
+                    AppSpacing.h10,
                     ModernShimmer.rectangular(
                       width: 70,
                       height: 34,
                       borderRadius: BorderRadius.all(Radius.circular(10)),
                     ),
-                    SizedBox(width: 10),
+                    AppSpacing.h10,
                     ModernShimmer.rectangular(
                       width: 70,
                       height: 34,
@@ -635,26 +635,26 @@ class M3ProductDetailSkeleton extends StatelessWidget {
                     ),
                   ],
                 ),
-                SizedBox(height: 24),
+                AppSpacing.v24,
                 // Description block
                 ModernShimmer.rectangular(
                   width: 90,
                   height: 14,
                   borderRadius: BorderRadius.all(Radius.circular(4)),
                 ),
-                SizedBox(height: 10),
+                AppSpacing.v10,
                 ModernShimmer.rectangular(
                   width: double.infinity,
                   height: 12,
                   borderRadius: BorderRadius.all(Radius.circular(4)),
                 ),
-                SizedBox(height: 6),
+                AppSpacing.v6,
                 ModernShimmer.rectangular(
                   width: double.infinity,
                   height: 12,
                   borderRadius: BorderRadius.all(Radius.circular(4)),
                 ),
-                SizedBox(height: 6),
+                AppSpacing.v6,
                 ModernShimmer.rectangular(
                   width: 220,
                   height: 12,
@@ -680,7 +680,7 @@ class M3CenterLoader extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 20),
         decoration: BoxDecoration(
-          color: Colors.white,
+          color: AppColors.white,
           borderRadius: BorderRadius.circular(18),
           border: Border.all(color: const Color(0xFFF0F2F5)),
           boxShadow: const [
@@ -699,18 +699,18 @@ class M3CenterLoader extends StatelessWidget {
               height: 36,
               child: CircularProgressIndicator(
                 strokeWidth: 3.5,
-                color: Color(0xFFFF5247),
-                backgroundColor: Color(0xFFFFEBEA),
+                color: AppColors.primary,
+                backgroundColor: AppColors.primarySoft,
               ),
             ),
             if (message != null) ...[
-              const SizedBox(height: 14),
+              AppSpacing.v14,
               Text(
                 message!,
                 style: const TextStyle(
                   fontSize: 13,
                   fontWeight: FontWeight.w600,
-                  color: Color(0xFF6B7280),
+                  color: AppColors.gray500,
                 ),
               ),
             ],

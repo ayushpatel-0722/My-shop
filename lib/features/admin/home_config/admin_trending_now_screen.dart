@@ -1,5 +1,7 @@
-import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:myshop/core/constants/app_colors.dart';
+import 'package:myshop/core/constants/app_spacing.dart';
 import 'package:myshop/core/widgets/app_toast.dart';
 import 'package:myshop/core/widgets/category_image.dart';
 
@@ -101,7 +103,7 @@ class _AdminTrendingNowScreenState extends State<AdminTrendingNowScreen> {
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
-      backgroundColor: Colors.white,
+      backgroundColor: AppColors.white,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
@@ -132,7 +134,7 @@ class _AdminTrendingNowScreenState extends State<AdminTrendingNowScreen> {
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
-      backgroundColor: Colors.white,
+      backgroundColor: AppColors.white,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
@@ -193,9 +195,7 @@ class _AdminTrendingNowScreenState extends State<AdminTrendingNowScreen> {
           ),
           TextButton(
             onPressed: () => Navigator.pop(ctx, true),
-            style: TextButton.styleFrom(
-              foregroundColor: const Color(0xFFDC2626),
-            ),
+            style: TextButton.styleFrom(foregroundColor: AppColors.danger),
             child: const Text('Remove'),
           ),
         ],
@@ -251,7 +251,7 @@ class _AdminTrendingNowScreenState extends State<AdminTrendingNowScreen> {
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
-      backgroundColor: Colors.white,
+      backgroundColor: AppColors.white,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
@@ -269,7 +269,7 @@ class _AdminTrendingNowScreenState extends State<AdminTrendingNowScreen> {
                     height: 4,
                     margin: const EdgeInsets.only(bottom: 16),
                     decoration: BoxDecoration(
-                      color: const Color(0xFFCBD5E1),
+                      color: AppColors.slate300,
                       borderRadius: BorderRadius.circular(2),
                     ),
                   ),
@@ -307,7 +307,7 @@ class _AdminTrendingNowScreenState extends State<AdminTrendingNowScreen> {
                     ),
                   ],
                 ),
-                const SizedBox(height: 12),
+                AppSpacing.v12,
                 if (hasImg)
                   Center(
                     child: Container(
@@ -323,7 +323,7 @@ class _AdminTrendingNowScreenState extends State<AdminTrendingNowScreen> {
                         fallback: const Icon(
                           Icons.inventory_2_outlined,
                           size: 40,
-                          color: Color(0xFF94A3B8),
+                          color: AppColors.slate400,
                         ),
                       ),
                     ),
@@ -333,12 +333,12 @@ class _AdminTrendingNowScreenState extends State<AdminTrendingNowScreen> {
                   style: const TextStyle(
                     fontSize: 16,
                     fontWeight: FontWeight.bold,
-                    color: Color(0xFF1E2229),
+                    color: AppColors.textPrimary,
                   ),
                 ),
-                const SizedBox(height: 10),
+                AppSpacing.v10,
                 const Divider(height: 1),
-                const SizedBox(height: 10),
+                AppSpacing.v10,
                 if (isProd && product != null) ...[
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -346,11 +346,11 @@ class _AdminTrendingNowScreenState extends State<AdminTrendingNowScreen> {
                       const Text(
                         'Price',
                         style: TextStyle(
-                          color: Color(0xFF64748B),
+                          color: AppColors.slate500,
                           fontSize: 13,
                         ),
                       ),
-                      const SizedBox(width: 10),
+                      AppSpacing.h10,
                       Flexible(
                         child: Text(
                           formatCurrency(product.price),
@@ -359,13 +359,13 @@ class _AdminTrendingNowScreenState extends State<AdminTrendingNowScreen> {
                           style: const TextStyle(
                             fontWeight: FontWeight.bold,
                             fontSize: 14,
-                            color: Color(0xFF1E2229),
+                            color: AppColors.textPrimary,
                           ),
                         ),
                       ),
                     ],
                   ),
-                  const SizedBox(height: 6),
+                  AppSpacing.v6,
                   if (categoryName.isNotEmpty) ...[
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -373,11 +373,11 @@ class _AdminTrendingNowScreenState extends State<AdminTrendingNowScreen> {
                         const Text(
                           'Category',
                           style: TextStyle(
-                            color: Color(0xFF64748B),
+                            color: AppColors.slate500,
                             fontSize: 13,
                           ),
                         ),
-                        const SizedBox(width: 10),
+                        AppSpacing.h10,
                         Flexible(
                           child: Text(
                             categoryName,
@@ -392,7 +392,7 @@ class _AdminTrendingNowScreenState extends State<AdminTrendingNowScreen> {
                         ),
                       ],
                     ),
-                    const SizedBox(height: 6),
+                    AppSpacing.v6,
                   ],
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -400,11 +400,11 @@ class _AdminTrendingNowScreenState extends State<AdminTrendingNowScreen> {
                       const Text(
                         'Stock Status',
                         style: TextStyle(
-                          color: Color(0xFF64748B),
+                          color: AppColors.slate500,
                           fontSize: 13,
                         ),
                       ),
-                      const SizedBox(width: 10),
+                      AppSpacing.h10,
                       Flexible(
                         child: Text(
                           product.stockQty > 0
@@ -417,25 +417,25 @@ class _AdminTrendingNowScreenState extends State<AdminTrendingNowScreen> {
                             fontSize: 13,
                             color: product.stockQty > 0
                                 ? const Color(0xFF10B981)
-                                : const Color(0xFFDC2626),
+                                : AppColors.danger,
                           ),
                         ),
                       ),
                     ],
                   ),
                   if (product.sku.isNotEmpty) ...[
-                    const SizedBox(height: 6),
+                    AppSpacing.v6,
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
                         const Text(
                           'SKU',
                           style: TextStyle(
-                            color: Color(0xFF64748B),
+                            color: AppColors.slate500,
                             fontSize: 13,
                           ),
                         ),
-                        const SizedBox(width: 10),
+                        AppSpacing.h10,
                         Flexible(
                           child: Text(
                             product.sku,
@@ -443,7 +443,7 @@ class _AdminTrendingNowScreenState extends State<AdminTrendingNowScreen> {
                             overflow: TextOverflow.ellipsis,
                             style: const TextStyle(
                               fontSize: 13,
-                              color: Color(0xFF1E2229),
+                              color: AppColors.textPrimary,
                             ),
                           ),
                         ),
@@ -451,15 +451,15 @@ class _AdminTrendingNowScreenState extends State<AdminTrendingNowScreen> {
                     ),
                   ],
                 ],
-                const SizedBox(height: 6),
+                AppSpacing.v6,
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
                     const Text(
                       'Display Rank',
-                      style: TextStyle(color: Color(0xFF64748B), fontSize: 13),
+                      style: TextStyle(color: AppColors.slate500, fontSize: 13),
                     ),
-                    const SizedBox(width: 10),
+                    AppSpacing.h10,
                     Text(
                       '#${entry.displayOrder + 1}',
                       style: const TextStyle(
@@ -469,15 +469,15 @@ class _AdminTrendingNowScreenState extends State<AdminTrendingNowScreen> {
                     ),
                   ],
                 ),
-                const SizedBox(height: 6),
+                AppSpacing.v6,
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
                     const Text(
                       'Status',
-                      style: TextStyle(color: Color(0xFF64748B), fontSize: 13),
+                      style: TextStyle(color: AppColors.slate500, fontSize: 13),
                     ),
-                    const SizedBox(width: 8),
+                    AppSpacing.h8,
                     Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
@@ -488,15 +488,15 @@ class _AdminTrendingNowScreenState extends State<AdminTrendingNowScreen> {
                             fontWeight: FontWeight.w600,
                             color: entry.isActive
                                 ? const Color(0xFF0F766E)
-                                : const Color(0xFF94A3B8),
+                                : AppColors.slate400,
                           ),
                         ),
-                        const SizedBox(width: 6),
+                        AppSpacing.h6,
                         Transform.scale(
                           scale: 0.85,
                           child: Switch.adaptive(
                             value: entry.isActive,
-                            activeThumbColor: const Color(0xFFFF5247),
+                            activeThumbColor: AppColors.primary,
                             materialTapTargetSize:
                                 MaterialTapTargetSize.shrinkWrap,
                             onChanged: (val) {
@@ -509,7 +509,7 @@ class _AdminTrendingNowScreenState extends State<AdminTrendingNowScreen> {
                     ),
                   ],
                 ),
-                const SizedBox(height: 14),
+                AppSpacing.v14,
                 Row(
                   children: [
                     if (isProd && product != null) ...[
@@ -517,7 +517,7 @@ class _AdminTrendingNowScreenState extends State<AdminTrendingNowScreen> {
                         child: ElevatedButton.icon(
                           style: ElevatedButton.styleFrom(
                             backgroundColor: const Color(0xFF0F766E),
-                            foregroundColor: Colors.white,
+                            foregroundColor: AppColors.white,
                             padding: const EdgeInsets.symmetric(vertical: 10),
                             shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(8),
@@ -533,13 +533,13 @@ class _AdminTrendingNowScreenState extends State<AdminTrendingNowScreen> {
                           },
                         ),
                       ),
-                      const SizedBox(width: 8),
+                      AppSpacing.h8,
                     ],
                     Expanded(
                       child: OutlinedButton.icon(
                         style: OutlinedButton.styleFrom(
-                          foregroundColor: const Color(0xFFDC2626),
-                          side: const BorderSide(color: Color(0xFFDC2626)),
+                          foregroundColor: AppColors.danger,
+                          side: const BorderSide(color: AppColors.danger),
                           padding: const EdgeInsets.symmetric(vertical: 10),
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(8),
@@ -563,7 +563,7 @@ class _AdminTrendingNowScreenState extends State<AdminTrendingNowScreen> {
                       style: TextStyle(
                         fontSize: 11,
                         fontStyle: FontStyle.italic,
-                        color: Colors.grey.shade600,
+                        color: AppColors.grey.shade600,
                       ),
                     ),
                   ),
@@ -592,10 +592,10 @@ class _AdminTrendingNowScreenState extends State<AdminTrendingNowScreen> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Icon(Icons.storefront, size: 56, color: Colors.grey),
-              const SizedBox(height: 12),
+              const Icon(Icons.storefront, size: 56, color: AppColors.grey),
+              AppSpacing.v12,
               const Text('No authorized shop found.'),
-              const SizedBox(height: 12),
+              AppSpacing.v12,
               ElevatedButton(onPressed: _initShop, child: const Text('Retry')),
             ],
           ),
@@ -639,8 +639,8 @@ class _AdminTrendingNowScreenState extends State<AdminTrendingNowScreen> {
         ),
       ],
       floatingActionButton: FloatingActionButton.extended(
-        backgroundColor: const Color(0xFFFF5247),
-        foregroundColor: Colors.white,
+        backgroundColor: AppColors.primary,
+        foregroundColor: AppColors.white,
         icon: const Icon(Icons.add),
         label: const Text('Add Products to Trending'),
         onPressed: () async {
@@ -728,7 +728,7 @@ class _AdminTrendingNowScreenState extends State<AdminTrendingNowScreen> {
                                                     size: 14,
                                                     color: Color(0xFFEA580C),
                                                   ),
-                                                  const SizedBox(width: 4),
+                                                  AppSpacing.h4,
                                                   Text(
                                                     '${entries.length} ${entries.length == 1 ? 'Trending Item' : 'Trending Items'}',
                                                     style: const TextStyle(
@@ -741,7 +741,7 @@ class _AdminTrendingNowScreenState extends State<AdminTrendingNowScreen> {
                                                 ],
                                               ),
                                             ),
-                                            const SizedBox(width: 8),
+                                            AppSpacing.h8,
                                             const Expanded(
                                               child: Text(
                                                 'Drag handle to reorder',
@@ -749,24 +749,23 @@ class _AdminTrendingNowScreenState extends State<AdminTrendingNowScreen> {
                                                 overflow: TextOverflow.ellipsis,
                                                 style: TextStyle(
                                                   fontSize: 11,
-                                                  color: Color(0xFF64748B),
+                                                  color: AppColors.slate500,
                                                   fontStyle: FontStyle.italic,
                                                 ),
                                               ),
                                             ),
                                           ],
                                         ),
-                                        const SizedBox(height: 8),
+                                        AppSpacing.v8,
                                         Row(
                                           children: [
                                             Expanded(
                                               child: OutlinedButton.icon(
                                                 style: OutlinedButton.styleFrom(
-                                                  foregroundColor: const Color(
-                                                    0xFFFF5247,
-                                                  ),
+                                                  foregroundColor:
+                                                      AppColors.primary,
                                                   side: const BorderSide(
-                                                    color: Color(0xFFFF5247),
+                                                    color: AppColors.primary,
                                                   ),
                                                   padding:
                                                       const EdgeInsets.symmetric(
@@ -801,14 +800,14 @@ class _AdminTrendingNowScreenState extends State<AdminTrendingNowScreen> {
                                                     ),
                                               ),
                                             ),
-                                            const SizedBox(width: 8),
+                                            AppSpacing.h8,
                                             Expanded(
                                               child: ElevatedButton.icon(
                                                 style: ElevatedButton.styleFrom(
-                                                  backgroundColor: const Color(
-                                                    0xFFFF5247,
-                                                  ),
-                                                  foregroundColor: Colors.white,
+                                                  backgroundColor:
+                                                      AppColors.primary,
+                                                  foregroundColor:
+                                                      AppColors.white,
                                                   elevation: 0,
                                                   padding:
                                                       const EdgeInsets.symmetric(
@@ -883,7 +882,7 @@ class _AdminTrendingNowScreenState extends State<AdminTrendingNowScreen> {
                                               size: 14,
                                               color: Color(0xFFEA580C),
                                             ),
-                                            const SizedBox(width: 4),
+                                            AppSpacing.h4,
                                             Text(
                                               '${entries.length} ${entries.length == 1 ? 'Trending Item' : 'Trending Items'}',
                                               style: const TextStyle(
@@ -895,7 +894,7 @@ class _AdminTrendingNowScreenState extends State<AdminTrendingNowScreen> {
                                           ],
                                         ),
                                       ),
-                                      const SizedBox(width: 10),
+                                      AppSpacing.h10,
                                       const Expanded(
                                         child: Text(
                                           '• Drag handle to reorder',
@@ -903,18 +902,16 @@ class _AdminTrendingNowScreenState extends State<AdminTrendingNowScreen> {
                                           overflow: TextOverflow.ellipsis,
                                           style: TextStyle(
                                             fontSize: 12,
-                                            color: Color(0xFF94A3B8),
+                                            color: AppColors.slate400,
                                           ),
                                         ),
                                       ),
-                                      const SizedBox(width: 8),
+                                      AppSpacing.h8,
                                       OutlinedButton.icon(
                                         style: OutlinedButton.styleFrom(
-                                          foregroundColor: const Color(
-                                            0xFFFF5247,
-                                          ),
+                                          foregroundColor: AppColors.primary,
                                           side: const BorderSide(
-                                            color: Color(0xFFFF5247),
+                                            color: AppColors.primary,
                                           ),
                                           padding: const EdgeInsets.symmetric(
                                             horizontal: 12,
@@ -937,13 +934,11 @@ class _AdminTrendingNowScreenState extends State<AdminTrendingNowScreen> {
                                               entries,
                                             ),
                                       ),
-                                      const SizedBox(width: 8),
+                                      AppSpacing.h8,
                                       ElevatedButton.icon(
                                         style: ElevatedButton.styleFrom(
-                                          backgroundColor: const Color(
-                                            0xFFFF5247,
-                                          ),
-                                          foregroundColor: Colors.white,
+                                          backgroundColor: AppColors.primary,
+                                          foregroundColor: AppColors.white,
                                           elevation: 0,
                                           padding: const EdgeInsets.symmetric(
                                             horizontal: 14,
@@ -968,7 +963,7 @@ class _AdminTrendingNowScreenState extends State<AdminTrendingNowScreen> {
                                 );
                               },
                             ),
-                            const SizedBox(height: 4),
+                            AppSpacing.v4,
 
                             // Selected Products List
                             Expanded(
@@ -1074,27 +1069,27 @@ class _AdminTrendingNowScreenState extends State<AdminTrendingNowScreen> {
                         color: Color(0xFFEA580C),
                       ),
                     ),
-                    const SizedBox(height: 18),
+                    AppSpacing.v18,
                     Text(
                       'No Trending Products for ${shop.name}',
                       style: const TextStyle(
                         fontSize: 17,
                         fontWeight: FontWeight.bold,
-                        color: Color(0xFF1E2229),
+                        color: AppColors.textPrimary,
                       ),
                       textAlign: TextAlign.center,
                     ),
-                    const SizedBox(height: 8),
+                    AppSpacing.v8,
                     const Text(
                       'Configure trending products displayed on the customer home screen. If none are configured, the home screen falls back to top products.',
                       textAlign: TextAlign.center,
-                      style: TextStyle(fontSize: 13, color: Color(0xFF64748B)),
+                      style: TextStyle(fontSize: 13, color: AppColors.slate500),
                     ),
-                    const SizedBox(height: 20),
+                    AppSpacing.v20,
                     ElevatedButton.icon(
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: const Color(0xFFFF5247),
-                        foregroundColor: Colors.white,
+                        backgroundColor: AppColors.primary,
+                        foregroundColor: AppColors.white,
                         padding: const EdgeInsets.symmetric(
                           horizontal: 22,
                           vertical: 12,
@@ -1174,12 +1169,10 @@ class _TrendingEntryCard extends StatelessWidget {
     return Container(
       margin: const EdgeInsets.only(bottom: 10),
       decoration: BoxDecoration(
-        color: entry.isActive ? Colors.white : const Color(0xFFF8FAFC),
+        color: entry.isActive ? AppColors.white : AppColors.slate50,
         borderRadius: BorderRadius.circular(12),
         border: Border.all(
-          color: entry.isActive
-              ? const Color(0xFFE2E8F0)
-              : const Color(0xFFCBD5E1),
+          color: entry.isActive ? AppColors.slate200 : AppColors.slate300,
           width: 1,
         ),
         boxShadow: const [
@@ -1191,7 +1184,7 @@ class _TrendingEntryCard extends StatelessWidget {
         ],
       ),
       child: Material(
-        color: Colors.transparent,
+        color: AppColors.transparent,
         child: InkWell(
           onTap: onTap,
           borderRadius: BorderRadius.circular(12),
@@ -1205,7 +1198,7 @@ class _TrendingEntryCard extends StatelessWidget {
                   width: 24,
                   height: 24,
                   decoration: BoxDecoration(
-                    color: const Color(0xFFF1F5F9),
+                    color: AppColors.slate100,
                     borderRadius: BorderRadius.circular(6),
                   ),
                   child: Center(
@@ -1214,12 +1207,12 @@ class _TrendingEntryCard extends StatelessWidget {
                       style: const TextStyle(
                         fontSize: 10.5,
                         fontWeight: FontWeight.bold,
-                        color: Color(0xFF64748B),
+                        color: AppColors.slate500,
                       ),
                     ),
                   ),
                 ),
-                const SizedBox(width: 8),
+                AppSpacing.h8,
 
                 // Thumbnail Container
                 Container(
@@ -1279,7 +1272,7 @@ class _TrendingEntryCard extends StatelessWidget {
                                 )),
                   ),
                 ),
-                const SizedBox(width: 10),
+                AppSpacing.h10,
 
                 // Expanded Middle Info
                 Expanded(
@@ -1314,7 +1307,7 @@ class _TrendingEntryCard extends StatelessWidget {
                             ),
                           ),
                           if (categoryName.isNotEmpty) ...[
-                            const SizedBox(width: 5),
+                            AppSpacing.h5,
                             Flexible(
                               child: Container(
                                 padding: const EdgeInsets.symmetric(
@@ -1339,32 +1332,30 @@ class _TrendingEntryCard extends StatelessWidget {
                             ),
                           ],
                           if (!entry.isActive) ...[
-                            const SizedBox(width: 5),
+                            AppSpacing.h5,
                             Container(
                               padding: const EdgeInsets.symmetric(
                                 horizontal: 4,
                                 vertical: 1.5,
                               ),
                               decoration: BoxDecoration(
-                                color: const Color(0xFFF1F5F9),
+                                color: AppColors.slate100,
                                 borderRadius: BorderRadius.circular(4),
-                                border: Border.all(
-                                  color: const Color(0xFFCBD5E1),
-                                ),
+                                border: Border.all(color: AppColors.slate300),
                               ),
                               child: const Text(
                                 'Hidden',
                                 style: TextStyle(
                                   fontSize: 8.5,
                                   fontWeight: FontWeight.w600,
-                                  color: Color(0xFF64748B),
+                                  color: AppColors.slate500,
                                 ),
                               ),
                             ),
                           ],
                         ],
                       ),
-                      const SizedBox(height: 3),
+                      AppSpacing.v3,
 
                       // Product Name - wrapped across 2 lines for full visibility
                       Text(
@@ -1377,11 +1368,11 @@ class _TrendingEntryCard extends StatelessWidget {
                           fontSize: 13,
                           height: 1.25,
                           color: entry.isActive
-                              ? const Color(0xFF1E2229)
-                              : const Color(0xFF94A3B8),
+                              ? AppColors.textPrimary
+                              : AppColors.slate400,
                         ),
                       ),
-                      const SizedBox(height: 3),
+                      AppSpacing.v3,
 
                       // Subtitle Wrap: Price + Stock / SKU
                       Wrap(
@@ -1395,7 +1386,7 @@ class _TrendingEntryCard extends StatelessWidget {
                               style: const TextStyle(
                                 fontSize: 12,
                                 fontWeight: FontWeight.bold,
-                                color: Color(0xFF1E2229),
+                                color: AppColors.textPrimary,
                               ),
                             ),
                           if (isProd &&
@@ -1405,7 +1396,7 @@ class _TrendingEntryCard extends StatelessWidget {
                               'Out of stock',
                               style: TextStyle(
                                 fontSize: 10.5,
-                                color: Color(0xFFDC2626),
+                                color: AppColors.danger,
                                 fontWeight: FontWeight.w500,
                               ),
                             ),
@@ -1414,7 +1405,7 @@ class _TrendingEntryCard extends StatelessWidget {
                               'SKU: ${product!.sku}',
                               style: const TextStyle(
                                 fontSize: 10.5,
-                                color: Color(0xFF64748B),
+                                color: AppColors.slate500,
                               ),
                             ),
                         ],
@@ -1422,7 +1413,7 @@ class _TrendingEntryCard extends StatelessWidget {
                     ],
                   ),
                 ),
-                const SizedBox(width: 6),
+                AppSpacing.h6,
 
                 // Trailing actions: Switch on top, Delete + Reorder on bottom
                 Column(
@@ -1435,19 +1426,19 @@ class _TrendingEntryCard extends StatelessWidget {
                         scale: 0.8,
                         child: Switch.adaptive(
                           value: entry.isActive,
-                          activeThumbColor: const Color(0xFFFF5247),
+                          activeThumbColor: AppColors.primary,
                           onChanged: onToggleActive,
                         ),
                       ),
                     ),
-                    const SizedBox(height: 2),
+                    AppSpacing.v2,
                     Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         IconButton(
                           icon: const Icon(
                             Icons.delete_outline,
-                            color: Color(0xFFDC2626),
+                            color: AppColors.danger,
                             size: 19,
                           ),
                           tooltip: 'Remove',
@@ -1464,7 +1455,7 @@ class _TrendingEntryCard extends StatelessWidget {
                             padding: const EdgeInsets.all(4),
                             child: const Icon(
                               Icons.drag_handle,
-                              color: Color(0xFF94A3B8),
+                              color: AppColors.slate400,
                               size: 20,
                             ),
                           ),
@@ -1519,7 +1510,7 @@ class _CategorySelectionSheet extends StatelessWidget {
                 height: 4,
                 margin: const EdgeInsets.only(bottom: 12),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFCBD5E1),
+                  color: AppColors.slate300,
                   borderRadius: BorderRadius.circular(2),
                 ),
               ),
@@ -1538,7 +1529,7 @@ class _CategorySelectionSheet extends StatelessWidget {
                     size: 20,
                   ),
                 ),
-                const SizedBox(width: 10),
+                AppSpacing.h10,
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -1548,7 +1539,7 @@ class _CategorySelectionSheet extends StatelessWidget {
                         style: TextStyle(
                           fontSize: 16,
                           fontWeight: FontWeight.bold,
-                          color: Color(0xFF1E2229),
+                          color: AppColors.textPrimary,
                         ),
                       ),
                       Text(
@@ -1557,7 +1548,7 @@ class _CategorySelectionSheet extends StatelessWidget {
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(
                           fontSize: 12,
-                          color: Color(0xFF64748B),
+                          color: AppColors.slate500,
                         ),
                       ),
                     ],
@@ -1569,7 +1560,7 @@ class _CategorySelectionSheet extends StatelessWidget {
                 ),
               ],
             ),
-            const SizedBox(height: 12),
+            AppSpacing.v12,
             const Divider(height: 1),
             ConstrainedBox(
               constraints: BoxConstraints(
@@ -1583,12 +1574,12 @@ class _CategorySelectionSheet extends StatelessWidget {
                       width: 40,
                       height: 40,
                       decoration: BoxDecoration(
-                        color: const Color(0xFFF1F5F9),
+                        color: AppColors.slate100,
                         borderRadius: BorderRadius.circular(8),
                       ),
                       child: const Icon(
                         Icons.apps,
-                        color: Color(0xFF475569),
+                        color: AppColors.slate600,
                         size: 22,
                       ),
                     ),
@@ -1597,16 +1588,16 @@ class _CategorySelectionSheet extends StatelessWidget {
                       style: TextStyle(
                         fontWeight: FontWeight.w600,
                         fontSize: 14,
-                        color: Color(0xFF1E2229),
+                        color: AppColors.textPrimary,
                       ),
                     ),
                     subtitle: const Text(
                       'Browse all products without a category filter',
-                      style: TextStyle(fontSize: 12, color: Color(0xFF64748B)),
+                      style: TextStyle(fontSize: 12, color: AppColors.slate500),
                     ),
                     trailing: const Icon(
                       Icons.chevron_right,
-                      color: Color(0xFF94A3B8),
+                      color: AppColors.slate400,
                     ),
                     onTap: () => Navigator.pop(
                       context,
@@ -1649,7 +1640,7 @@ class _CategorySelectionSheet extends StatelessWidget {
                             style: const TextStyle(
                               fontWeight: FontWeight.w600,
                               fontSize: 14,
-                              color: Color(0xFF1E2229),
+                              color: AppColors.textPrimary,
                             ),
                           ),
                           subtitle: Text(
@@ -1660,12 +1651,12 @@ class _CategorySelectionSheet extends StatelessWidget {
                             overflow: TextOverflow.ellipsis,
                             style: const TextStyle(
                               fontSize: 12,
-                              color: Color(0xFF64748B),
+                              color: AppColors.slate500,
                             ),
                           ),
                           trailing: const Icon(
                             Icons.chevron_right,
-                            color: Color(0xFF94A3B8),
+                            color: AppColors.slate400,
                           ),
                           onTap: () => Navigator.pop(context, cat),
                         ),
@@ -1749,7 +1740,7 @@ class _AddTrendingProductsSheetState extends State<_AddTrendingProductsSheet> {
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
-      backgroundColor: Colors.white,
+      backgroundColor: AppColors.white,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
@@ -1767,7 +1758,7 @@ class _AddTrendingProductsSheetState extends State<_AddTrendingProductsSheet> {
                     height: 4,
                     margin: const EdgeInsets.only(bottom: 16),
                     decoration: BoxDecoration(
-                      color: const Color(0xFFCBD5E1),
+                      color: AppColors.slate300,
                       borderRadius: BorderRadius.circular(2),
                     ),
                   ),
@@ -1801,7 +1792,7 @@ class _AddTrendingProductsSheetState extends State<_AddTrendingProductsSheet> {
                     ),
                   ],
                 ),
-                const SizedBox(height: 12),
+                AppSpacing.v12,
                 if (p.images.isNotEmpty && p.images.first.trim().isNotEmpty)
                   Center(
                     child: Container(
@@ -1817,7 +1808,7 @@ class _AddTrendingProductsSheetState extends State<_AddTrendingProductsSheet> {
                         fallback: const Icon(
                           Icons.inventory_2_outlined,
                           size: 40,
-                          color: Color(0xFF94A3B8),
+                          color: AppColors.slate400,
                         ),
                       ),
                     ),
@@ -1827,20 +1818,20 @@ class _AddTrendingProductsSheetState extends State<_AddTrendingProductsSheet> {
                   style: const TextStyle(
                     fontSize: 16,
                     fontWeight: FontWeight.bold,
-                    color: Color(0xFF1E2229),
+                    color: AppColors.textPrimary,
                   ),
                 ),
-                const SizedBox(height: 10),
+                AppSpacing.v10,
                 const Divider(height: 1),
-                const SizedBox(height: 10),
+                AppSpacing.v10,
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
                     const Text(
                       'Price',
-                      style: TextStyle(color: Color(0xFF64748B), fontSize: 13),
+                      style: TextStyle(color: AppColors.slate500, fontSize: 13),
                     ),
-                    const SizedBox(width: 10),
+                    AppSpacing.h10,
                     Flexible(
                       child: Text(
                         formatCurrency(p.price),
@@ -1849,21 +1840,21 @@ class _AddTrendingProductsSheetState extends State<_AddTrendingProductsSheet> {
                         style: const TextStyle(
                           fontWeight: FontWeight.bold,
                           fontSize: 14,
-                          color: Color(0xFF1E2229),
+                          color: AppColors.textPrimary,
                         ),
                       ),
                     ),
                   ],
                 ),
-                const SizedBox(height: 6),
+                AppSpacing.v6,
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
                     const Text(
                       'Stock',
-                      style: TextStyle(color: Color(0xFF64748B), fontSize: 13),
+                      style: TextStyle(color: AppColors.slate500, fontSize: 13),
                     ),
-                    const SizedBox(width: 10),
+                    AppSpacing.h10,
                     Flexible(
                       child: Text(
                         p.stockQty > 0
@@ -1876,25 +1867,25 @@ class _AddTrendingProductsSheetState extends State<_AddTrendingProductsSheet> {
                           fontSize: 13,
                           color: p.stockQty > 0
                               ? const Color(0xFF10B981)
-                              : const Color(0xFFDC2626),
+                              : AppColors.danger,
                         ),
                       ),
                     ),
                   ],
                 ),
                 if (p.sku.isNotEmpty) ...[
-                  const SizedBox(height: 6),
+                  AppSpacing.v6,
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
                       const Text(
                         'SKU',
                         style: TextStyle(
-                          color: Color(0xFF64748B),
+                          color: AppColors.slate500,
                           fontSize: 13,
                         ),
                       ),
-                      const SizedBox(width: 10),
+                      AppSpacing.h10,
                       Flexible(
                         child: Text(
                           p.sku,
@@ -1902,21 +1893,21 @@ class _AddTrendingProductsSheetState extends State<_AddTrendingProductsSheet> {
                           overflow: TextOverflow.ellipsis,
                           style: const TextStyle(
                             fontSize: 13,
-                            color: Color(0xFF1E2229),
+                            color: AppColors.textPrimary,
                           ),
                         ),
                       ),
                     ],
                   ),
                 ],
-                const SizedBox(height: 14),
+                AppSpacing.v14,
                 if (isAlreadyAdded)
                   Container(
                     width: double.infinity,
                     padding: const EdgeInsets.symmetric(vertical: 10),
                     alignment: Alignment.center,
                     decoration: BoxDecoration(
-                      color: const Color(0xFFF1F5F9),
+                      color: AppColors.slate100,
                       borderRadius: BorderRadius.circular(8),
                     ),
                     child: const Text(
@@ -1924,7 +1915,7 @@ class _AddTrendingProductsSheetState extends State<_AddTrendingProductsSheet> {
                       style: TextStyle(
                         fontSize: 13,
                         fontWeight: FontWeight.w600,
-                        color: Color(0xFF64748B),
+                        color: AppColors.slate500,
                       ),
                     ),
                   )
@@ -1933,8 +1924,8 @@ class _AddTrendingProductsSheetState extends State<_AddTrendingProductsSheet> {
                     width: double.infinity,
                     child: ElevatedButton.icon(
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: const Color(0xFFFF5247),
-                        foregroundColor: Colors.white,
+                        backgroundColor: AppColors.primary,
+                        foregroundColor: AppColors.white,
                         padding: const EdgeInsets.symmetric(vertical: 10),
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(8),
@@ -2002,7 +1993,7 @@ class _AddTrendingProductsSheetState extends State<_AddTrendingProductsSheet> {
                   height: 4,
                   margin: const EdgeInsets.only(bottom: 12),
                   decoration: BoxDecoration(
-                    color: const Color(0xFFCBD5E1),
+                    color: AppColors.slate300,
                     borderRadius: BorderRadius.circular(2),
                   ),
                 ),
@@ -2023,7 +2014,7 @@ class _AddTrendingProductsSheetState extends State<_AddTrendingProductsSheet> {
                       size: 20,
                     ),
                   ),
-                  const SizedBox(width: 10),
+                  AppSpacing.h10,
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -2033,7 +2024,7 @@ class _AddTrendingProductsSheetState extends State<_AddTrendingProductsSheet> {
                           style: TextStyle(
                             fontSize: 16,
                             fontWeight: FontWeight.bold,
-                            color: Color(0xFF1E2229),
+                            color: AppColors.textPrimary,
                           ),
                         ),
                         Text(
@@ -2042,7 +2033,7 @@ class _AddTrendingProductsSheetState extends State<_AddTrendingProductsSheet> {
                           overflow: TextOverflow.ellipsis,
                           style: const TextStyle(
                             fontSize: 12,
-                            color: Color(0xFF64748B),
+                            color: AppColors.slate500,
                           ),
                         ),
                       ],
@@ -2054,7 +2045,7 @@ class _AddTrendingProductsSheetState extends State<_AddTrendingProductsSheet> {
                   ),
                 ],
               ),
-              const SizedBox(height: 10),
+              AppSpacing.v10,
 
               // Search Box
               TextField(
@@ -2079,27 +2070,27 @@ class _AddTrendingProductsSheetState extends State<_AddTrendingProductsSheet> {
                   ),
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(10),
-                    borderSide: const BorderSide(color: Color(0xFFCBD5E1)),
+                    borderSide: const BorderSide(color: AppColors.slate300),
                   ),
                   enabledBorder: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(10),
-                    borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
+                    borderSide: const BorderSide(color: AppColors.slate200),
                   ),
                   focusedBorder: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(10),
                     borderSide: const BorderSide(
-                      color: Color(0xFFFF5247),
+                      color: AppColors.primary,
                       width: 1.5,
                     ),
                   ),
                   filled: true,
-                  fillColor: const Color(0xFFF8FAFC),
+                  fillColor: AppColors.slate50,
                 ),
                 onChanged: (val) {
                   setState(() => _searchQuery = val.trim().toLowerCase());
                 },
               ),
-              const SizedBox(height: 10),
+              AppSpacing.v10,
 
               // Categories & Products Streams
               Expanded(
@@ -2183,16 +2174,16 @@ class _AddTrendingProductsSheetState extends State<_AddTrendingProductsSheet> {
                                               : FontWeight.normal,
                                           color: _selectedCategoryId == null
                                               ? const Color(0xFFEA580C)
-                                              : const Color(0xFF475569),
+                                              : AppColors.slate600,
                                         ),
                                       ),
                                       selected: _selectedCategoryId == null,
                                       selectedColor: const Color(0xFFFFF7ED),
-                                      backgroundColor: const Color(0xFFF1F5F9),
+                                      backgroundColor: AppColors.slate100,
                                       side: BorderSide(
                                         color: _selectedCategoryId == null
                                             ? const Color(0xFFEA580C)
-                                            : Colors.transparent,
+                                            : AppColors.transparent,
                                       ),
                                       onSelected: (val) {
                                         setState(() {
@@ -2223,18 +2214,16 @@ class _AddTrendingProductsSheetState extends State<_AddTrendingProductsSheet> {
                                                 : FontWeight.normal,
                                             color: isSelected
                                                 ? const Color(0xFFEA580C)
-                                                : const Color(0xFF475569),
+                                                : AppColors.slate600,
                                           ),
                                         ),
                                         selected: isSelected,
                                         selectedColor: const Color(0xFFFFF7ED),
-                                        backgroundColor: const Color(
-                                          0xFFF1F5F9,
-                                        ),
+                                        backgroundColor: AppColors.slate100,
                                         side: BorderSide(
                                           color: isSelected
                                               ? const Color(0xFFEA580C)
-                                              : Colors.transparent,
+                                              : AppColors.transparent,
                                         ),
                                         onSelected: (val) {
                                           setState(() {
@@ -2249,7 +2238,7 @@ class _AddTrendingProductsSheetState extends State<_AddTrendingProductsSheet> {
                                 ],
                               ),
                             ),
-                            const SizedBox(height: 8),
+                            AppSpacing.v8,
 
                             // Active Filter Indicator Pill (when category is selected)
                             if (selectedCategory != null)
@@ -2273,7 +2262,7 @@ class _AddTrendingProductsSheetState extends State<_AddTrendingProductsSheet> {
                                       size: 15,
                                       color: Color(0xFFEA580C),
                                     ),
-                                    const SizedBox(width: 6),
+                                    AppSpacing.h6,
                                     Expanded(
                                       child: Text(
                                         'Filter: ${selectedCategory.name}',
@@ -2322,12 +2311,12 @@ class _AddTrendingProductsSheetState extends State<_AddTrendingProductsSheet> {
                                       style: const TextStyle(
                                         fontSize: 12,
                                         fontWeight: FontWeight.w600,
-                                        color: Color(0xFF64748B),
+                                        color: AppColors.slate500,
                                       ),
                                     ),
                                   ),
                                   if (availableInView.isNotEmpty) ...[
-                                    const SizedBox(width: 8),
+                                    AppSpacing.h8,
                                     TextButton(
                                       style: TextButton.styleFrom(
                                         padding: const EdgeInsets.symmetric(
@@ -2358,7 +2347,7 @@ class _AddTrendingProductsSheetState extends State<_AddTrendingProductsSheet> {
                                         style: const TextStyle(
                                           fontSize: 12,
                                           fontWeight: FontWeight.bold,
-                                          color: Color(0xFFFF5247),
+                                          color: AppColors.primary,
                                         ),
                                       ),
                                     ),
@@ -2380,9 +2369,9 @@ class _AddTrendingProductsSheetState extends State<_AddTrendingProductsSheet> {
                                             const Icon(
                                               Icons.inventory_2_outlined,
                                               size: 40,
-                                              color: Color(0xFF94A3B8),
+                                              color: AppColors.slate400,
                                             ),
-                                            const SizedBox(height: 8),
+                                            AppSpacing.v8,
                                             Text(
                                               selectedCategory != null
                                                   ? 'No products found in "${selectedCategory.name}".'
@@ -2390,7 +2379,7 @@ class _AddTrendingProductsSheetState extends State<_AddTrendingProductsSheet> {
                                               textAlign: TextAlign.center,
                                               style: const TextStyle(
                                                 fontSize: 13,
-                                                color: Color(0xFF64748B),
+                                                color: AppColors.slate500,
                                               ),
                                             ),
                                           ],
@@ -2399,8 +2388,7 @@ class _AddTrendingProductsSheetState extends State<_AddTrendingProductsSheet> {
                                     )
                                   : ListView.separated(
                                       itemCount: filtered.length,
-                                      separatorBuilder: (_, _) =>
-                                          const SizedBox(height: 6),
+                                      separatorBuilder: (_, _) => AppSpacing.v6,
                                       padding: const EdgeInsets.symmetric(
                                         vertical: 8,
                                       ),
@@ -2475,13 +2463,13 @@ class _AddTrendingProductsSheetState extends State<_AddTrendingProductsSheet> {
 
                             // Sticky Bottom Action Bar for Bulk Selection
                             if (_selectedProductIds.isNotEmpty) ...[
-                              const SizedBox(height: 8),
+                              AppSpacing.v8,
                               SizedBox(
                                 width: double.infinity,
                                 child: ElevatedButton.icon(
                                   style: ElevatedButton.styleFrom(
-                                    backgroundColor: const Color(0xFFFF5247),
-                                    foregroundColor: Colors.white,
+                                    backgroundColor: AppColors.primary,
+                                    foregroundColor: AppColors.white,
                                     padding: const EdgeInsets.symmetric(
                                       vertical: 12,
                                       horizontal: 16,
@@ -2591,14 +2579,12 @@ class _AddProductSelectionCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       decoration: BoxDecoration(
-        color: isSelected ? const Color(0xFFFFF7ED) : Colors.white,
+        color: isSelected ? const Color(0xFFFFF7ED) : AppColors.white,
         borderRadius: BorderRadius.circular(10),
         border: Border.all(
           color: isSelected
-              ? const Color(0xFFFF5247)
-              : (isAlreadyAdded
-                    ? const Color(0xFFE2E8F0)
-                    : const Color(0xFFE2E8F0)),
+              ? AppColors.primary
+              : (isAlreadyAdded ? AppColors.slate200 : AppColors.slate200),
           width: isSelected ? 1.5 : 1,
         ),
         boxShadow: const [
@@ -2610,7 +2596,7 @@ class _AddProductSelectionCard extends StatelessWidget {
         ],
       ),
       child: Material(
-        color: Colors.transparent,
+        color: AppColors.transparent,
         child: InkWell(
           onTap: isAlreadyAdded
               ? onShowDetails
@@ -2629,7 +2615,7 @@ class _AddProductSelectionCard extends StatelessWidget {
                       ? const Icon(
                           Icons.check_circle,
                           size: 20,
-                          color: Color(0xFF94A3B8),
+                          color: AppColors.slate400,
                         )
                       : Checkbox(
                           value: isSelected,
@@ -2637,17 +2623,17 @@ class _AddProductSelectionCard extends StatelessWidget {
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(4),
                           ),
-                          activeColor: const Color(0xFFFF5247),
+                          activeColor: AppColors.primary,
                         ),
                 ),
-                const SizedBox(width: 8),
+                AppSpacing.h8,
 
                 // Product Thumbnail
                 Container(
                   width: 46,
                   height: 46,
                   decoration: BoxDecoration(
-                    color: const Color(0xFFF1F5F9),
+                    color: AppColors.slate100,
                     borderRadius: BorderRadius.circular(8),
                   ),
                   child: AppProductImage.product(
@@ -2659,11 +2645,11 @@ class _AddProductSelectionCard extends StatelessWidget {
                     fallback: const Icon(
                       Icons.inventory_2_outlined,
                       size: 20,
-                      color: Color(0xFF94A3B8),
+                      color: AppColors.slate400,
                     ),
                   ),
                 ),
-                const SizedBox(width: 10),
+                AppSpacing.h10,
 
                 // Product Details (Expanded)
                 Expanded(
@@ -2683,11 +2669,11 @@ class _AddProductSelectionCard extends StatelessWidget {
                           fontWeight: FontWeight.w600,
                           height: 1.25,
                           color: isAlreadyAdded
-                              ? const Color(0xFF94A3B8)
-                              : const Color(0xFF1E2229),
+                              ? AppColors.slate400
+                              : AppColors.textPrimary,
                         ),
                       ),
-                      const SizedBox(height: 3),
+                      AppSpacing.v3,
                       Wrap(
                         spacing: 6,
                         runSpacing: 2,
@@ -2719,7 +2705,7 @@ class _AddProductSelectionCard extends StatelessWidget {
                             style: const TextStyle(
                               fontSize: 12,
                               fontWeight: FontWeight.bold,
-                              color: Color(0xFF1E2229),
+                              color: AppColors.textPrimary,
                             ),
                           ),
                           if (product.stockQty <= 0)
@@ -2727,7 +2713,7 @@ class _AddProductSelectionCard extends StatelessWidget {
                               'Out of stock',
                               style: TextStyle(
                                 fontSize: 10.5,
-                                color: Color(0xFFDC2626),
+                                color: AppColors.danger,
                               ),
                             ),
                         ],
@@ -2735,7 +2721,7 @@ class _AddProductSelectionCard extends StatelessWidget {
                     ],
                   ),
                 ),
-                const SizedBox(width: 6),
+                AppSpacing.h6,
 
                 // Trailing Action Button
                 if (isAlreadyAdded)
@@ -2745,24 +2731,24 @@ class _AddProductSelectionCard extends StatelessWidget {
                       vertical: 3.5,
                     ),
                     decoration: BoxDecoration(
-                      color: const Color(0xFFF1F5F9),
+                      color: AppColors.slate100,
                       borderRadius: BorderRadius.circular(6),
-                      border: Border.all(color: const Color(0xFFCBD5E1)),
+                      border: Border.all(color: AppColors.slate300),
                     ),
                     child: const Text(
                       'Added',
                       style: TextStyle(
                         fontSize: 11,
                         fontWeight: FontWeight.w600,
-                        color: Color(0xFF64748B),
+                        color: AppColors.slate500,
                       ),
                     ),
                   )
                 else
                   OutlinedButton(
                     style: OutlinedButton.styleFrom(
-                      foregroundColor: const Color(0xFFFF5247),
-                      side: const BorderSide(color: Color(0xFFFF5247)),
+                      foregroundColor: AppColors.primary,
+                      side: const BorderSide(color: AppColors.primary),
                       padding: const EdgeInsets.symmetric(
                         horizontal: 10,
                         vertical: 4,

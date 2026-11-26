@@ -1,6 +1,7 @@
-import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:myshop/app/l10n/app_localizations.dart';
+import 'package:myshop/core/constants/app_colors.dart';
 
 import '../../../app/routes/app_router.dart';
 import '../../../core/utils/auth_guard.dart';
@@ -35,10 +36,8 @@ class MarketplaceBottomNav extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
-    final navBg = isDark ? const Color(0xFF0F172A) : Colors.white;
-    final borderColor = isDark
-        ? const Color(0xFF1E293B)
-        : const Color(0xFFECEEF1);
+    final navBg = isDark ? const Color(0xFF0F172A) : AppColors.white;
+    final borderColor = isDark ? AppColors.slate800 : const Color(0xFFECEEF1);
 
     return Container(
       decoration: BoxDecoration(
@@ -64,7 +63,7 @@ class MarketplaceBottomNav extends StatelessWidget {
             backgroundColor: navBg,
             indicatorColor: isDark
                 ? const Color(0xFF332022)
-                : const Color(0xFFFFEBEA),
+                : AppColors.primarySoft,
             onDestinationSelected: (index) {
               // Tapping the tab you are on does nothing; the others are only
               // brought to the front (their screens were kept alive), so they
@@ -89,14 +88,14 @@ class MarketplaceBottomNav extends StatelessWidget {
             destinations: [
               NavigationDestination(
                 icon: const Icon(Icons.home_outlined),
-                selectedIcon: const Icon(Icons.home, color: Color(0xFFFF5247)),
+                selectedIcon: const Icon(Icons.home, color: AppColors.primary),
                 label: AppLocalizations.of(context).home,
               ),
               NavigationDestination(
                 icon: const Icon(Icons.grid_view_outlined),
                 selectedIcon: const Icon(
                   Icons.grid_view_rounded,
-                  color: Color(0xFFFF5247),
+                  color: AppColors.primary,
                 ),
                 label: AppLocalizations.of(context).categories,
               ),
@@ -104,7 +103,7 @@ class MarketplaceBottomNav extends StatelessWidget {
                 icon: const Icon(Icons.receipt_long_outlined),
                 selectedIcon: const Icon(
                   Icons.receipt_long_rounded,
-                  color: Color(0xFFFF5247),
+                  color: AppColors.primary,
                 ),
                 label: AppLocalizations.of(context).orders,
               ),
@@ -112,7 +111,7 @@ class MarketplaceBottomNav extends StatelessWidget {
                 icon: const Icon(Icons.person_outline),
                 selectedIcon: const Icon(
                   Icons.person,
-                  color: Color(0xFFFF5247),
+                  color: AppColors.primary,
                 ),
                 label: AppLocalizations.of(context).account,
               ),

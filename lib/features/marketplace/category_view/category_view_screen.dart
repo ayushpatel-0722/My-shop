@@ -1,7 +1,9 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:myshop/app/l10n/app_localizations.dart';
+import 'package:myshop/core/constants/app_colors.dart';
+import 'package:myshop/core/constants/app_spacing.dart';
 
 import '../../../app/routes/app_router.dart';
 import '../../../app/theme/app_theme.dart';
@@ -78,8 +80,8 @@ class _CategoryViewScreenState extends State<CategoryViewScreen> {
       width: double.infinity,
       padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
       decoration: const BoxDecoration(
-        color: Colors.white,
-        border: Border(bottom: BorderSide(color: Color(0xFFE2E8F0), width: 1)),
+        color: AppColors.white,
+        border: Border(bottom: BorderSide(color: AppColors.slate200, width: 1)),
       ),
       child: Row(
         children: [
@@ -92,13 +94,13 @@ class _CategoryViewScreenState extends State<CategoryViewScreen> {
                 Icon(
                   Icons.arrow_back_rounded,
                   size: 16,
-                  color: Color(0xFF64748B),
+                  color: AppColors.slate500,
                 ),
-                SizedBox(width: 4),
+                AppSpacing.h4,
                 Text(
                   'Back',
                   style: TextStyle(
-                    color: Color(0xFF64748B),
+                    color: AppColors.slate500,
                     fontWeight: FontWeight.w600,
                     fontSize: 13,
                   ),
@@ -108,14 +110,14 @@ class _CategoryViewScreenState extends State<CategoryViewScreen> {
           ),
           const Padding(
             padding: EdgeInsets.symmetric(horizontal: 10),
-            child: Text('•', style: TextStyle(color: Color(0xFFCBD5E1))),
+            child: Text('•', style: TextStyle(color: AppColors.slate300)),
           ),
           InkWell(
             onTap: () => context.go(AppRoutes.home),
             child: const Text(
               'Home',
               style: TextStyle(
-                color: Color(0xFF64748B),
+                color: AppColors.slate500,
                 fontSize: 13,
                 fontWeight: FontWeight.w500,
               ),
@@ -127,7 +129,7 @@ class _CategoryViewScreenState extends State<CategoryViewScreen> {
               child: Icon(
                 Icons.chevron_right,
                 size: 15,
-                color: Color(0xFF94A3B8),
+                color: AppColors.slate400,
               ),
             ),
             InkWell(
@@ -140,7 +142,7 @@ class _CategoryViewScreenState extends State<CategoryViewScreen> {
               child: Text(
                 _company?.name ?? 'Store',
                 style: const TextStyle(
-                  color: Color(0xFF64748B),
+                  color: AppColors.slate500,
                   fontSize: 13,
                   fontWeight: FontWeight.w500,
                 ),
@@ -152,7 +154,7 @@ class _CategoryViewScreenState extends State<CategoryViewScreen> {
             child: Icon(
               Icons.chevron_right,
               size: 15,
-              color: Color(0xFF94A3B8),
+              color: AppColors.slate400,
             ),
           ),
           Flexible(
@@ -161,7 +163,7 @@ class _CategoryViewScreenState extends State<CategoryViewScreen> {
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: const TextStyle(
-                color: Color(0xFF1E293B),
+                color: AppColors.slate800,
                 fontSize: 13,
                 fontWeight: FontWeight.w700,
               ),
@@ -199,12 +201,12 @@ class _CategoryViewScreenState extends State<CategoryViewScreen> {
                 child: WebHeader(),
               )
             : AppBar(
-                backgroundColor: Colors.white,
-                surfaceTintColor: Colors.transparent,
+                backgroundColor: AppColors.white,
+                surfaceTintColor: AppColors.transparent,
                 elevation: 0.5,
                 shadowColor: const Color.fromRGBO(0, 0, 0, 0.08),
                 leading: BackButton(
-                  color: const Color(0xFF1E2229),
+                  color: AppColors.textPrimary,
                   onPressed: handleBack,
                 ),
                 title: Text(
@@ -214,7 +216,7 @@ class _CategoryViewScreenState extends State<CategoryViewScreen> {
                   style: const TextStyle(
                     fontSize: 18,
                     fontWeight: FontWeight.w800,
-                    color: Color(0xFF1E2229),
+                    color: AppColors.textPrimary,
                   ),
                 ),
                 actions: [
@@ -222,7 +224,7 @@ class _CategoryViewScreenState extends State<CategoryViewScreen> {
                   IconButton(
                     icon: const Icon(
                       Icons.search_rounded,
-                      color: Color(0xFF1E2229),
+                      color: AppColors.textPrimary,
                     ),
                     tooltip: AppLocalizations.of(context).searchProducts,
                     onPressed: () {
@@ -244,15 +246,15 @@ class _CategoryViewScreenState extends State<CategoryViewScreen> {
                           label: Text(
                             '$count',
                             style: const TextStyle(
-                              color: Colors.white,
+                              color: AppColors.white,
                               fontWeight: FontWeight.bold,
                               fontSize: 10,
                             ),
                           ),
-                          backgroundColor: const Color(0xFFFF5247),
+                          backgroundColor: AppColors.primary,
                           child: const Icon(
                             Icons.shopping_cart_outlined,
-                            color: Color(0xFF1E2229),
+                            color: AppColors.textPrimary,
                           ),
                         ),
                         tooltip: AppLocalizations.of(context).cart,
@@ -269,7 +271,7 @@ class _CategoryViewScreenState extends State<CategoryViewScreen> {
                       );
                     },
                   ),
-                  const SizedBox(width: 6),
+                  AppSpacing.h6,
                 ],
               ),
         body: StreamBuilder<List<Category>>(
@@ -377,7 +379,7 @@ class _CategoryViewScreenState extends State<CategoryViewScreen> {
                           padding: const EdgeInsets.symmetric(horizontal: 16),
                           physics: const BouncingScrollPhysics(),
                           itemCount: subCategories.length + 1,
-                          separatorBuilder: (_, _) => const SizedBox(width: 8),
+                          separatorBuilder: (_, _) => AppSpacing.h8,
                           itemBuilder: (context, idx) {
                             if (idx == 0) {
                               final isSel = _selectedSubCatId == null;
@@ -496,7 +498,7 @@ class _SubCategoryPill extends StatelessWidget {
   Widget build(BuildContext context) {
     return Center(
       child: Material(
-        color: Colors.transparent,
+        color: AppColors.transparent,
         child: InkWell(
           onTap: onTap,
           borderRadius: BorderRadius.circular(20),
@@ -504,11 +506,11 @@ class _SubCategoryPill extends StatelessWidget {
             duration: const Duration(milliseconds: 180),
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
             decoration: BoxDecoration(
-              color: isSelected ? const Color(0xFF1E2229) : Colors.white,
+              color: isSelected ? AppColors.textPrimary : AppColors.white,
               borderRadius: BorderRadius.circular(20),
               border: Border.all(
                 color: isSelected
-                    ? const Color(0xFF1E2229)
+                    ? AppColors.textPrimary
                     : const Color(0xFFE2E6EC),
                 width: 1,
               ),
@@ -527,7 +529,7 @@ class _SubCategoryPill extends StatelessWidget {
               style: TextStyle(
                 fontSize: 12.5,
                 fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
-                color: isSelected ? Colors.white : const Color(0xFF4B5563),
+                color: isSelected ? AppColors.white : AppColors.gray600,
               ),
             ),
           ),
@@ -555,7 +557,7 @@ class _Toolbar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      color: Colors.white,
+      color: AppColors.white,
       padding: const EdgeInsets.fromLTRB(16, 6, 16, 6),
       child: Row(
         children: [
@@ -564,7 +566,7 @@ class _Toolbar extends StatelessWidget {
             style: const TextStyle(
               fontSize: 13,
               fontWeight: FontWeight.w600,
-              color: Color(0xFF6B7280),
+              color: AppColors.gray500,
             ),
           ),
           const Spacer(),
@@ -576,25 +578,25 @@ class _Toolbar extends StatelessWidget {
                 style: const TextStyle(
                   fontSize: 12,
                   fontWeight: FontWeight.w500,
-                  color: Color(0xFF4B5563),
+                  color: AppColors.gray600,
                 ),
               ),
               Transform.scale(
                 scale: 0.8,
                 child: Switch(
                   value: inStockOnly,
-                  activeThumbColor: const Color(0xFFFF5247),
+                  activeThumbColor: AppColors.primary,
                   onChanged: onStockChanged,
                 ),
               ),
             ],
           ),
-          const SizedBox(width: 4),
+          AppSpacing.h4,
           PopupMenuButton<ProductSort>(
             icon: const Icon(
               Icons.filter_list_rounded,
               size: 20,
-              color: Color(0xFF4B5563),
+              color: AppColors.gray600,
             ),
             tooltip: 'Filter',
             shape: RoundedRectangleBorder(
@@ -618,8 +620,8 @@ class _Toolbar extends StatelessWidget {
                                   ? FontWeight.bold
                                   : FontWeight.normal,
                               color: value == sort
-                                  ? const Color(0xFFFF5247)
-                                  : const Color(0xFF1E293B),
+                                  ? AppColors.primary
+                                  : AppColors.slate800,
                             ),
                           ),
                         ),
@@ -627,7 +629,7 @@ class _Toolbar extends StatelessWidget {
                           const Icon(
                             Icons.check,
                             size: 16,
-                            color: Color(0xFFFF5247),
+                            color: AppColors.primary,
                           ),
                       ],
                     ),
@@ -663,39 +665,39 @@ class _EmptyCategory extends StatelessWidget {
               width: 80,
               height: 80,
               decoration: const BoxDecoration(
-                color: Color(0xFFFFEBEA),
+                color: AppColors.primarySoft,
                 shape: BoxShape.circle,
               ),
               child: const Icon(
                 Icons.category_outlined,
                 size: 40,
-                color: Color(0xFFFF5247),
+                color: AppColors.primary,
               ),
             ),
-            const SizedBox(height: 16),
+            AppSpacing.v16,
             Text(
               AppLocalizations.of(context).noProductsInThisCategory,
               textAlign: TextAlign.center,
               style: const TextStyle(
                 fontSize: 17,
                 fontWeight: FontWeight.w800,
-                color: Color(0xFF1E2229),
+                color: AppColors.textPrimary,
               ),
             ),
-            const SizedBox(height: 6),
+            AppSpacing.v6,
             Text(
               AppLocalizations.of(
                 context,
               ).productsAssignedToThisCategoryOrItsSubCategoriesWillShowUpHere,
               textAlign: TextAlign.center,
-              style: const TextStyle(color: Color(0xFF6B7280), fontSize: 13),
+              style: const TextStyle(color: AppColors.gray500, fontSize: 13),
             ),
             if (hasStockFilter) ...[
-              const SizedBox(height: 16),
+              AppSpacing.v16,
               OutlinedButton.icon(
                 style: OutlinedButton.styleFrom(
-                  foregroundColor: const Color(0xFFFF5247),
-                  side: const BorderSide(color: Color(0xFFFF5247)),
+                  foregroundColor: AppColors.primary,
+                  side: const BorderSide(color: AppColors.primary),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(12),
                   ),

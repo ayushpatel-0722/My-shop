@@ -1,7 +1,9 @@
-import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:myshop/app/l10n/app_localizations.dart';
+import 'package:myshop/core/constants/app_colors.dart';
+import 'package:myshop/core/constants/app_spacing.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../../app/routes/app_router.dart';
@@ -179,9 +181,9 @@ class _AdminReviewsScreenState extends State<AdminReviewsScreen> {
           padding: const EdgeInsets.all(16),
           children: [
             _summary(context, average, all.length),
-            const SizedBox(height: 12),
+            AppSpacing.v12,
             _filters(context),
-            const SizedBox(height: 8),
+            AppSpacing.v8,
             if (filtered.isEmpty)
               Padding(
                 padding: const EdgeInsets.symmetric(vertical: 40),
@@ -238,8 +240,8 @@ class _AdminReviewsScreenState extends State<AdminReviewsScreen> {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, size: 48, color: Colors.grey),
-          const SizedBox(height: 12),
+          Icon(icon, size: 48, color: AppColors.grey),
+          AppSpacing.v12,
           Text(text, textAlign: TextAlign.center),
         ],
       ),
@@ -264,9 +266,9 @@ class _AdminReviewsScreenState extends State<AdminReviewsScreen> {
                 fontWeight: FontWeight.bold,
               ),
             ),
-            const SizedBox(width: 8),
-            const Icon(Icons.star, color: Colors.amber),
-            const SizedBox(width: 12),
+            AppSpacing.h8,
+            const Icon(Icons.star, color: AppColors.amber),
+            AppSpacing.h12,
             Text('$count review${count == 1 ? '' : 's'}'),
           ],
         ),
@@ -302,7 +304,7 @@ class _AdminReviewsScreenState extends State<AdminReviewsScreen> {
             _resetPaging();
           }),
         ),
-        const SizedBox(height: 8),
+        AppSpacing.v8,
         Wrap(
           spacing: 8,
           runSpacing: 4,
@@ -325,7 +327,7 @@ class _AdminReviewsScreenState extends State<AdminReviewsScreen> {
                   _resetPaging();
                 }),
               ),
-            const SizedBox(width: 8),
+            AppSpacing.h8,
             for (final v in _Visibility.values)
               ChoiceChip(
                 key: Key('reviews-visibility-${v.name}'),
@@ -376,7 +378,7 @@ class _ReviewCard extends StatelessWidget {
         side: BorderSide(
           color: r.isVisible
               ? theme.colorScheme.outlineVariant
-              : Colors.orange.shade300,
+              : AppColors.orange.shade300,
         ),
       ),
       child: Padding(
@@ -390,10 +392,10 @@ class _ReviewCard extends StatelessWidget {
                 for (var j = 0; j < 5; j++)
                   Icon(
                     j < r.rating ? Icons.star : Icons.star_border,
-                    color: Colors.amber,
+                    color: AppColors.amber,
                     size: 18,
                   ),
-                const SizedBox(width: 8),
+                AppSpacing.h8,
                 Expanded(
                   child: Text(
                     formatDate(r.createdAt),
@@ -408,12 +410,15 @@ class _ReviewCard extends StatelessWidget {
                       vertical: 2,
                     ),
                     decoration: BoxDecoration(
-                      color: Colors.orange.withValues(alpha: 0.15),
+                      color: AppColors.orange.withValues(alpha: 0.15),
                       borderRadius: BorderRadius.circular(8),
                     ),
                     child: const Text(
                       'Hidden',
-                      style: TextStyle(fontSize: 11, color: Colors.deepOrange),
+                      style: TextStyle(
+                        fontSize: 11,
+                        color: AppColors.deepOrange,
+                      ),
                     ),
                   ),
                 IconButton(
@@ -429,7 +434,7 @@ class _ReviewCard extends StatelessWidget {
               ],
             ),
             if (r.message.trim().isNotEmpty) ...[
-              const SizedBox(height: 4),
+              AppSpacing.v4,
               Text(r.message, key: Key('review-message-${r.id}')),
             ],
             const Divider(height: 24),
@@ -447,12 +452,12 @@ class _ReviewCard extends StatelessWidget {
                     key: Key('review-customer-${r.id}'),
                     style: const TextStyle(fontWeight: FontWeight.w600),
                   ),
-                  const SizedBox(height: 2),
+                  AppSpacing.v2,
                   if (phone.isNotEmpty)
                     Row(
                       children: [
                         const Icon(Icons.phone_outlined, size: 15),
-                        const SizedBox(width: 4),
+                        AppSpacing.h4,
                         SelectableText(phone, key: Key('review-phone-${r.id}')),
                         IconButton(
                           tooltip: 'Call customer',
@@ -484,7 +489,7 @@ class _ReviewCard extends StatelessWidget {
                 ],
               ),
             ),
-            const SizedBox(height: 10),
+            AppSpacing.v10,
 
             // Shop + product.
             _section(
@@ -497,7 +502,7 @@ class _ReviewCard extends StatelessWidget {
                     : (AuthSession.currentUser?.companyName ?? '—'),
               ),
             ),
-            const SizedBox(height: 10),
+            AppSpacing.v10,
             _section(
               theme,
               Icons.inventory_2_outlined,
@@ -545,7 +550,7 @@ class _ReviewCard extends StatelessWidget {
                 ],
               ),
             ),
-            const SizedBox(height: 10),
+            AppSpacing.v10,
 
             // Order.
             _section(
@@ -596,7 +601,7 @@ class _ReviewCard extends StatelessWidget {
           child: Row(
             children: [
               Icon(icon, size: 16, color: theme.colorScheme.outline),
-              const SizedBox(width: 4),
+              AppSpacing.h4,
               Text(label, style: theme.textTheme.labelMedium),
             ],
           ),
@@ -608,8 +613,7 @@ class _ReviewCard extends StatelessWidget {
 
   void _copy(BuildContext context, String value, String what) {
     Clipboard.setData(ClipboardData(text: value));
-    ScaffoldMessenger.of(
-      context,
-    ).showSnackBar(SnackBar(content: Text('$what copied')));
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text('$what copied')));
   }
 }

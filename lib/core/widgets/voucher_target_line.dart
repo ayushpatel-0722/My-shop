@@ -1,4 +1,6 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:myshop/core/constants/app_colors.dart';
+import 'package:myshop/core/constants/app_spacing.dart';
 
 import '../../app/l10n/app_localizations.dart';
 import '../domain/voucher_target.dart';
@@ -59,11 +61,11 @@ class VoucherTargetLine extends StatelessWidget {
             more: (n) => l10n.voucherMoreCount(n),
           );
           if (layout == VoucherTargetLayout.column) {
-            final iconColor = style?.color ?? const Color(0xFF475569);
+            final iconColor = style?.color ?? AppColors.slate600;
             Widget row(IconData icon, Widget text) => Row(
               children: [
                 Icon(icon, size: 13, color: iconColor),
-                const SizedBox(width: 5),
+                AppSpacing.h5,
                 Expanded(child: text),
               ],
             );
@@ -82,7 +84,7 @@ class VoucherTargetLine extends StatelessWidget {
                       style: style,
                     ),
                   ),
-                if (shopName.trim().isNotEmpty) const SizedBox(height: 2),
+                if (shopName.trim().isNotEmpty) AppSpacing.v2,
                 row(
                   v.appliesTo == VoucherScope.specificProduct
                       ? Icons.shopping_bag_outlined

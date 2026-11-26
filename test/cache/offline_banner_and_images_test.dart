@@ -2,8 +2,9 @@ import 'dart:async';
 import 'dart:io';
 import 'dart:typed_data';
 
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:myshop/app/l10n/app_delegates.dart';
 import 'package:myshop/app/l10n/app_localizations.dart';
 import 'package:myshop/core/cache/app_images.dart';
 import 'package:myshop/core/cache/disk_image_cache.dart';
@@ -12,7 +13,7 @@ import 'package:myshop/core/widgets/offline_banner.dart';
 Widget host(Widget child) => MaterialApp(
   locale: const Locale('en'),
   supportedLocales: AppLocalizations.supportedLocales,
-  localizationsDelegates: AppLocalizations.localizationsDelegates,
+  localizationsDelegates: appLocalizationsDelegates,
   home: Scaffold(body: child),
 );
 
@@ -96,21 +97,17 @@ void main() {
 
     test('decode width follows the widget, capped by the policy', () {
       AppImages.diskForTesting = null;
-      final small =
-          AppImages.provider(
-                'https://x/a.jpg',
-                logicalWidth: 60,
-                devicePixelRatio: 3,
-              )
-              as ResizeImage;
+      final small = AppImages.provider(
+        'https://x/a.jpg',
+        logicalWidth: 60,
+        devicePixelRatio: 3,
+      ) as ResizeImage;
       expect(small.width, 180);
-      final huge =
-          AppImages.provider(
-                'https://x/a.jpg',
-                logicalWidth: 5000,
-                devicePixelRatio: 3,
-              )
-              as ResizeImage;
+      final huge = AppImages.provider(
+        'https://x/a.jpg',
+        logicalWidth: 5000,
+        devicePixelRatio: 3,
+      ) as ResizeImage;
       expect(huge.width, AppImages.policy.imageDecodeMaxWidth);
       final unknown = AppImages.provider('https://x/a.jpg') as ResizeImage;
       expect(unknown.width, AppImages.policy.imageDecodeMaxWidth);
@@ -119,9 +116,11 @@ void main() {
     test('a Wikimedia thumbnail is asked for at a size that fits', () {
       const url =
           'https://thumb.wikimedia.org/wikipedia/commons/thumb/c/cc/A.jpg/1920px-A.jpg';
-      final p =
-          AppImages.provider(url, logicalWidth: 80, devicePixelRatio: 2)
-              as ResizeImage;
+      final p = AppImages.provider(
+        url,
+        logicalWidth: 80,
+        devicePixelRatio: 2,
+      ) as ResizeImage;
       final net = p.imageProvider as NetworkImage;
       expect(net.url, contains('/250px-A.jpg'));
     });

@@ -1,6 +1,8 @@
-import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:myshop/core/constants/app_colors.dart';
+import 'package:myshop/core/constants/app_spacing.dart';
 import 'package:myshop/core/services/admin_company_name.dart';
 import 'package:myshop/core/widgets/app_toast.dart';
 
@@ -171,7 +173,7 @@ class _DashboardBody extends StatelessWidget {
                   unpaidCount: pendingPayments.length,
                   lowStockCount: lowStockSkus.length,
                 ),
-                const SizedBox(height: 18),
+                AppSpacing.v18,
               ],
 
               // 2. 2x2 Metric Grid
@@ -182,21 +184,21 @@ class _DashboardBody extends StatelessWidget {
                 storeRating: avgRating,
                 reviewCount: reviews.length,
               ),
-              const SizedBox(height: 24),
+              AppSpacing.v24,
 
               // 3. Order Pipeline Preview (Pending & Confirmed)
               _OrderPipelinePreview(
                 pendingOrders: pendingOrders,
                 confirmedOrders: confirmedOrders,
               ),
-              const SizedBox(height: 24),
+              AppSpacing.v24,
 
               // 4. Payments Awaiting Confirmation Section
               if (pendingPayments.isNotEmpty) ...[
                 _PaymentsAwaitingConfirmation(
                   orders: pendingPayments.take(4).toList(),
                 ),
-                const SizedBox(height: 24),
+                AppSpacing.v24,
               ],
 
               // 5. Store Modules / Operational Hub (12 Modules)
@@ -205,7 +207,7 @@ class _DashboardBody extends StatelessWidget {
                 productsCount: products.length,
                 lowStockCount: lowStockSkus.length,
               ),
-              const SizedBox(height: 32),
+              AppSpacing.v32,
             ],
           ),
         ),
@@ -251,7 +253,7 @@ class _NeedsAttentionBanner extends StatelessWidget {
                 color: const Color(0xFFF57C00),
                 size: isDesktop ? 24 : 22,
               ),
-              const SizedBox(width: 8),
+              AppSpacing.h8,
               Text(
                 'Needs Attention Today',
                 style: TextStyle(
@@ -262,7 +264,7 @@ class _NeedsAttentionBanner extends StatelessWidget {
               ),
             ],
           ),
-          const SizedBox(height: 10),
+          AppSpacing.v10,
           Wrap(
             spacing: 8,
             runSpacing: 8,
@@ -321,7 +323,7 @@ class _ChipItem extends StatelessWidget {
           vertical: isDesktop ? 6 : 5,
         ),
         decoration: BoxDecoration(
-          color: Colors.white,
+          color: AppColors.white,
           borderRadius: BorderRadius.circular(20),
           border: Border.all(color: color.withValues(alpha: 0.3)),
         ),
@@ -329,7 +331,7 @@ class _ChipItem extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             Icon(icon, size: isDesktop ? 15 : 14, color: color),
-            const SizedBox(width: 6),
+            AppSpacing.h6,
             Text(
               label,
               style: TextStyle(
@@ -381,8 +383,8 @@ class _MetricsGrid extends StatelessWidget {
               width: itemWidth,
               child: _MetricCard(
                 icon: Icons.receipt_long_outlined,
-                iconColor: Colors.blue.shade700,
-                iconBg: Colors.blue.shade50,
+                iconColor: AppColors.blue.shade700,
+                iconBg: AppColors.blue.shade50,
                 title: 'Today\'s Orders',
                 value: '$todayOrdersCount',
                 subtitle: 'Placed since midnight',
@@ -395,13 +397,13 @@ class _MetricsGrid extends StatelessWidget {
               width: itemWidth,
               child: _MetricCard(
                 icon: Icons.pending_actions_outlined,
-                iconColor: Colors.orange.shade800,
-                iconBg: Colors.orange.shade50,
+                iconColor: AppColors.orange.shade800,
+                iconBg: AppColors.orange.shade50,
                 title: 'Pending Action',
                 value: '$pendingCount',
                 subtitle: 'Awaiting confirmation',
                 badgeText: pendingCount > 0 ? 'URGENT' : null,
-                badgeColor: Colors.red.shade700,
+                badgeColor: AppColors.red.shade700,
                 onTap: () => context.go(AppRoutes.adminOrders),
               ),
             ),
@@ -411,8 +413,8 @@ class _MetricsGrid extends StatelessWidget {
               width: itemWidth,
               child: _MetricCard(
                 icon: Icons.currency_rupee,
-                iconColor: Colors.green.shade700,
-                iconBg: Colors.green.shade50,
+                iconColor: AppColors.green.shade700,
+                iconBg: AppColors.green.shade50,
                 title: 'Today\'s Revenue',
                 value: formatCurrency(todayRevenue),
                 subtitle: 'Gross sales today',
@@ -425,8 +427,8 @@ class _MetricsGrid extends StatelessWidget {
               width: itemWidth,
               child: _MetricCard(
                 icon: Icons.star_rounded,
-                iconColor: Colors.amber.shade800,
-                iconBg: Colors.amber.shade50,
+                iconColor: AppColors.amber.shade800,
+                iconBg: AppColors.amber.shade50,
                 title: 'Store Rating',
                 value: '${storeRating.toStringAsFixed(1)} ★',
                 subtitle: 'From $reviewCount reviews',
@@ -512,14 +514,16 @@ class _MetricCardState extends State<_MetricCard> {
                 ]
               : [
                   BoxShadow(
-                    color: Colors.black.withValues(alpha: isDark ? 0.15 : 0.02),
+                    color: AppColors.black.withValues(
+                      alpha: isDark ? 0.15 : 0.02,
+                    ),
                     blurRadius: 4,
                     offset: const Offset(0, 2),
                   ),
                 ],
         ),
         child: Material(
-          color: Colors.transparent,
+          color: AppColors.transparent,
           child: InkWell(
             onTap: widget.onTap,
             borderRadius: BorderRadius.circular(12),
@@ -551,16 +555,15 @@ class _MetricCardState extends State<_MetricCard> {
                             vertical: isDesktop ? 3 : 2,
                           ),
                           decoration: BoxDecoration(
-                            color: (widget.badgeColor ?? Colors.red).withValues(
-                              alpha: 0.12,
-                            ),
+                            color: (widget.badgeColor ?? AppColors.red)
+                                .withValues(alpha: 0.12),
                             borderRadius: BorderRadius.circular(4),
                           ),
                           child: Text(
                             widget.badgeText!,
-                            style: AppTheme.adminBadgeText(
-                              context,
-                            ).copyWith(color: widget.badgeColor ?? Colors.red),
+                            style: AppTheme.adminBadgeText(context).copyWith(
+                              color: widget.badgeColor ?? AppColors.red,
+                            ),
                           ),
                         ),
                     ],
@@ -572,13 +575,13 @@ class _MetricCardState extends State<_MetricCard> {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                   ),
-                  const SizedBox(height: 2),
+                  AppSpacing.v2,
                   Text(widget.title, style: AppTheme.adminMetricLabel(context)),
                   Text(
                     widget.subtitle,
                     style: TextStyle(
                       fontSize: isDesktop ? 12.5 : 10.5,
-                      color: Colors.grey.shade500,
+                      color: AppColors.grey.shade500,
                     ),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
@@ -624,7 +627,7 @@ class _OrderPipelinePreview extends StatelessWidget {
             ),
           ],
         ),
-        const SizedBox(height: 8),
+        AppSpacing.v8,
         LayoutBuilder(
           builder: (context, constraints) {
             final isMobile = constraints.maxWidth < 650;
@@ -634,14 +637,14 @@ class _OrderPipelinePreview extends StatelessWidget {
                       _PipelinePreviewColumn(
                         title: 'PENDING',
                         orders: pendingOrders.take(3).toList(),
-                        color: Colors.orange.shade800,
+                        color: AppColors.orange.shade800,
                         isPendingColumn: true,
                       ),
-                      const SizedBox(height: 12),
+                      AppSpacing.v12,
                       _PipelinePreviewColumn(
                         title: 'CONFIRMED',
                         orders: confirmedOrders.take(3).toList(),
-                        color: Colors.blue.shade700,
+                        color: AppColors.blue.shade700,
                         isPendingColumn: false,
                       ),
                     ],
@@ -653,16 +656,16 @@ class _OrderPipelinePreview extends StatelessWidget {
                         child: _PipelinePreviewColumn(
                           title: 'PENDING',
                           orders: pendingOrders.take(3).toList(),
-                          color: Colors.orange.shade800,
+                          color: AppColors.orange.shade800,
                           isPendingColumn: true,
                         ),
                       ),
-                      const SizedBox(width: 14),
+                      AppSpacing.h14,
                       Expanded(
                         child: _PipelinePreviewColumn(
                           title: 'CONFIRMED',
                           orders: confirmedOrders.take(3).toList(),
-                          color: Colors.blue.shade700,
+                          color: AppColors.blue.shade700,
                           isPendingColumn: false,
                         ),
                       ),
@@ -708,7 +711,7 @@ class _PipelinePreviewColumn extends StatelessWidget {
           Row(
             children: [
               Container(width: 4, height: isDesktop ? 18 : 16, color: color),
-              const SizedBox(width: 8),
+              AppSpacing.h8,
               Text(
                 '$title (${orders.length})',
                 style: TextStyle(
@@ -719,7 +722,7 @@ class _PipelinePreviewColumn extends StatelessWidget {
               ),
             ],
           ),
-          const SizedBox(height: 10),
+          AppSpacing.v10,
           if (orders.isEmpty)
             Padding(
               padding: const EdgeInsets.symmetric(vertical: 20),
@@ -728,7 +731,7 @@ class _PipelinePreviewColumn extends StatelessWidget {
                   'No orders in $title',
                   style: TextStyle(
                     fontSize: isDesktop ? 13 : 12,
-                    color: Colors.grey,
+                    color: AppColors.grey,
                   ),
                 ),
               ),
@@ -736,7 +739,7 @@ class _PipelinePreviewColumn extends StatelessWidget {
           else
             for (final o in orders) ...[
               _CompactPreviewCard(order: o, isPending: isPendingColumn),
-              const SizedBox(height: 8),
+              AppSpacing.v8,
             ],
         ],
       ),
@@ -796,7 +799,7 @@ class _CompactPreviewCard extends StatelessWidget {
               ),
             ],
           ),
-          const SizedBox(height: 4),
+          AppSpacing.v4,
           Row(
             children: [
               Text(
@@ -804,7 +807,7 @@ class _CompactPreviewCard extends StatelessWidget {
                 style: TextStyle(
                   fontSize: isDesktop ? 12.5 : 11,
                   fontWeight: FontWeight.w600,
-                  color: Colors.grey.shade600,
+                  color: AppColors.grey.shade600,
                 ),
               ),
               if (dateStr.isNotEmpty)
@@ -812,7 +815,7 @@ class _CompactPreviewCard extends StatelessWidget {
                   ' · $dateStr',
                   style: TextStyle(
                     fontSize: isDesktop ? 12 : 11,
-                    color: Colors.grey.shade500,
+                    color: AppColors.grey.shade500,
                   ),
                 ),
               const Spacer(),
@@ -823,8 +826,8 @@ class _CompactPreviewCard extends StatelessWidget {
                 ),
                 decoration: BoxDecoration(
                   color: order.isSelfPickup
-                      ? Colors.blue.withValues(alpha: 0.1)
-                      : Colors.teal.withValues(alpha: 0.1),
+                      ? AppColors.blue.withValues(alpha: 0.1)
+                      : AppColors.teal.withValues(alpha: 0.1),
                   borderRadius: BorderRadius.circular(4),
                 ),
                 child: Text(
@@ -833,8 +836,8 @@ class _CompactPreviewCard extends StatelessWidget {
                     fontSize: isDesktop ? 11 : 9.5,
                     fontWeight: FontWeight.bold,
                     color: order.isSelfPickup
-                        ? Colors.blue.shade800
-                        : Colors.teal.shade800,
+                        ? AppColors.blue.shade800
+                        : AppColors.teal.shade800,
                   ),
                 ),
               ),
@@ -867,10 +870,10 @@ class _CompactPreviewCard extends StatelessWidget {
                 ),
               ),
               if (isPending) ...[
-                const SizedBox(width: 4),
+                AppSpacing.h4,
                 FilledButton(
                   style: FilledButton.styleFrom(
-                    backgroundColor: Colors.green.shade700,
+                    backgroundColor: AppColors.green.shade700,
                     visualDensity: VisualDensity.compact,
                     padding: const EdgeInsets.symmetric(horizontal: 10),
                   ),
@@ -901,7 +904,7 @@ class _CompactPreviewCard extends StatelessWidget {
           ),
           FilledButton(
             style: FilledButton.styleFrom(
-              backgroundColor: Colors.green.shade700,
+              backgroundColor: AppColors.green.shade700,
             ),
             onPressed: () => Navigator.pop(ctx, true),
             child: const Text('Confirm'),
@@ -921,13 +924,13 @@ class _CompactPreviewCard extends StatelessWidget {
       ScaffoldMessenger.of(context).showAppToast(
         SnackBar(
           content: Text('Order ${order.reference} confirmed!'),
-          backgroundColor: Colors.green.shade800,
+          backgroundColor: AppColors.green.shade800,
         ),
       );
     } catch (e) {
       if (!context.mounted) return;
       ScaffoldMessenger.of(context).showAppToast(
-        SnackBar(content: Text('Failed: $e'), backgroundColor: Colors.red),
+        SnackBar(content: Text('Failed: $e'), backgroundColor: AppColors.red),
       );
     }
   }
@@ -961,9 +964,9 @@ class _PaymentsAwaitingConfirmation extends StatelessWidget {
                 Icon(
                   Icons.payments_outlined,
                   size: isDesktop ? 22 : 20,
-                  color: Colors.orange.shade800,
+                  color: AppColors.orange.shade800,
                 ),
-                const SizedBox(width: 8),
+                AppSpacing.h8,
                 Text(
                   'Payments Awaiting Confirmation',
                   style: AppTheme.adminSectionTitle(context),
@@ -976,7 +979,7 @@ class _PaymentsAwaitingConfirmation extends StatelessWidget {
             ),
           ],
         ),
-        const SizedBox(height: 8),
+        AppSpacing.v8,
         Container(
           decoration: BoxDecoration(
             color: theme.colorScheme.surface,
@@ -1011,7 +1014,7 @@ class _PaymentsAwaitingConfirmation extends StatelessWidget {
                       o.reference,
                       style: TextStyle(fontSize: isDesktop ? 12.5 : 11),
                     ),
-                    const SizedBox(width: 6),
+                    AppSpacing.h6,
                     Container(
                       padding: const EdgeInsets.symmetric(
                         horizontal: 6,
@@ -1020,9 +1023,9 @@ class _PaymentsAwaitingConfirmation extends StatelessWidget {
                       decoration: BoxDecoration(
                         color: o.hasPaymentMethod
                             ? (o.isUpi
-                                  ? Colors.indigo.withValues(alpha: 0.1)
-                                  : Colors.teal.withValues(alpha: 0.1))
-                            : Colors.orange.withValues(alpha: 0.1),
+                                  ? AppColors.indigo.withValues(alpha: 0.1)
+                                  : AppColors.teal.withValues(alpha: 0.1))
+                            : AppColors.orange.withValues(alpha: 0.1),
                         borderRadius: BorderRadius.circular(4),
                       ),
                       child: Row(
@@ -1037,11 +1040,11 @@ class _PaymentsAwaitingConfirmation extends StatelessWidget {
                             size: 11,
                             color: o.hasPaymentMethod
                                 ? (o.isUpi
-                                      ? Colors.indigo.shade700
-                                      : Colors.teal.shade700)
-                                : Colors.orange.shade800,
+                                      ? AppColors.indigo.shade700
+                                      : AppColors.teal.shade700)
+                                : AppColors.orange.shade800,
                           ),
-                          const SizedBox(width: 3),
+                          AppSpacing.h3,
                           Text(
                             o.paymentMethodDisplay,
                             style: TextStyle(
@@ -1049,9 +1052,9 @@ class _PaymentsAwaitingConfirmation extends StatelessWidget {
                               fontWeight: FontWeight.bold,
                               color: o.hasPaymentMethod
                                   ? (o.isUpi
-                                        ? Colors.indigo.shade700
-                                        : Colors.teal.shade700)
-                                  : Colors.orange.shade900,
+                                        ? AppColors.indigo.shade700
+                                        : AppColors.teal.shade700)
+                                  : AppColors.orange.shade900,
                             ),
                           ),
                         ],
@@ -1069,7 +1072,7 @@ class _PaymentsAwaitingConfirmation extends StatelessWidget {
                         fontSize: isDesktop ? 15.5 : 14,
                       ),
                     ),
-                    const SizedBox(width: 12),
+                    AppSpacing.h12,
                     FilledButton.tonal(
                       style: FilledButton.styleFrom(
                         visualDensity: VisualDensity.compact,
@@ -1124,8 +1127,8 @@ class _OperationalHub extends StatelessWidget {
         subtitle: 'Manage & dispatch orders',
         route: AppRoutes.adminOrders,
         badge: openOrdersCount > 0 ? '$openOrdersCount' : null,
-        badgeColor: Colors.orange.shade800,
-        color: Colors.blue.shade700,
+        badgeColor: AppColors.orange.shade800,
+        color: AppColors.blue.shade700,
       ),
       _HubItem(
         icon: Icons.inventory_2,
@@ -1133,98 +1136,98 @@ class _OperationalHub extends StatelessWidget {
         subtitle: 'Catalog, pricing & stock',
         route: AppRoutes.adminProducts,
         badge: productsCount > 0 ? '$productsCount' : null,
-        color: Colors.teal.shade700,
+        color: AppColors.teal.shade700,
       ),
       _HubItem(
         icon: Icons.category,
         title: 'Categories',
         subtitle: 'Organize catalog taxonomy',
         route: AppRoutes.adminCategories,
-        color: Colors.indigo.shade700,
+        color: AppColors.indigo.shade700,
       ),
       _HubItem(
         icon: Icons.local_offer,
         title: 'Vouchers',
         subtitle: 'Coupons & discounts',
         route: AppRoutes.adminVouchers,
-        color: Colors.pink.shade700,
+        color: AppColors.pink.shade700,
       ),
       _HubItem(
         icon: Icons.badge,
         title: 'Employees',
         subtitle: 'Staff roles & permissions',
         route: AppRoutes.adminEmployees,
-        color: Colors.deepPurple.shade700,
+        color: AppColors.deepPurple.shade700,
       ),
       _HubItem(
         icon: Icons.admin_panel_settings,
         title: 'Admins',
         subtitle: 'Admin access controls',
         route: AppRoutes.adminAdmins,
-        color: Colors.brown.shade700,
+        color: AppColors.brown.shade700,
       ),
       _HubItem(
         icon: Icons.local_shipping,
         title: 'Delivery Charges',
         subtitle: 'Pincode delivery fees',
         route: AppRoutes.adminDelivery,
-        color: Colors.blueGrey.shade700,
+        color: AppColors.blueGrey.shade700,
       ),
       _HubItem(
         icon: Icons.storefront,
         title: AppLocalizations.of(context).shopSettings,
         subtitle: AppLocalizations.of(context).shopSettingsSubtitle,
         route: AppRoutes.adminShopSettings,
-        color: Colors.indigo.shade700,
+        color: AppColors.indigo.shade700,
       ),
       _HubItem(
         icon: Icons.image,
         title: 'Banners',
         subtitle: 'Promos & hero carousels',
         route: AppRoutes.adminBanners,
-        color: Colors.amber.shade900,
+        color: AppColors.amber.shade900,
       ),
       _HubItem(
         icon: Icons.star,
         title: 'Reviews',
         subtitle: 'Ratings & feedback',
         route: AppRoutes.adminReviews,
-        color: Colors.orange.shade800,
+        color: AppColors.orange.shade800,
       ),
       _HubItem(
         icon: Icons.recommend,
         title: 'Recommendations',
         subtitle: 'Cross-sells & suggested items',
         route: AppRoutes.adminRecommendations,
-        color: Colors.cyan.shade800,
+        color: AppColors.cyan.shade800,
       ),
       _HubItem(
         icon: Icons.bar_chart,
         title: 'Reports',
         subtitle: 'Sales & revenue metrics',
         route: AppRoutes.adminReports,
-        color: Colors.green.shade800,
+        color: AppColors.green.shade800,
       ),
       _HubItem(
         icon: Icons.qr_code_2,
         title: 'QR Codes',
         subtitle: 'Store & product deep links',
         route: AppRoutes.adminQr,
-        color: Colors.purple.shade700,
+        color: AppColors.purple.shade700,
       ),
       _HubItem(
         icon: Icons.grid_view_rounded,
         title: 'Home Explore Categories',
         subtitle: 'Curate home category pills',
         route: AppRoutes.adminExploreCategories,
-        color: Colors.deepOrange.shade700,
+        color: AppColors.deepOrange.shade700,
       ),
       _HubItem(
         icon: Icons.local_fire_department,
         title: 'Home Trending Now',
         subtitle: 'Manage trending home shelf',
         route: AppRoutes.adminTrendingNow,
-        color: Colors.amber.shade800,
+        color: AppColors.amber.shade800,
       ),
     ];
 
@@ -1254,7 +1257,7 @@ class _OperationalHub extends StatelessWidget {
             ),
           ],
         ),
-        const SizedBox(height: 12),
+        AppSpacing.v12,
         LayoutBuilder(
           builder: (context, constraints) {
             final int crossAxisCount;
@@ -1347,21 +1350,25 @@ class _StoreModuleCardState extends State<_StoreModuleCard> {
                     offset: const Offset(0, 6),
                   ),
                   BoxShadow(
-                    color: Colors.black.withValues(alpha: isDark ? 0.35 : 0.04),
+                    color: AppColors.black.withValues(
+                      alpha: isDark ? 0.35 : 0.04,
+                    ),
                     blurRadius: 8,
                     offset: const Offset(0, 2),
                   ),
                 ]
               : [
                   BoxShadow(
-                    color: Colors.black.withValues(alpha: isDark ? 0.2 : 0.03),
+                    color: AppColors.black.withValues(
+                      alpha: isDark ? 0.2 : 0.03,
+                    ),
                     blurRadius: 4,
                     offset: const Offset(0, 2),
                   ),
                 ],
         ),
         child: Material(
-          color: Colors.transparent,
+          color: AppColors.transparent,
           child: InkWell(
             onTap: () {
               try {
@@ -1393,7 +1400,7 @@ class _StoreModuleCardState extends State<_StoreModuleCard> {
                           ),
                           child: Icon(m.icon, color: m.color, size: 26),
                         ),
-                        const SizedBox(height: 10),
+                        AppSpacing.v10,
                         // Centered title directly below icon
                         Text(
                           m.title,
@@ -1409,7 +1416,7 @@ class _StoreModuleCardState extends State<_StoreModuleCard> {
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
                         ),
-                        const SizedBox(height: 4),
+                        AppSpacing.v4,
                         // Supporting text
                         Text(
                           m.subtitle,
@@ -1453,7 +1460,7 @@ class _StoreModuleCardState extends State<_StoreModuleCard> {
                         style: const TextStyle(
                           fontSize: 10,
                           fontWeight: FontWeight.bold,
-                          color: Colors.white,
+                          color: AppColors.white,
                           height: 1.0,
                         ),
                       ),

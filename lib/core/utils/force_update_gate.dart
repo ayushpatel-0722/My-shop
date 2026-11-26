@@ -1,5 +1,7 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:myshop/app/l10n/app_delegates.dart';
 import 'package:myshop/app/l10n/app_localizations.dart';
+import 'package:myshop/core/constants/app_spacing.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 
 import '../../app/l10n/l10n_service.dart';
@@ -65,7 +67,7 @@ class _ForceUpdateGateState extends State<ForceUpdateGate> {
         if (snap.data == true) {
           return MaterialApp(
             debugShowCheckedModeBanner: false,
-            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            localizationsDelegates: appLocalizationsDelegates,
             supportedLocales: AppLocalizations.supportedLocales,
             home: _UpdateScreen(
               message:
@@ -95,16 +97,15 @@ class _UpdateScreen extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
               Icon(Icons.system_update_alt, size: 72, color: scheme.primary),
-              const SizedBox(height: 24),
+              AppSpacing.v24,
               Text(
                 AppLocalizations.of(context).updateRequired,
-                style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                  fontWeight: FontWeight.bold,
-                ),
+                style: Theme.of(context).textTheme.headlineSmall
+                    ?.copyWith(fontWeight: FontWeight.bold),
               ),
-              const SizedBox(height: 8),
+              AppSpacing.v8,
               Text(message, textAlign: TextAlign.center),
-              const SizedBox(height: 32),
+              AppSpacing.v32,
               // NOTE: link this to your Play Store / App Store listing.
               FilledButton(
                 onPressed: () {},

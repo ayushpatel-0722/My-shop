@@ -1738,7 +1738,7 @@ class AppLocalizationsGu extends AppLocalizations {
   String get weight50mg100mg250mg500mg => 'વજન (50mg, 100mg, 250mg, 500mg)';
 
   @override
-  String get welcomeToBazaar => 'બજારમાં આપનું સ્વાગત છે';
+  String get welcomeToBazaar => 'Bynora માં આપનું સ્વાગત છે';
 
   @override
   String get wordDocx => 'વર્ડ (.docx)';

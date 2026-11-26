@@ -1,5 +1,7 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:myshop/app/l10n/app_localizations.dart';
+import 'package:myshop/core/constants/app_colors.dart';
+import 'package:myshop/core/constants/app_spacing.dart';
 import 'package:myshop/core/models/company.dart';
 import 'package:myshop/core/models/order.dart';
 
@@ -38,7 +40,7 @@ class DeliveryTypeSelector extends StatelessWidget {
             fontWeight: FontWeight.bold,
           ),
         ),
-        const SizedBox(height: 8),
+        AppSpacing.v8,
         SegmentedButton<String>(
           key: const Key('delivery-type-selector'),
           segments: [
@@ -61,7 +63,7 @@ class DeliveryTypeSelector extends StatelessWidget {
           },
         ),
         if (!allowsHome && allowsPickup) ...[
-          const SizedBox(height: 8),
+          AppSpacing.v8,
           Row(
             children: [
               Icon(
@@ -69,7 +71,7 @@ class DeliveryTypeSelector extends StatelessWidget {
                 size: 15,
                 color: theme.colorScheme.onSurface.withValues(alpha: 0.55),
               ),
-              const SizedBox(width: 6),
+              AppSpacing.h6,
               Expanded(
                 child: Text(
                   AppLocalizations.of(context).thisShopDoesNotOfferHomeDelivery,
@@ -149,7 +151,7 @@ class PickupShopCard extends StatelessWidget {
                 size: 18,
                 color: theme.colorScheme.primary,
               ),
-              const SizedBox(width: 8),
+              AppSpacing.h8,
               Expanded(
                 child: Text(
                   AppLocalizations.of(context).pickupFrom,
@@ -160,22 +162,22 @@ class PickupShopCard extends StatelessWidget {
               ),
             ],
           ),
-          const SizedBox(height: 10),
+          AppSpacing.v10,
           Text(
             shopName,
             style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700),
           ),
           if (address.trim().isNotEmpty) ...[
-            const SizedBox(height: 4),
+            AppSpacing.v4,
             Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 const Icon(
                   Icons.location_on_outlined,
                   size: 15,
-                  color: Colors.grey,
+                  color: AppColors.grey,
                 ),
-                const SizedBox(width: 6),
+                AppSpacing.h6,
                 Expanded(
                   child: Text(
                     address,
@@ -189,11 +191,15 @@ class PickupShopCard extends StatelessWidget {
             ),
           ],
           if (phone.trim().isNotEmpty) ...[
-            const SizedBox(height: 4),
+            AppSpacing.v4,
             Row(
               children: [
-                const Icon(Icons.phone_outlined, size: 15, color: Colors.grey),
-                const SizedBox(width: 6),
+                const Icon(
+                  Icons.phone_outlined,
+                  size: 15,
+                  color: AppColors.grey,
+                ),
+                AppSpacing.h6,
                 Text(
                   phone,
                   style: TextStyle(
@@ -205,16 +211,16 @@ class PickupShopCard extends StatelessWidget {
             ),
           ],
           if (timings.trim().isNotEmpty) ...[
-            const SizedBox(height: 4),
+            AppSpacing.v4,
             Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 const Icon(
                   Icons.schedule_outlined,
                   size: 15,
-                  color: Colors.grey,
+                  color: AppColors.grey,
                 ),
-                const SizedBox(width: 6),
+                AppSpacing.h6,
                 Expanded(
                   child: Text(
                     timings,

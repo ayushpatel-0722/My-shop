@@ -1,4 +1,5 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:myshop/core/constants/app_spacing.dart';
 
 import '../../app/l10n/app_localizations.dart';
 import '../cache/cache_consent.dart';
@@ -65,7 +66,7 @@ class _ConsentCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Icon(icon, size: 20, color: theme.colorScheme.primary),
-          const SizedBox(width: 10),
+          AppSpacing.h10,
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -76,7 +77,7 @@ class _ConsentCard extends StatelessWidget {
                     fontWeight: FontWeight.w700,
                   ),
                 ),
-                const SizedBox(height: 2),
+                AppSpacing.v2,
                 Text(body, style: theme.textTheme.bodySmall),
               ],
             ),
@@ -100,7 +101,7 @@ class _ConsentCard extends StatelessWidget {
               Row(
                 children: [
                   Icon(Icons.cookie_outlined, color: theme.colorScheme.primary),
-                  const SizedBox(width: 10),
+                  AppSpacing.h10,
                   Expanded(
                     child: Text(
                       l10n.cacheConsentTitle,
@@ -111,7 +112,7 @@ class _ConsentCard extends StatelessWidget {
                   ),
                 ],
               ),
-              const SizedBox(height: 10),
+              AppSpacing.v10,
               Text(l10n.cacheConsentBody),
               category(
                 Icons.lock_outline,
@@ -123,7 +124,7 @@ class _ConsentCard extends StatelessWidget {
                 l10n.cacheConsentSavedTitle,
                 l10n.cacheConsentSavedBody,
               ),
-              const SizedBox(height: 14),
+              AppSpacing.v14,
               Text(
                 l10n.cacheConsentNote,
                 key: const Key('cache-consent-note'),
@@ -131,7 +132,7 @@ class _ConsentCard extends StatelessWidget {
                   color: theme.colorScheme.onSurfaceVariant,
                 ),
               ),
-              const SizedBox(height: 16),
+              AppSpacing.v16,
               Wrap(
                 alignment: WrapAlignment.end,
                 spacing: 8,

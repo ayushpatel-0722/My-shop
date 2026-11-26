@@ -1,5 +1,7 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:myshop/app/l10n/app_localizations.dart';
+import 'package:myshop/core/constants/app_colors.dart';
+import 'package:myshop/core/constants/app_spacing.dart';
 
 /// Collapsible tile with a title row, a rotating arrow and animated content.
 ///
@@ -59,7 +61,7 @@ class _CollapsibleSectionState extends State<CollapsibleSection> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Material(
-          color: Colors.transparent,
+          color: AppColors.transparent,
           child: InkWell(
             key: Key('collapsible-toggle-${widget.title}'),
             onTap: _toggle,
@@ -150,7 +152,7 @@ class KeyValueTable extends StatelessWidget {
                     ),
                   ),
                 ),
-                const SizedBox(width: 12),
+                AppSpacing.h12,
                 Expanded(
                   flex: 3,
                   child: Text(

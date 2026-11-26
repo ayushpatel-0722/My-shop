@@ -1,5 +1,8 @@
-import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:myshop/core/constants/app_colors.dart';
+import 'package:myshop/core/constants/app_spacing.dart';
+
 import '../domain/quantity_validator.dart';
 
 /// Modal dialog allowing shoppers to manually enter a product quantity with validation.
@@ -102,7 +105,7 @@ class _QuantityInputDialogState extends State<QuantityInputDialog> {
                 child: Text(
                   widget.productName!,
                   style: theme.textTheme.bodyMedium?.copyWith(
-                    color: isDark ? Colors.white70 : const Color(0xFF334155),
+                    color: isDark ? AppColors.white70 : AppColors.slate700,
                     fontWeight: FontWeight.w500,
                   ),
                   maxLines: 2,
@@ -113,14 +116,10 @@ class _QuantityInputDialogState extends State<QuantityInputDialog> {
               width: double.infinity,
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
               decoration: BoxDecoration(
-                color: isDark
-                    ? const Color(0xFF1E293B)
-                    : const Color(0xFFF1F5F9),
+                color: isDark ? AppColors.slate800 : AppColors.slate100,
                 borderRadius: BorderRadius.circular(10),
                 border: Border.all(
-                  color: isDark
-                      ? const Color(0xFF334155)
-                      : const Color(0xFFCBD5E1),
+                  color: isDark ? AppColors.slate700 : AppColors.slate300,
                 ),
               ),
               child: Row(
@@ -130,13 +129,15 @@ class _QuantityInputDialogState extends State<QuantityInputDialog> {
                     size: 18,
                     color: theme.colorScheme.primary,
                   ),
-                  const SizedBox(width: 8),
+                  AppSpacing.h8,
                   Expanded(
                     child: Text(
                       'Minimum order: $effectiveMin unit${effectiveMin == 1 ? '' : 's'}'
                       '${widget.maxStock != null ? ' • Available: ${widget.maxStock}' : ''}',
                       style: theme.textTheme.bodySmall?.copyWith(
-                        color: isDark ? Colors.white : const Color(0xFF0F172A),
+                        color: isDark
+                            ? AppColors.white
+                            : const Color(0xFF0F172A),
                         fontWeight: FontWeight.w600,
                         fontSize: 12.5,
                       ),
@@ -145,7 +146,7 @@ class _QuantityInputDialogState extends State<QuantityInputDialog> {
                 ],
               ),
             ),
-            const SizedBox(height: 16),
+            AppSpacing.v16,
             TextField(
               key: const Key('quantity-input-field'),
               controller: _controller,

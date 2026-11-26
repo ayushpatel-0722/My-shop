@@ -6,13 +6,12 @@ import '../config/environment.dart';
 import 'image_picker_service.dart';
 
 /// Progress callback reporting current image index, total images, and overall progress ratio (0.0 to 1.0).
-typedef ImageUploadProgressCallback =
-    void Function({
-      required int completedCount,
-      required int totalCount,
-      required double progressRatio,
-      String? currentFileName,
-    });
+typedef ImageUploadProgressCallback = void Function({
+  required int completedCount,
+  required int totalCount,
+  required double progressRatio,
+  String? currentFileName,
+});
 
 /// Centralized service for uploading and managing files in Supabase Storage.
 class SupabaseStorageService {

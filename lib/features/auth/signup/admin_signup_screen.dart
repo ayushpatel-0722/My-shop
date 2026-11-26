@@ -1,6 +1,7 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:myshop/core/constants/app_spacing.dart';
 import 'package:myshop/core/widgets/app_toast.dart';
 
 import '../../../app/l10n/app_localizations.dart';
@@ -67,7 +68,7 @@ class _AdminSignupScreenState extends State<AdminSignupScreen> {
                 prefixIcon: const Icon(Icons.person),
               ),
             ),
-            const SizedBox(height: 16),
+            AppSpacing.v16,
             TextField(
               controller: _emailCtrl,
               keyboardType: TextInputType.emailAddress,
@@ -76,7 +77,7 @@ class _AdminSignupScreenState extends State<AdminSignupScreen> {
                 prefixIcon: const Icon(Icons.mail_outline),
               ),
             ),
-            const SizedBox(height: 16),
+            AppSpacing.v16,
             TextField(
               controller: _mobileCtrl,
               keyboardType: TextInputType.phone,
@@ -85,7 +86,7 @@ class _AdminSignupScreenState extends State<AdminSignupScreen> {
                 prefixIcon: const Icon(Icons.phone_iphone),
               ),
             ),
-            const SizedBox(height: 16),
+            AppSpacing.v16,
             TextField(
               controller: _addressCtrl,
               decoration: InputDecoration(
@@ -93,7 +94,7 @@ class _AdminSignupScreenState extends State<AdminSignupScreen> {
                 prefixIcon: const Icon(Icons.location_on_outlined),
               ),
             ),
-            const SizedBox(height: 16),
+            AppSpacing.v16,
             TextField(
               controller: _passwordCtrl,
               obscureText: true,
@@ -102,7 +103,7 @@ class _AdminSignupScreenState extends State<AdminSignupScreen> {
                 prefixIcon: const Icon(Icons.lock_outline),
               ),
             ),
-            const SizedBox(height: 24),
+            AppSpacing.v24,
             ElevatedButton(
               onPressed: _busy ? null : _submit,
               child: _busy

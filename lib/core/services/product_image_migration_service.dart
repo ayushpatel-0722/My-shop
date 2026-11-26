@@ -1,4 +1,5 @@
 import 'dart:convert';
+
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/foundation.dart';
 
@@ -84,7 +85,9 @@ class ProductImageMigrationResult {
   String toReport() {
     final buffer = StringBuffer();
     buffer.writeln('=== Product Images Migration Report ===');
-    buffer.writeln('Mode: ${isDryRun ? "DRY-RUN (No writes)" : "PRODUCTION / LIVE EXECUTION"}');
+    buffer.writeln(
+      'Mode: ${isDryRun ? "DRY-RUN (No writes)" : "PRODUCTION / LIVE EXECUTION"}',
+    );
     buffer.writeln('Total Documents Scanned: $totalScanned');
     buffer.writeln('Migrated / Changed: $migrated');
     buffer.writeln('Already Clean / Unchanged: $alreadyMigrated');
@@ -97,7 +100,9 @@ class ProductImageMigrationResult {
             '[${d.status.toUpperCase()}] ${d.productName.isEmpty ? d.productId : d.productName} (${d.docPath})',
           );
           if (d.legacyValuesFound.isNotEmpty) {
-            buffer.writeln('  Legacy fields found: ${d.legacyValuesFound.keys.join(", ")}');
+            buffer.writeln(
+              '  Legacy fields found: ${d.legacyValuesFound.keys.join(", ")}',
+            );
           }
           buffer.writeln('  Final images count: ${d.finalImages.length}');
           if (d.error != null) {
@@ -134,7 +139,9 @@ ProductMigrationPlan planProductImageMigration(Map<String, dynamic> data) {
             for (final item in decoded) {
               if (item == null) continue;
               final str = item.toString().trim();
-              if (str.isNotEmpty && str != 'null' && !existingImages.contains(str)) {
+              if (str.isNotEmpty &&
+                  str != 'null' &&
+                  !existingImages.contains(str)) {
                 existingImages.add(str);
               }
             }
@@ -202,14 +209,16 @@ ProductMigrationPlan planProductImageMigration(Map<String, dynamic> data) {
   // - legacy keys need deletion
   // - or `images` was updated from legacy fields
   // - or `images` was previously not a valid List format (e.g. was a raw String)
-  final rawWasValidList = rawImages is List &&
+  final rawWasValidList =
+      rawImages is List &&
       listEquals(
         rawImages.map((e) => e?.toString().trim()).toList(),
         finalImages,
       );
 
   final bool changed =
-      legacyKeysFound.isNotEmpty || (!rawWasValidList && finalImages.isNotEmpty);
+      legacyKeysFound.isNotEmpty ||
+      (!rawWasValidList && finalImages.isNotEmpty);
 
   return ProductMigrationPlan(
     finalImages: finalImages,
@@ -226,7 +235,7 @@ class ProductImageMigrationService {
   final FirebaseFirestore _db;
 
   ProductImageMigrationService({FirebaseFirestore? db})
-      : _db = db ?? FirebaseFirestore.instance;
+    : _db = db ?? FirebaseFirestore.instance;
 
   /// Runs the migration over all products or products of a single company.
   /// When [dryRun] is true, no writes or deletions are made to Firestore.
@@ -244,7 +253,9 @@ class ProductImageMigrationService {
       onProgress?.call(msg);
     }
 
-    log('Starting product image migration (dryRun: $dryRun, companyId: $companyId)');
+    log(
+      'Starting product image migration (dryRun: $dryRun, companyId: $companyId)',
+    );
 
     final scannedDocRefs = <DocumentReference<Map<String, dynamic>>>[];
     final scannedDocs = <DocumentSnapshot<Map<String, dynamic>>>[];
@@ -270,7 +281,9 @@ class ProductImageMigrationService {
             scannedDocs.add(doc);
           }
         } catch (e) {
-          log('collectionGroup query failed ($e). Falling back to root /products and active companies...');
+          log(
+            'collectionGroup query failed ($e). Falling back to root /products and active companies...',
+          );
         }
 
         // Also check root /products if any legacy root documents exist

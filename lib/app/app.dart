@@ -1,12 +1,12 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../core/services/deep_link_handler.dart';
 import '../core/services/service_locator.dart';
 import '../core/utils/force_update_gate.dart';
 import '../core/widgets/cache_consent_prompt.dart';
 import '../core/widgets/offline_banner.dart';
+import 'l10n/app_delegates.dart';
 import 'l10n/app_localizations.dart';
 import 'l10n/locale_cubit.dart';
 import 'routes/app_router.dart';
@@ -69,7 +69,7 @@ class _AppState extends State<App> {
             themeMode: ThemeMode.light,
             locale: locale,
             supportedLocales: AppLocalizations.supportedLocales,
-            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            localizationsDelegates: localizationsDelegates,
             routerConfig: appRouter,
             builder: (context, child) {
               return CacheConsentPrompt(
@@ -90,11 +90,5 @@ class _AppState extends State<App> {
 }
 
 /// Re-export to keep imports tidy elsewhere.
-const localizationsDelegates = AppLocalizations.localizationsDelegates;
+const localizationsDelegates = appLocalizationsDelegates;
 const supportedLocales = AppLocalizations.supportedLocales;
-
-const kFlutterDelegates = <dynamic>[
-  GlobalMaterialLocalizations.delegate,
-  GlobalWidgetsLocalizations.delegate,
-  GlobalCupertinoLocalizations.delegate,
-];

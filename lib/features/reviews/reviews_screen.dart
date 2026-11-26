@@ -1,5 +1,7 @@
-import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:myshop/core/constants/app_colors.dart';
+import 'package:myshop/core/constants/app_spacing.dart';
 
 import '../../app/l10n/app_localizations.dart';
 import '../../app/routes/app_router.dart';
@@ -52,7 +54,7 @@ class ReviewsScreen extends StatelessWidget {
             padding: const EdgeInsets.all(16),
             children: [
               _averageCard(context, avg, list.length),
-              const SizedBox(height: 12),
+              AppSpacing.v12,
               for (final r in list) _reviewCard(r),
             ],
           );
@@ -71,7 +73,7 @@ class ReviewsScreen extends StatelessWidget {
               avg.toStringAsFixed(1),
               style: const TextStyle(fontSize: 40, fontWeight: FontWeight.bold),
             ),
-            const SizedBox(width: 16),
+            AppSpacing.h16,
             Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -80,7 +82,7 @@ class ReviewsScreen extends StatelessWidget {
                     5,
                     (i) => Icon(
                       i < avg.round() ? Icons.star : Icons.star_border,
-                      color: Colors.amber,
+                      color: AppColors.amber,
                       size: 20,
                     ),
                   ),
@@ -106,7 +108,7 @@ class ReviewsScreen extends StatelessWidget {
                 5,
                 (i) => Icon(
                   i < r.rating ? Icons.star : Icons.star_border,
-                  color: Colors.amber,
+                  color: AppColors.amber,
                   size: 16,
                 ),
               ),
@@ -126,7 +128,7 @@ class ReviewsScreen extends StatelessWidget {
                       style: const TextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.w600,
-                        color: Color(0xFF64748B),
+                        color: AppColors.slate500,
                       ),
                     ),
                   if (r.message.isNotEmpty) Text(r.message),

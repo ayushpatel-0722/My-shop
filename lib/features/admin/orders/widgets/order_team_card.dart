@@ -1,4 +1,6 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:myshop/core/constants/app_colors.dart';
+import 'package:myshop/core/constants/app_spacing.dart';
 import 'package:myshop/core/widgets/app_toast.dart';
 
 import '../../../../core/domain/employee_roles.dart';
@@ -88,8 +90,11 @@ class _OrderTeamCardState extends State<OrderTeamCard> {
               children: [
                 Row(
                   children: [
-                    Icon(Icons.groups_outlined, color: Colors.indigo.shade600),
-                    const SizedBox(width: 8),
+                    Icon(
+                      Icons.groups_outlined,
+                      color: AppColors.indigo.shade600,
+                    ),
+                    AppSpacing.h8,
                     Text(
                       'Fulfilment team',
                       style: theme.textTheme.titleMedium?.copyWith(
@@ -98,7 +103,7 @@ class _OrderTeamCardState extends State<OrderTeamCard> {
                     ),
                   ],
                 ),
-                const SizedBox(height: 12),
+                AppSpacing.v12,
                 if (_assignable)
                   DropdownButtonFormField<String>(
                     key: const Key('order-assign-packer'),
@@ -129,7 +134,7 @@ class _OrderTeamCardState extends State<OrderTeamCard> {
                         : 'Packer: ${assignedName ?? assigned}',
                     key: const Key('order-assigned-readonly'),
                   ),
-                const SizedBox(height: 12),
+                AppSpacing.v12,
                 _PackingStatusChip(order: order),
               ],
             );
@@ -150,16 +155,16 @@ class _PackingStatusChip extends StatelessWidget {
     final Color color;
     if (order.orderStatus == OrderStatus.packing && order.employeePackingDone) {
       text = 'Packing done — ready for you to move this order to Ready';
-      color = Colors.green.shade800;
+      color = AppColors.green.shade800;
     } else if (order.orderStatus == OrderStatus.packing) {
       text = 'Packing in progress';
-      color = Colors.orange.shade800;
+      color = AppColors.orange.shade800;
     } else if (order.orderStatus == OrderStatus.confirmed) {
       text = 'Waiting for a packer to start';
-      color = Colors.blueGrey.shade700;
+      color = AppColors.blueGrey.shade700;
     } else {
       text = null;
-      color = Colors.grey;
+      color = AppColors.grey;
     }
     if (text == null) return const SizedBox.shrink();
     return Container(

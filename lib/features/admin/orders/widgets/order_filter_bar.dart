@@ -1,5 +1,6 @@
-import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:myshop/core/constants/app_spacing.dart';
 
 import '../../../../app/l10n/app_localizations.dart';
 
@@ -109,12 +110,12 @@ class OrderFilterBar extends StatelessWidget {
           return Row(
             children: [
               Expanded(child: search),
-              const SizedBox(width: 12),
+              AppSpacing.h12,
               ConstrainedBox(
                 constraints: const BoxConstraints(maxWidth: 240),
                 child: dateButton,
               ),
-              const SizedBox(width: 8),
+              AppSpacing.h8,
               clearButton,
             ],
           );
@@ -123,11 +124,11 @@ class OrderFilterBar extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             search,
-            const SizedBox(height: 10),
+            AppSpacing.v10,
             Row(
               children: [
                 Expanded(child: dateButton),
-                const SizedBox(width: 8),
+                AppSpacing.h8,
                 clearButton,
               ],
             ),

@@ -1,5 +1,7 @@
-import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:myshop/core/constants/app_colors.dart';
+import 'package:myshop/core/constants/app_spacing.dart';
 import 'package:myshop/core/widgets/app_toast.dart';
 
 import '../../../../core/models/order.dart';
@@ -109,10 +111,10 @@ class _PaymentVerificationDialogState extends State<PaymentVerificationDialog> {
             children: [
               const Icon(
                 Icons.check_circle_rounded,
-                color: Colors.white,
+                color: AppColors.white,
                 size: 20,
               ),
-              const SizedBox(width: 10),
+              AppSpacing.h10,
               Expanded(
                 child: Text(
                   isUpi
@@ -122,7 +124,7 @@ class _PaymentVerificationDialogState extends State<PaymentVerificationDialog> {
               ),
             ],
           ),
-          backgroundColor: Colors.green.shade800,
+          backgroundColor: AppColors.green.shade800,
           behavior: SnackBarBehavior.floating,
         ),
       );
@@ -176,7 +178,7 @@ class _PaymentVerificationDialogState extends State<PaymentVerificationDialog> {
                       size: 24,
                     ),
                   ),
-                  const SizedBox(width: 14),
+                  AppSpacing.h14,
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -188,12 +190,12 @@ class _PaymentVerificationDialogState extends State<PaymentVerificationDialog> {
                             fontSize: 18,
                           ),
                         ),
-                        const SizedBox(height: 2),
+                        AppSpacing.v2,
                         Text(
                           'Order ${order.reference} · ${order.customerName.isNotEmpty ? order.customerName : "Customer"}',
                           style: TextStyle(
                             fontSize: 12.5,
-                            color: Colors.grey.shade600,
+                            color: AppColors.grey.shade600,
                           ),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
@@ -209,9 +211,9 @@ class _PaymentVerificationDialogState extends State<PaymentVerificationDialog> {
                   ),
                 ],
               ),
-              const SizedBox(height: 16),
+              AppSpacing.v16,
               const Divider(height: 1),
-              const SizedBox(height: 16),
+              AppSpacing.v16,
 
               // Order Summary Card
               Container(
@@ -237,7 +239,7 @@ class _PaymentVerificationDialogState extends State<PaymentVerificationDialog> {
                           style: TextStyle(
                             fontSize: 13,
                             fontWeight: FontWeight.w600,
-                            color: Colors.grey.shade700,
+                            color: AppColors.grey.shade700,
                           ),
                         ),
                         Text(
@@ -250,15 +252,18 @@ class _PaymentVerificationDialogState extends State<PaymentVerificationDialog> {
                         ),
                       ],
                     ),
-                    const SizedBox(height: 8),
+                    AppSpacing.v8,
                     const Divider(height: 1),
-                    const SizedBox(height: 8),
+                    AppSpacing.v8,
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
                         const Text(
                           'Current Payment Status:',
-                          style: TextStyle(fontSize: 12.5, color: Colors.grey),
+                          style: TextStyle(
+                            fontSize: 12.5,
+                            color: AppColors.grey,
+                          ),
                         ),
                         Container(
                           padding: const EdgeInsets.symmetric(
@@ -267,8 +272,8 @@ class _PaymentVerificationDialogState extends State<PaymentVerificationDialog> {
                           ),
                           decoration: BoxDecoration(
                             color: order.isPaid
-                                ? Colors.green.withValues(alpha: 0.12)
-                                : Colors.orange.withValues(alpha: 0.12),
+                                ? AppColors.green.withValues(alpha: 0.12)
+                                : AppColors.orange.withValues(alpha: 0.12),
                             borderRadius: BorderRadius.circular(4),
                           ),
                           child: Text(
@@ -277,15 +282,15 @@ class _PaymentVerificationDialogState extends State<PaymentVerificationDialog> {
                               fontSize: 11,
                               fontWeight: FontWeight.bold,
                               color: order.isPaid
-                                  ? Colors.green.shade800
-                                  : Colors.orange.shade900,
+                                  ? AppColors.green.shade800
+                                  : AppColors.orange.shade900,
                             ),
                           ),
                         ),
                       ],
                     ),
                     if (dateStr.isNotEmpty) ...[
-                      const SizedBox(height: 6),
+                      AppSpacing.v6,
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
@@ -293,26 +298,29 @@ class _PaymentVerificationDialogState extends State<PaymentVerificationDialog> {
                             'Order Date:',
                             style: TextStyle(
                               fontSize: 12.5,
-                              color: Colors.grey,
+                              color: AppColors.grey,
                             ),
                           ),
                           Text(
                             dateStr,
                             style: const TextStyle(
                               fontSize: 12,
-                              color: Colors.grey,
+                              color: AppColors.grey,
                             ),
                           ),
                         ],
                       ),
                     ],
-                    const SizedBox(height: 6),
+                    AppSpacing.v6,
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
                         const Text(
                           'Order Status:',
-                          style: TextStyle(fontSize: 12.5, color: Colors.grey),
+                          style: TextStyle(
+                            fontSize: 12.5,
+                            color: AppColors.grey,
+                          ),
                         ),
                         OrderStatusBadge(status: order.orderStatus),
                       ],
@@ -321,7 +329,7 @@ class _PaymentVerificationDialogState extends State<PaymentVerificationDialog> {
                 ),
               ),
 
-              const SizedBox(height: 18),
+              AppSpacing.v18,
 
               // Method selection heading
               Row(
@@ -336,13 +344,13 @@ class _PaymentVerificationDialogState extends State<PaymentVerificationDialog> {
                   const Text(
                     ' *',
                     style: TextStyle(
-                      color: Colors.red,
+                      color: AppColors.red,
                       fontWeight: FontWeight.bold,
                     ),
                   ),
                 ],
               ),
-              const SizedBox(height: 10),
+              AppSpacing.v10,
 
               // Selection cards: Cash and UPI
               Row(
@@ -360,12 +368,14 @@ class _PaymentVerificationDialogState extends State<PaymentVerificationDialog> {
                       child: Container(
                         padding: const EdgeInsets.all(12),
                         decoration: BoxDecoration(
-                          color: isCash ? Colors.green.shade50 : Colors.white,
+                          color: isCash
+                              ? AppColors.green.shade50
+                              : AppColors.white,
                           borderRadius: BorderRadius.circular(12),
                           border: Border.all(
                             color: isCash
-                                ? Colors.green.shade700
-                                : Colors.grey.shade300,
+                                ? AppColors.green.shade700
+                                : AppColors.grey.shade300,
                             width: isCash ? 2.0 : 1.0,
                           ),
                         ),
@@ -378,24 +388,24 @@ class _PaymentVerificationDialogState extends State<PaymentVerificationDialog> {
                                 Container(
                                   padding: const EdgeInsets.all(6),
                                   decoration: BoxDecoration(
-                                    color: Colors.green.shade100,
+                                    color: AppColors.green.shade100,
                                     borderRadius: BorderRadius.circular(8),
                                   ),
                                   child: Icon(
                                     Icons.payments_outlined,
                                     size: 18,
-                                    color: Colors.green.shade800,
+                                    color: AppColors.green.shade800,
                                   ),
                                 ),
                                 if (isCash)
                                   Icon(
                                     Icons.check_circle,
                                     size: 18,
-                                    color: Colors.green.shade700,
+                                    color: AppColors.green.shade700,
                                   ),
                               ],
                             ),
-                            const SizedBox(height: 8),
+                            AppSpacing.v8,
                             const Text(
                               'Cash',
                               style: TextStyle(
@@ -403,12 +413,12 @@ class _PaymentVerificationDialogState extends State<PaymentVerificationDialog> {
                                 fontSize: 14,
                               ),
                             ),
-                            const SizedBox(height: 2),
+                            AppSpacing.v2,
                             Text(
                               'Collected in cash',
                               style: TextStyle(
                                 fontSize: 11.5,
-                                color: Colors.grey.shade600,
+                                color: AppColors.grey.shade600,
                               ),
                             ),
                           ],
@@ -416,7 +426,7 @@ class _PaymentVerificationDialogState extends State<PaymentVerificationDialog> {
                       ),
                     ),
                   ),
-                  const SizedBox(width: 12),
+                  AppSpacing.h12,
                   // UPI Option
                   Expanded(
                     child: InkWell(
@@ -430,12 +440,14 @@ class _PaymentVerificationDialogState extends State<PaymentVerificationDialog> {
                       child: Container(
                         padding: const EdgeInsets.all(12),
                         decoration: BoxDecoration(
-                          color: isUpi ? Colors.indigo.shade50 : Colors.white,
+                          color: isUpi
+                              ? AppColors.indigo.shade50
+                              : AppColors.white,
                           borderRadius: BorderRadius.circular(12),
                           border: Border.all(
                             color: isUpi
-                                ? Colors.indigo.shade700
-                                : Colors.grey.shade300,
+                                ? AppColors.indigo.shade700
+                                : AppColors.grey.shade300,
                             width: isUpi ? 2.0 : 1.0,
                           ),
                         ),
@@ -448,24 +460,24 @@ class _PaymentVerificationDialogState extends State<PaymentVerificationDialog> {
                                 Container(
                                   padding: const EdgeInsets.all(6),
                                   decoration: BoxDecoration(
-                                    color: Colors.indigo.shade100,
+                                    color: AppColors.indigo.shade100,
                                     borderRadius: BorderRadius.circular(8),
                                   ),
                                   child: Icon(
                                     Icons.qr_code_2_rounded,
                                     size: 18,
-                                    color: Colors.indigo.shade800,
+                                    color: AppColors.indigo.shade800,
                                   ),
                                 ),
                                 if (isUpi)
                                   Icon(
                                     Icons.check_circle,
                                     size: 18,
-                                    color: Colors.indigo.shade700,
+                                    color: AppColors.indigo.shade700,
                                   ),
                               ],
                             ),
-                            const SizedBox(height: 8),
+                            AppSpacing.v8,
                             const Text(
                               'UPI',
                               style: TextStyle(
@@ -473,12 +485,12 @@ class _PaymentVerificationDialogState extends State<PaymentVerificationDialog> {
                                 fontSize: 14,
                               ),
                             ),
-                            const SizedBox(height: 2),
+                            AppSpacing.v2,
                             Text(
                               'Received via UPI / QR',
                               style: TextStyle(
                                 fontSize: 11.5,
-                                color: Colors.grey.shade600,
+                                color: AppColors.grey.shade600,
                               ),
                             ),
                           ],
@@ -491,7 +503,7 @@ class _PaymentVerificationDialogState extends State<PaymentVerificationDialog> {
 
               // UPI Reference / UTR input if UPI is selected
               if (isUpi) ...[
-                const SizedBox(height: 14),
+                AppSpacing.v14,
                 TextFormField(
                   key: const Key('dialog-upi-ref-field'),
                   controller: _transactionRefCtrl,
@@ -512,15 +524,17 @@ class _PaymentVerificationDialogState extends State<PaymentVerificationDialog> {
                 ),
               ],
 
-              const SizedBox(height: 16),
+              AppSpacing.v16,
 
               // Confirmation check / message
               Container(
                 padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(
-                  color: Colors.blue.withValues(alpha: 0.06),
+                  color: AppColors.blue.withValues(alpha: 0.06),
                   borderRadius: BorderRadius.circular(10),
-                  border: Border.all(color: Colors.blue.withValues(alpha: 0.2)),
+                  border: Border.all(
+                    color: AppColors.blue.withValues(alpha: 0.2),
+                  ),
                 ),
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -546,7 +560,7 @@ class _PaymentVerificationDialogState extends State<PaymentVerificationDialog> {
                             'I confirm that I have received the full payment of ${formatCurrency(order.totalAmount)} for this order using ${_selectedMethod != null ? PaymentMethod.displayName(_selectedMethod!) : "the selected payment method"}.',
                             style: TextStyle(
                               fontSize: 12.5,
-                              color: Colors.blue.shade900,
+                              color: AppColors.blue.shade900,
                               height: 1.35,
                               fontWeight: FontWeight.w500,
                             ),
@@ -560,27 +574,27 @@ class _PaymentVerificationDialogState extends State<PaymentVerificationDialog> {
 
               // Error banner if any
               if (_errorMessage != null) ...[
-                const SizedBox(height: 14),
+                AppSpacing.v14,
                 Container(
                   padding: const EdgeInsets.all(10),
                   decoration: BoxDecoration(
-                    color: Colors.red.shade50,
+                    color: AppColors.red.shade50,
                     borderRadius: BorderRadius.circular(8),
-                    border: Border.all(color: Colors.red.shade200),
+                    border: Border.all(color: AppColors.red.shade200),
                   ),
                   child: Row(
                     children: [
                       Icon(
                         Icons.error_outline,
                         size: 16,
-                        color: Colors.red.shade700,
+                        color: AppColors.red.shade700,
                       ),
-                      const SizedBox(width: 8),
+                      AppSpacing.h8,
                       Expanded(
                         child: Text(
                           _errorMessage!,
                           style: TextStyle(
-                            color: Colors.red.shade800,
+                            color: AppColors.red.shade800,
                             fontSize: 12,
                           ),
                         ),
@@ -590,7 +604,7 @@ class _PaymentVerificationDialogState extends State<PaymentVerificationDialog> {
                 ),
               ],
 
-              const SizedBox(height: 20),
+              AppSpacing.v20,
 
               // Actions
               Wrap(
@@ -613,7 +627,7 @@ class _PaymentVerificationDialogState extends State<PaymentVerificationDialog> {
                             height: 16,
                             child: CircularProgressIndicator(
                               strokeWidth: 2,
-                              color: Colors.white,
+                              color: AppColors.white,
                             ),
                           )
                         : const Icon(Icons.check_circle_rounded, size: 18),

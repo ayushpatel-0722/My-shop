@@ -1,8 +1,10 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:myshop/app/l10n/app_localizations.dart';
 import 'package:myshop/app/theme/app_theme.dart';
+import 'package:myshop/core/constants/app_colors.dart';
+import 'package:myshop/core/constants/app_spacing.dart';
 import 'package:myshop/core/models/app_user.dart';
 
 import '../../app/routes/app_router.dart';
@@ -102,10 +104,10 @@ class AdminShell extends StatelessWidget {
                 height: 32,
                 child: CircularProgressIndicator(strokeWidth: 2.5),
               ),
-              const SizedBox(height: 16),
+              AppSpacing.v16,
               Text(
                 AppLocalizations.of(context).restoringSession,
-                style: const TextStyle(fontSize: 14, color: Colors.grey),
+                style: const TextStyle(fontSize: 14, color: AppColors.grey),
               ),
             ],
           ),
@@ -163,9 +165,8 @@ class AdminShell extends StatelessWidget {
                   // Main Content Area
                   Expanded(
                     child: Scaffold(
-                      backgroundColor: Theme.of(
-                        context,
-                      ).scaffoldBackgroundColor,
+                      backgroundColor: Theme.of(context)
+                          .scaffoldBackgroundColor,
                       appBar: _AdminDesktopAppBar(
                         title: title,
                         actions: actions,
@@ -477,7 +478,7 @@ class _AdminDesktopSidebarState extends State<_AdminDesktopSidebar> {
                       size: 22,
                     ),
                   ),
-                  const SizedBox(width: 12),
+                  AppSpacing.h12,
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -493,7 +494,7 @@ class _AdminDesktopSidebarState extends State<_AdminDesktopSidebar> {
                           overflow: TextOverflow.ellipsis,
                         ),
                         if (companyName.isNotEmpty) ...[
-                          const SizedBox(height: 2),
+                          AppSpacing.v2,
                           Row(
                             children: [
                               Container(
@@ -504,7 +505,7 @@ class _AdminDesktopSidebarState extends State<_AdminDesktopSidebar> {
                                   shape: BoxShape.circle,
                                 ),
                               ),
-                              const SizedBox(width: 5),
+                              AppSpacing.h5,
                               Expanded(
                                 child: Text(
                                   companyName,
@@ -617,7 +618,7 @@ class _AdminDesktopSidebarState extends State<_AdminDesktopSidebar> {
                     isActive: false,
                     isStorefrontLink: true,
                   ),
-                  const SizedBox(height: 4),
+                  AppSpacing.v4,
                   Container(
                     padding: const EdgeInsets.symmetric(
                       horizontal: 10,
@@ -644,7 +645,7 @@ class _AdminDesktopSidebarState extends State<_AdminDesktopSidebar> {
                             ),
                           ),
                         ),
-                        const SizedBox(width: 8),
+                        AppSpacing.h8,
                         Expanded(
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
@@ -749,7 +750,7 @@ class _SidebarNavItemState extends State<_SidebarNavItem> {
       fg = theme.colorScheme.onSurface;
       weight = FontWeight.w600;
     } else {
-      bg = Colors.transparent;
+      bg = AppColors.transparent;
       fg = theme.colorScheme.onSurfaceVariant;
       weight = FontWeight.w500;
     }
@@ -769,7 +770,7 @@ class _SidebarNavItemState extends State<_SidebarNavItem> {
             border: Border.all(
               color: widget.isActive
                   ? primary.withValues(alpha: 0.22)
-                  : Colors.transparent,
+                  : AppColors.transparent,
             ),
           ),
           child: InkWell(
@@ -801,7 +802,7 @@ class _SidebarNavItemState extends State<_SidebarNavItem> {
                       color: widget.isActive ? theme.colorScheme.onPrimary : fg,
                     ),
                   ),
-                  const SizedBox(width: 12),
+                  AppSpacing.h12,
                   Expanded(
                     child: Text(
                       widget.label,
@@ -870,7 +871,7 @@ class _AdminDesktopAppBar extends StatelessWidget
 
     return AppBar(
       backgroundColor: theme.colorScheme.surface,
-      surfaceTintColor: Colors.transparent,
+      surfaceTintColor: AppColors.transparent,
       elevation: 0,
       // The persistent sidebar already lists every section, so the desktop
       // header never needs a back arrow (the mobile app bar keeps its own).
@@ -887,7 +888,7 @@ class _AdminDesktopAppBar extends StatelessWidget
       ),
       actions: [
         ...?actions,
-        const SizedBox(width: 8),
+        AppSpacing.h8,
         // Live Store Badge
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
@@ -909,7 +910,7 @@ class _AdminDesktopAppBar extends StatelessWidget
                   shape: BoxShape.circle,
                 ),
               ),
-              const SizedBox(width: 7),
+              AppSpacing.h7,
               Text(
                 companyName.isNotEmpty ? companyName : AppConfig.appName,
                 style: const TextStyle(
@@ -917,7 +918,7 @@ class _AdminDesktopAppBar extends StatelessWidget
                   fontWeight: FontWeight.w600,
                 ),
               ),
-              const SizedBox(width: 7),
+              AppSpacing.h7,
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                 decoration: BoxDecoration(
@@ -936,7 +937,7 @@ class _AdminDesktopAppBar extends StatelessWidget
             ],
           ),
         ),
-        const SizedBox(width: 6),
+        AppSpacing.h6,
         // Quick Storefront Button
         IconButton(
           tooltip: AppLocalizations.of(context).shopperApp,
@@ -947,7 +948,7 @@ class _AdminDesktopAppBar extends StatelessWidget
             } catch (_) {}
           },
         ),
-        const SizedBox(width: 12),
+        AppSpacing.h12,
       ],
       bottom: PreferredSize(
         preferredSize: const Size.fromHeight(1),
@@ -1015,7 +1016,7 @@ class _AdminMobileDrawerContent extends StatelessWidget {
                 ),
               ),
               if (companyName.isNotEmpty) ...[
-                const SizedBox(height: 4),
+                AppSpacing.v4,
                 Text(
                   companyName,
                   style: TextStyle(
@@ -1164,7 +1165,7 @@ class _ProtectedGroupHeader extends StatelessWidget {
                     : l10n.storefrontLockTooltip,
                 icon: Icon(
                   unlocked ? Icons.lock_open_rounded : Icons.lock_rounded,
-                  color: unlocked ? Colors.green.shade700 : null,
+                  color: unlocked ? AppColors.green.shade700 : null,
                 ),
                 onPressed: () {
                   if (unlocked) {

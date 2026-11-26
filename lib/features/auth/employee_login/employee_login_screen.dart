@@ -1,6 +1,7 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:myshop/core/constants/app_spacing.dart';
 import 'package:myshop/core/widgets/app_toast.dart';
 
 import '../../../app/l10n/app_localizations.dart';
@@ -55,9 +56,8 @@ class _EmployeeLoginScreenState extends State<EmployeeLoginScreen> {
                   state.error != 'invalid'
               ? state.error!
               : l10n.invalidCredentials;
-          ScaffoldMessenger.of(
-            context,
-          ).showAppToast(SnackBar(content: Text(msg)));
+          ScaffoldMessenger.of(context)
+              .showAppToast(SnackBar(content: Text(msg)));
         }
       },
       builder: (context, state) {
@@ -84,7 +84,7 @@ class _EmployeeLoginScreenState extends State<EmployeeLoginScreen> {
                   errorText: _companyError,
                 ),
               ),
-              const SizedBox(height: 16),
+              AppSpacing.v16,
               TextField(
                 controller: _emailCtrl,
                 keyboardType: TextInputType.emailAddress,
@@ -101,7 +101,7 @@ class _EmployeeLoginScreenState extends State<EmployeeLoginScreen> {
                   errorText: _emailError,
                 ),
               ),
-              const SizedBox(height: 16),
+              AppSpacing.v16,
               AuthPasswordField(
                 controller: _passCtrl,
                 label: l10n.password,
@@ -114,7 +114,7 @@ class _EmployeeLoginScreenState extends State<EmployeeLoginScreen> {
                   }
                 },
               ),
-              const SizedBox(height: 24),
+              AppSpacing.v24,
               ElevatedButton(
                 style: ElevatedButton.styleFrom(
                   minimumSize: const Size.fromHeight(52),
@@ -167,9 +167,8 @@ class _EmployeeLoginScreenState extends State<EmployeeLoginScreen> {
         _emailError = emailErr;
         _passError = passErr;
       });
-      ScaffoldMessenger.of(
-        context,
-      ).showAppToast(SnackBar(content: Text(l10n.invalidCredentials)));
+      ScaffoldMessenger.of(context)
+          .showAppToast(SnackBar(content: Text(l10n.invalidCredentials)));
       return;
     }
 

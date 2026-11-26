@@ -390,48 +390,45 @@ void main() {
       expect(searchFiltered.first.id, 'prod-pepper');
     });
 
-    test(
-      'adds selected products as Trending items with itemType: product and never category',
-      () {
-        final existingEntries = <HomeTrendingItem>[];
+    test('adds selected products as Trending items with itemType: product and never category', () {
+      final existingEntries = <HomeTrendingItem>[];
 
-        // Admin selects 2 products from category filter
-        final selectedProductIds = {'prod-pepper', 'prod-cardamom'};
-        final createdItems = <HomeTrendingItem>[];
-        int offset = 0;
+      // Admin selects 2 products from category filter
+      final selectedProductIds = {'prod-pepper', 'prod-cardamom'};
+      final createdItems = <HomeTrendingItem>[];
+      int offset = 0;
 
-        for (final pId in selectedProductIds) {
-          final p = products.firstWhere((prod) => prod.id == pId);
-          createdItems.add(
-            HomeTrendingItem(
-              id: 'masala-mart_product_${p.id}',
-              shopId: 'masala-mart',
-              shopName: 'Masala Mart',
-              itemType: 'product', // strictly product
-              productId: p.id,
-              productName: p.name,
-              categoryName: catWholeSpices.name,
-              isActive: true,
-              displayOrder: existingEntries.length + offset,
-              createdAt: DateTime.now(),
-              createdBy: 'admin_123',
-            ),
-          );
-          offset++;
-        }
+      for (final pId in selectedProductIds) {
+        final p = products.firstWhere((prod) => prod.id == pId);
+        createdItems.add(
+          HomeTrendingItem(
+            id: 'masala-mart_product_${p.id}',
+            shopId: 'masala-mart',
+            shopName: 'Masala Mart',
+            itemType: 'product', // strictly product
+            productId: p.id,
+            productName: p.name,
+            categoryName: catWholeSpices.name,
+            isActive: true,
+            displayOrder: existingEntries.length + offset,
+            createdAt: DateTime.now(),
+            createdBy: 'admin_123',
+          ),
+        );
+        offset++;
+      }
 
-        expect(createdItems.length, 2);
-        for (final item in createdItems) {
-          expect(item.isProduct, isTrue);
-          expect(item.isCategory, isFalse);
-          expect(item.itemType, 'product');
-          expect(item.shopId, 'masala-mart');
-          expect(item.isActive, isTrue);
-        }
-        expect(createdItems[0].displayOrder, 0);
-        expect(createdItems[1].displayOrder, 1);
-      },
-    );
+      expect(createdItems.length, 2);
+      for (final item in createdItems) {
+        expect(item.isProduct, isTrue);
+        expect(item.isCategory, isFalse);
+        expect(item.itemType, 'product');
+        expect(item.shopId, 'masala-mart');
+        expect(item.isActive, isTrue);
+      }
+      expect(createdItems[0].displayOrder, 0);
+      expect(createdItems[1].displayOrder, 1);
+    });
 
     test('prevents duplicates for products already added in trending', () {
       final existingEntries = [

@@ -1,6 +1,8 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:myshop/core/constants/app_colors.dart';
+import 'package:myshop/core/constants/app_spacing.dart';
 import 'package:myshop/core/widgets/addon_lines.dart';
 import 'package:myshop/core/widgets/app_toast.dart';
 
@@ -83,9 +85,8 @@ class _OrderTrackingScreenState extends State<OrderTrackingScreen> {
                       Container(
                         padding: const EdgeInsets.all(16),
                         decoration: BoxDecoration(
-                          color: Theme.of(
-                            context,
-                          ).colorScheme.primaryContainer.withValues(alpha: 0.3),
+                          color: Theme.of(context).colorScheme.primaryContainer
+                              .withValues(alpha: 0.3),
                           shape: BoxShape.circle,
                         ),
                         child: Icon(
@@ -94,16 +95,15 @@ class _OrderTrackingScreenState extends State<OrderTrackingScreen> {
                           color: Theme.of(context).colorScheme.primary,
                         ),
                       ),
-                      const SizedBox(height: 16),
+                      AppSpacing.v16,
                       Text(
-                        AppLocalizations.of(
-                          context,
-                        ).thisOrderIsNoLongerAvailable,
+                        AppLocalizations.of(context)
+                            .thisOrderIsNoLongerAvailable,
                         style: Theme.of(context).textTheme.titleMedium
                             ?.copyWith(fontWeight: FontWeight.bold),
                         textAlign: TextAlign.center,
                       ),
-                      const SizedBox(height: 8),
+                      AppSpacing.v8,
                       Text(
                         'We could not locate this order. It might still be synchronizing or belong to another account.',
                         style: TextStyle(
@@ -112,7 +112,7 @@ class _OrderTrackingScreenState extends State<OrderTrackingScreen> {
                         ),
                         textAlign: TextAlign.center,
                       ),
-                      const SizedBox(height: 20),
+                      AppSpacing.v20,
                       Wrap(
                         spacing: 12,
                         runSpacing: 8,
@@ -172,26 +172,34 @@ class _OrderTrackingScreenState extends State<OrderTrackingScreen> {
                       ),
                     ),
                   ),
-                  const SizedBox(width: 8),
-                  const Icon(Icons.chevron_right, size: 16, color: Colors.grey),
-                  const SizedBox(width: 8),
+                  AppSpacing.h8,
+                  const Icon(
+                    Icons.chevron_right,
+                    size: 16,
+                    color: AppColors.grey,
+                  ),
+                  AppSpacing.h8,
                   InkWell(
                     onTap: () => context.go(AppRoutes.orders),
                     child: const Text(
                       'My Orders',
                       style: TextStyle(
-                        color: Color(0xFF3D38D9),
+                        color: AppColors.secondary,
                         fontWeight: FontWeight.w500,
                       ),
                     ),
                   ),
-                  const SizedBox(width: 8),
-                  const Icon(Icons.chevron_right, size: 16, color: Colors.grey),
-                  const SizedBox(width: 8),
+                  AppSpacing.h8,
+                  const Icon(
+                    Icons.chevron_right,
+                    size: 16,
+                    color: AppColors.grey,
+                  ),
+                  AppSpacing.h8,
                   Text(
                     'Order #${order.reference}',
                     style: const TextStyle(
-                      color: Colors.grey,
+                      color: AppColors.grey,
                       fontWeight: FontWeight.w600,
                     ),
                   ),
@@ -205,9 +213,8 @@ class _OrderTrackingScreenState extends State<OrderTrackingScreen> {
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(16),
                 side: BorderSide(
-                  color: Theme.of(
-                    context,
-                  ).colorScheme.outlineVariant.withValues(alpha: 0.5),
+                  color: Theme.of(context).colorScheme.outlineVariant
+                      .withValues(alpha: 0.5),
                 ),
               ),
               child: Padding(
@@ -220,7 +227,7 @@ class _OrderTrackingScreenState extends State<OrderTrackingScreen> {
                         color: order.isCancelled
                             ? Theme.of(context).colorScheme.errorContainer
                                   .withValues(alpha: 0.5)
-                            : Colors.green.shade50,
+                            : AppColors.green.shade50,
                         shape: BoxShape.circle,
                       ),
                       child: Icon(
@@ -230,31 +237,30 @@ class _OrderTrackingScreenState extends State<OrderTrackingScreen> {
                         size: 32,
                         color: order.isCancelled
                             ? Theme.of(context).colorScheme.error
-                            : Colors.green.shade700,
+                            : AppColors.green.shade700,
                       ),
                     ),
-                    const SizedBox(width: 16),
+                    AppSpacing.h16,
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            AppLocalizations.of(
-                              context,
-                            ).order3(order.reference),
+                            AppLocalizations.of(context)
+                                .order3(order.reference),
                             style: Theme.of(context).textTheme.titleLarge
                                 ?.copyWith(fontWeight: FontWeight.bold),
                           ),
-                          const SizedBox(height: 4),
+                          AppSpacing.v4,
                           Text(
                             AppLocalizations.of(context).items(
                               '${order.itemCount}',
                               formatDate(order.createdAt),
                             ),
                             style: TextStyle(
-                              color: Theme.of(
-                                context,
-                              ).colorScheme.onSurfaceVariant,
+                              color: Theme.of(context)
+                                  .colorScheme
+                                  .onSurfaceVariant,
                               fontSize: 13,
                             ),
                           ),
@@ -266,7 +272,7 @@ class _OrderTrackingScreenState extends State<OrderTrackingScreen> {
                 ),
               ),
             ),
-            const SizedBox(height: 20),
+            AppSpacing.v20,
 
             // 2-Column Desktop Grid
             Row(
@@ -280,18 +286,18 @@ class _OrderTrackingScreenState extends State<OrderTrackingScreen> {
                     children: [
                       _timeline(context, order),
                       if (order.statusHistory.isNotEmpty) ...[
-                        const SizedBox(height: 16),
+                        AppSpacing.v16,
                         _statusHistoryCard(context, order),
                       ],
-                      const SizedBox(height: 16),
+                      AppSpacing.v16,
                       _itemsCard(context, order),
                       _reviewCard(order),
-                      const SizedBox(height: 16),
+                      AppSpacing.v16,
                       _deliveryDetailsCard(context, order),
                     ],
                   ),
                 ),
-                const SizedBox(width: 20),
+                AppSpacing.h20,
 
                 // Right Column (Bill Card, Payment Status, Store Info, Actions)
                 SizedBox(
@@ -299,19 +305,19 @@ class _OrderTrackingScreenState extends State<OrderTrackingScreen> {
                   child: Column(
                     children: [
                       _BillCard(order: order, l10n: l10n),
-                      const SizedBox(height: 12),
+                      AppSpacing.v12,
                       _storeInfoCard(order),
-                      const SizedBox(height: 12),
+                      AppSpacing.v12,
                       _shopContact(order),
                       _paymentStatusCard(context, order, l10n),
-                      const SizedBox(height: 16),
+                      AppSpacing.v16,
                       _actionsCard(context, order, l10n),
                     ],
                   ),
                 ),
               ],
             ),
-            const SizedBox(height: 32),
+            AppSpacing.v32,
           ],
         ),
       ),
@@ -327,31 +333,31 @@ class _OrderTrackingScreenState extends State<OrderTrackingScreen> {
       padding: const EdgeInsets.all(20),
       children: [
         _statusHeader(context, order),
-        const SizedBox(height: 20),
+        AppSpacing.v20,
         _timeline(context, order),
         if (order.statusHistory.isNotEmpty) ...[
-          const SizedBox(height: 16),
+          AppSpacing.v16,
           _statusHistoryCard(context, order),
         ],
-        const SizedBox(height: 20),
+        AppSpacing.v20,
         _BillCard(order: order, l10n: l10n),
-        const SizedBox(height: 12),
+        AppSpacing.v12,
         _storeInfoCard(order),
-        const SizedBox(height: 12),
+        AppSpacing.v12,
         _shopContact(order),
         _paymentStatusCard(context, order, l10n),
         if (order.customerName.isNotEmpty ||
             order.customerPhone.isNotEmpty ||
             order.address.isNotEmpty) ...[
-          const SizedBox(height: 12),
+          AppSpacing.v12,
           _deliveryDetailsCard(context, order),
         ],
-        const SizedBox(height: 12),
+        AppSpacing.v12,
         _itemsCard(context, order),
         _reviewCard(order),
-        const SizedBox(height: 20),
+        AppSpacing.v20,
         _actionsCard(context, order, l10n),
-        const SizedBox(height: 24),
+        AppSpacing.v24,
       ],
     );
   }
@@ -375,7 +381,7 @@ class _OrderTrackingScreenState extends State<OrderTrackingScreen> {
         elevation: 0,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(12),
-          side: const BorderSide(color: Color(0xFFE2E8F0)),
+          side: const BorderSide(color: AppColors.slate200),
         ),
         child: Padding(
           padding: const EdgeInsets.all(16),
@@ -390,7 +396,7 @@ class _OrderTrackingScreenState extends State<OrderTrackingScreen> {
       elevation: 0,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(12),
-        side: const BorderSide(color: Color(0xFFE2E8F0)),
+        side: const BorderSide(color: AppColors.slate200),
       ),
       child: ListTile(
         leading: const Icon(Icons.storefront_outlined),
@@ -413,7 +419,7 @@ class _OrderTrackingScreenState extends State<OrderTrackingScreen> {
       elevation: 0,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(12),
-        side: const BorderSide(color: Color(0xFFE2E8F0)),
+        side: const BorderSide(color: AppColors.slate200),
       ),
       child: ListTile(
         leading: const Icon(Icons.payments_outlined),
@@ -430,7 +436,7 @@ class _OrderTrackingScreenState extends State<OrderTrackingScreen> {
       elevation: 0,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(12),
-        side: const BorderSide(color: Color(0xFFE2E8F0)),
+        side: const BorderSide(color: AppColors.slate200),
       ),
       child: Padding(
         padding: const EdgeInsets.all(16),
@@ -444,7 +450,7 @@ class _OrderTrackingScreenState extends State<OrderTrackingScreen> {
                   size: 20,
                   color: Theme.of(context).colorScheme.primary,
                 ),
-                const SizedBox(width: 8),
+                AppSpacing.h8,
                 Text(
                   order.isSelfPickup ? 'Pickup Details' : 'Delivery Details',
                   style: const TextStyle(
@@ -463,9 +469,9 @@ class _OrderTrackingScreenState extends State<OrderTrackingScreen> {
                   const Icon(
                     Icons.person_outline,
                     size: 18,
-                    color: Colors.grey,
+                    color: AppColors.grey,
                   ),
-                  const SizedBox(width: 8),
+                  AppSpacing.h8,
                   Expanded(
                     child: Text(
                       '${order.customerName}${order.customerPhone.isNotEmpty ? " · ${order.customerPhone}" : ""}${order.customerEmail.isNotEmpty ? " (${order.customerEmail})" : ""}',
@@ -474,7 +480,7 @@ class _OrderTrackingScreenState extends State<OrderTrackingScreen> {
                   ),
                 ],
               ),
-              const SizedBox(height: 10),
+              AppSpacing.v10,
             ],
             if (order.isSelfPickup && order.pickupShop != null) ...[
               Row(
@@ -483,9 +489,9 @@ class _OrderTrackingScreenState extends State<OrderTrackingScreen> {
                   const Icon(
                     Icons.store_outlined,
                     size: 18,
-                    color: Colors.grey,
+                    color: AppColors.grey,
                   ),
-                  const SizedBox(width: 8),
+                  AppSpacing.h8,
                   Expanded(
                     child: Text(
                       '${order.pickupShop!.name}\n${order.pickupShop!.address}',
@@ -501,9 +507,9 @@ class _OrderTrackingScreenState extends State<OrderTrackingScreen> {
                   const Icon(
                     Icons.location_on_outlined,
                     size: 18,
-                    color: Colors.grey,
+                    color: AppColors.grey,
                   ),
-                  const SizedBox(width: 8),
+                  AppSpacing.h8,
                   Expanded(
                     child: Text(
                       order.address,
@@ -539,11 +545,11 @@ class _OrderTrackingScreenState extends State<OrderTrackingScreen> {
 
     return Card(
       elevation: 0,
-      color: isDark ? AppTheme.surfaceDark : Colors.white,
+      color: isDark ? AppTheme.surfaceDark : AppColors.white,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(16),
         side: BorderSide(
-          color: isDark ? const Color(0xFF334155) : const Color(0xFFE2E8F0),
+          color: isDark ? AppColors.slate700 : AppColors.slate200,
           width: 1,
         ),
       ),
@@ -557,42 +563,42 @@ class _OrderTrackingScreenState extends State<OrderTrackingScreen> {
                 Container(
                   padding: const EdgeInsets.all(6),
                   decoration: BoxDecoration(
-                    color: const Color(0xFFFFEBEA),
+                    color: AppColors.primarySoft,
                     borderRadius: BorderRadius.circular(8),
                   ),
                   child: const Icon(
                     Icons.shopping_bag_outlined,
                     size: 18,
-                    color: Color(0xFFB3261E),
+                    color: AppColors.errorDeep,
                   ),
                 ),
-                const SizedBox(width: 10),
+                AppSpacing.h10,
                 Text(
                   'Ordered Items (${order.items.length})',
                   style: const TextStyle(
                     fontWeight: FontWeight.bold,
                     fontSize: 15,
-                    color: Color(0xFF1E293B),
+                    color: AppColors.slate800,
                   ),
                 ),
               ],
             ),
-            const SizedBox(height: 12),
+            AppSpacing.v12,
             Divider(
               height: 1,
-              color: isDark ? const Color(0xFF334155) : const Color(0xFFF1F5F9),
+              color: isDark ? AppColors.slate700 : AppColors.slate100,
             ),
-            const SizedBox(height: 8),
+            AppSpacing.v8,
             for (int i = 0; i < order.items.length; i++) ...[
               if (i > 0)
                 Divider(
                   height: 16,
-                  color: isDark ? const Color(0xFF1E293B) : const Color(0xFFF8FAFC),
+                  color: isDark ? AppColors.slate800 : AppColors.slate50,
                 ),
               () {
                 final item = order.items[i];
                 return Material(
-                  color: Colors.transparent,
+                  color: AppColors.transparent,
                   borderRadius: BorderRadius.circular(12),
                   child: InkWell(
                     key: Key('order-item-${item.productId}'),
@@ -615,12 +621,12 @@ class _OrderTrackingScreenState extends State<OrderTrackingScreen> {
                               decoration: BoxDecoration(
                                 color: isDark
                                     ? AppTheme.surfaceDark
-                                    : const Color(0xFFF8FAFC),
+                                    : AppColors.slate50,
                                 borderRadius: BorderRadius.circular(10),
                                 border: Border.all(
                                   color: isDark
-                                      ? const Color(0xFF334155)
-                                      : const Color(0xFFE2E8F0),
+                                      ? AppColors.slate700
+                                      : AppColors.slate200,
                                   width: 0.8,
                                 ),
                               ),
@@ -635,18 +641,18 @@ class _OrderTrackingScreenState extends State<OrderTrackingScreen> {
                                         errorBuilder: (_, _, _) => const Icon(
                                           Icons.shopping_bag_outlined,
                                           size: 22,
-                                          color: Color(0xFF94A3B8),
+                                          color: AppColors.slate400,
                                         ),
                                       )
                                     : const Icon(
                                         Icons.shopping_bag_outlined,
                                         size: 22,
-                                        color: Color(0xFF94A3B8),
+                                        color: AppColors.slate400,
                                       ),
                               ),
                             ),
                           ),
-                          const SizedBox(width: 14),
+                          AppSpacing.h14,
                           Expanded(
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
@@ -678,8 +684,8 @@ class _OrderTrackingScreenState extends State<OrderTrackingScreen> {
                                       ),
                                       decoration: BoxDecoration(
                                         color: isDark
-                                            ? const Color(0xFF334155)
-                                            : const Color(0xFFF1F5F9),
+                                            ? AppColors.slate700
+                                            : AppColors.slate100,
                                         borderRadius: BorderRadius.circular(5),
                                       ),
                                       child: Text(
@@ -688,13 +694,13 @@ class _OrderTrackingScreenState extends State<OrderTrackingScreen> {
                                           fontSize: 11,
                                           fontWeight: FontWeight.w600,
                                           color: isDark
-                                              ? const Color(0xFFCBD5E1)
-                                              : const Color(0xFF475569),
+                                              ? AppColors.slate300
+                                              : AppColors.slate600,
                                         ),
                                       ),
                                     ),
                                   ),
-                                const SizedBox(height: 3),
+                                AppSpacing.v3,
                                 Text(
                                   '${item.qty} × ${formatCurrency(item.unitPrice)}',
                                   style: TextStyle(
@@ -707,7 +713,7 @@ class _OrderTrackingScreenState extends State<OrderTrackingScreen> {
                               ],
                             ),
                           ),
-                          const SizedBox(width: 8),
+                          AppSpacing.h8,
                           Column(
                             crossAxisAlignment: CrossAxisAlignment.end,
                             children: [
@@ -718,7 +724,7 @@ class _OrderTrackingScreenState extends State<OrderTrackingScreen> {
                                   fontSize: 14.5,
                                 ),
                               ),
-                              const SizedBox(height: 6),
+                              AppSpacing.v6,
                               InkWell(
                                 key: Key(
                                   'order-item-buy-again-${item.productId}',
@@ -731,7 +737,7 @@ class _OrderTrackingScreenState extends State<OrderTrackingScreen> {
                                     vertical: 4,
                                   ),
                                   decoration: BoxDecoration(
-                                    color: const Color(0xFFFFEBEA),
+                                    color: AppColors.primarySoft,
                                     borderRadius: BorderRadius.circular(6),
                                   ),
                                   child: const Row(
@@ -742,14 +748,14 @@ class _OrderTrackingScreenState extends State<OrderTrackingScreen> {
                                         style: TextStyle(
                                           fontSize: 11,
                                           fontWeight: FontWeight.bold,
-                                          color: Color(0xFFB3261E),
+                                          color: AppColors.errorDeep,
                                         ),
                                       ),
-                                      SizedBox(width: 3),
+                                      AppSpacing.h3,
                                       Icon(
                                         Icons.arrow_forward_ios_rounded,
                                         size: 9,
-                                        color: Color(0xFFB3261E),
+                                        color: AppColors.errorDeep,
                                       ),
                                     ],
                                   ),
@@ -784,9 +790,8 @@ class _OrderTrackingScreenState extends State<OrderTrackingScreen> {
             style: OutlinedButton.styleFrom(
               foregroundColor: Theme.of(context).colorScheme.error,
               side: BorderSide(
-                color: Theme.of(
-                  context,
-                ).colorScheme.error.withValues(alpha: 0.5),
+                color: Theme.of(context).colorScheme.error
+                    .withValues(alpha: 0.5),
               ),
               padding: const EdgeInsets.symmetric(vertical: 12),
             ),
@@ -802,14 +807,13 @@ class _OrderTrackingScreenState extends State<OrderTrackingScreen> {
                 ? null
                 : () => _confirmCancel(context, order),
           ),
-          const SizedBox(height: 10),
+          AppSpacing.v10,
         ] else if (order.isOpen) ...[
           Container(
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
-              color: Theme.of(
-                context,
-              ).colorScheme.surfaceContainerHighest.withValues(alpha: 0.5),
+              color: Theme.of(context).colorScheme.surfaceContainerHighest
+                  .withValues(alpha: 0.5),
               borderRadius: BorderRadius.circular(10),
               border: Border.all(
                 color: Theme.of(context).colorScheme.outlineVariant,
@@ -822,7 +826,7 @@ class _OrderTrackingScreenState extends State<OrderTrackingScreen> {
                   size: 18,
                   color: Theme.of(context).colorScheme.onSurfaceVariant,
                 ),
-                const SizedBox(width: 10),
+                AppSpacing.h10,
                 Expanded(
                   child: Text(
                     OrderStatusRules.customerCancellationIneligibleReason(
@@ -838,7 +842,7 @@ class _OrderTrackingScreenState extends State<OrderTrackingScreen> {
               ],
             ),
           ),
-          const SizedBox(height: 10),
+          AppSpacing.v10,
         ],
         FilledButton.icon(
           style: FilledButton.styleFrom(
@@ -848,7 +852,7 @@ class _OrderTrackingScreenState extends State<OrderTrackingScreen> {
           icon: const Icon(Icons.shopping_bag_outlined, size: 18),
           label: const Text('Continue Shopping'),
         ),
-        const SizedBox(height: 8),
+        AppSpacing.v8,
         OutlinedButton.icon(
           style: OutlinedButton.styleFrom(
             padding: const EdgeInsets.symmetric(vertical: 12),
@@ -901,7 +905,7 @@ class _OrderTrackingScreenState extends State<OrderTrackingScreen> {
       ScaffoldMessenger.of(context).showAppToast(
         SnackBar(
           content: Text('Order ${order.reference} cancelled successfully.'),
-          backgroundColor: Colors.green.shade800,
+          backgroundColor: AppColors.green.shade800,
         ),
       );
     } catch (e) {
@@ -925,17 +929,15 @@ class _OrderTrackingScreenState extends State<OrderTrackingScreen> {
       children: [
         Text(
           AppLocalizations.of(context).order3(order.reference),
-          style: Theme.of(
-            context,
-          ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold),
+          style: Theme.of(context).textTheme.titleLarge
+              ?.copyWith(fontWeight: FontWeight.bold),
         ),
-        const SizedBox(height: 4),
+        AppSpacing.v4,
         Text(
-          AppLocalizations.of(
-            context,
-          ).items('${order.itemCount}', formatDate(order.createdAt)),
+          AppLocalizations.of(context)
+              .items('${order.itemCount}', formatDate(order.createdAt)),
         ),
-        const SizedBox(height: 10),
+        AppSpacing.v10,
         OrderStatusBadge(status: order.orderStatus),
       ],
     );
@@ -947,9 +949,8 @@ class _OrderTrackingScreenState extends State<OrderTrackingScreen> {
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(12),
         side: BorderSide(
-          color: Theme.of(
-            context,
-          ).colorScheme.outlineVariant.withValues(alpha: 0.6),
+          color: Theme.of(context).colorScheme.outlineVariant
+              .withValues(alpha: 0.6),
         ),
       ),
       child: Padding(
@@ -964,14 +965,14 @@ class _OrderTrackingScreenState extends State<OrderTrackingScreen> {
                   size: 18,
                   color: Theme.of(context).colorScheme.primary,
                 ),
-                const SizedBox(width: 8),
+                AppSpacing.h8,
                 const Text(
                   'Order Timeline',
                   style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
                 ),
               ],
             ),
-            const SizedBox(height: 12),
+            AppSpacing.v12,
             ...order.statusHistory.reversed.map((entry) {
               final isCancelledEntry = entry.status == OrderStatus.cancelled;
               return Padding(
@@ -1010,7 +1011,7 @@ class _OrderTrackingScreenState extends State<OrderTrackingScreen> {
                             formatDate(entry.timestamp),
                             style: const TextStyle(
                               fontSize: 11,
-                              color: Colors.grey,
+                              color: AppColors.grey,
                             ),
                           ),
                         ],
@@ -1035,30 +1036,27 @@ class _OrderTrackingScreenState extends State<OrderTrackingScreen> {
       return Container(
         padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
-          color: const Color(0xFFDC2626).withValues(alpha: 0.08),
+          color: AppColors.danger.withValues(alpha: 0.08),
           borderRadius: BorderRadius.circular(12),
-          border: Border.all(
-            color: const Color(0xFFDC2626).withValues(alpha: 0.3),
-          ),
+          border: Border.all(color: AppColors.danger.withValues(alpha: 0.3)),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Row(
               children: [
-                const Icon(Icons.cancel, color: Color(0xFFDC2626)),
-                const SizedBox(width: 10),
+                const Icon(Icons.cancel, color: AppColors.danger),
+                AppSpacing.h10,
                 Expanded(
                   child: Text(
                     AppLocalizations.of(context).cancelled2(
                       order.cancelledAt == null
                           ? ''
-                          : AppLocalizations.of(
-                              context,
-                            ).msgOn(formatDate(order.cancelledAt)),
+                          : AppLocalizations.of(context)
+                                .msgOn(formatDate(order.cancelledAt)),
                     ),
                     style: const TextStyle(
-                      color: Color(0xFFDC2626),
+                      color: AppColors.danger,
                       fontWeight: FontWeight.bold,
                       fontSize: 15,
                     ),
@@ -1068,7 +1066,7 @@ class _OrderTrackingScreenState extends State<OrderTrackingScreen> {
             ),
             if (order.cancellationReason != null &&
                 order.cancellationReason!.isNotEmpty) ...[
-              const SizedBox(height: 6),
+              AppSpacing.v6,
               Text(
                 'Reason: ${order.cancellationReason}',
                 style: const TextStyle(
@@ -1100,12 +1098,12 @@ class _OrderTrackingScreenState extends State<OrderTrackingScreen> {
                       shape: BoxShape.circle,
                       color: isDone
                           ? Theme.of(context).colorScheme.primary
-                          : Colors.grey.shade300,
+                          : AppColors.grey.shade300,
                     ),
                     child: Icon(
                       isDone ? Icons.check : Icons.circle,
                       size: 16,
-                      color: Colors.white,
+                      color: AppColors.white,
                     ),
                   ),
                   if (i != chain.length - 1)
@@ -1114,12 +1112,12 @@ class _OrderTrackingScreenState extends State<OrderTrackingScreen> {
                         width: 2,
                         color: i < currentIndex
                             ? Theme.of(context).colorScheme.primary
-                            : Colors.grey.shade300,
+                            : AppColors.grey.shade300,
                       ),
                     ),
                 ],
               ),
-              const SizedBox(width: 16),
+              AppSpacing.h16,
               Padding(
                 padding: const EdgeInsets.only(bottom: 24),
                 child: Text(
@@ -1128,7 +1126,7 @@ class _OrderTrackingScreenState extends State<OrderTrackingScreen> {
                     fontWeight: isCurrent ? FontWeight.bold : FontWeight.normal,
                     color: isDone
                         ? Theme.of(context).colorScheme.onSurface
-                        : Colors.grey,
+                        : AppColors.grey,
                   ),
                 ),
               ),
@@ -1159,7 +1157,7 @@ class _BillCard extends StatelessWidget {
               _row(
                 '${l10n.discount}${order.voucherCode.isNotEmpty ? ' (${order.voucherCode})' : ''}',
                 '− ${formatCurrency(order.discountAmount)}',
-                color: Colors.green.shade700,
+                color: AppColors.green.shade700,
               ),
             _row(l10n.deliveryCharge, formatCurrency(order.deliveryCharge)),
             const Divider(height: 18),

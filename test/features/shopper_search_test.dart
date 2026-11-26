@@ -1,5 +1,5 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:myshop/core/database/mock_app_repository.dart';
 import 'package:myshop/core/models/category.dart';
 import 'package:myshop/core/models/company.dart';
@@ -86,9 +86,7 @@ void main() {
       (tester) async {
         await pumpTestApp(
           tester,
-          const SearchScreen(
-            initialPopularQueries: ['Vegetables', 'Spices'],
-          ),
+          const SearchScreen(initialPopularQueries: ['Vegetables', 'Spices']),
         );
         await tester.pumpAndSettle();
 
@@ -139,9 +137,7 @@ void main() {
     ) async {
       await pumpTestApp(
         tester,
-        const SearchScreen(
-          initialPopularQueries: ['Vegetables', 'Spices'],
-        ),
+        const SearchScreen(initialPopularQueries: ['Vegetables', 'Spices']),
       );
       await tester.pumpAndSettle();
 

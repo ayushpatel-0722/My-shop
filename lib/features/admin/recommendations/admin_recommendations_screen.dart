@@ -1,5 +1,6 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:myshop/app/l10n/app_localizations.dart';
+import 'package:myshop/core/constants/app_spacing.dart';
 
 import '../../../app/routes/app_router.dart';
 import '../../../core/models/recommendation.dart';
@@ -35,21 +36,19 @@ class AdminRecommendationsScreen extends StatelessWidget {
                   leading: const Icon(Icons.auto_awesome),
                   title: Text(AppLocalizations.of(context).fallbackStrategy),
                   subtitle: Text(
-                    AppLocalizations.of(
-                      context,
-                    ).topSellersTrendingCuratedCrossSell,
+                    AppLocalizations.of(context)
+                        .topSellersTrendingCuratedCrossSell,
                   ),
                 ),
               ),
-              const SizedBox(height: 8),
+              AppSpacing.v8,
               if (list.isEmpty)
                 Padding(
                   padding: const EdgeInsets.all(24),
                   child: Center(
                     child: Text(
-                      AppLocalizations.of(
-                        context,
-                      ).noPinnedRecommendationsUsingBestSellers,
+                      AppLocalizations.of(context)
+                          .noPinnedRecommendationsUsingBestSellers,
                     ),
                   ),
                 ),
@@ -114,14 +113,14 @@ class _PinProductSheetState extends State<_PinProductSheet> {
             AppLocalizations.of(context).pinAProduct,
             style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
           ),
-          const SizedBox(height: 16),
+          AppSpacing.v16,
           TextField(
             controller: _productIdCtrl,
             decoration: InputDecoration(
               labelText: AppLocalizations.of(context).productId,
             ),
           ),
-          const SizedBox(height: 12),
+          AppSpacing.v12,
           DropdownButtonFormField<String>(
             initialValue: _strategy,
             decoration: InputDecoration(
@@ -147,7 +146,7 @@ class _PinProductSheetState extends State<_PinProductSheet> {
             ],
             onChanged: (v) => setState(() => _strategy = v ?? 'curated'),
           ),
-          const SizedBox(height: 24),
+          AppSpacing.v24,
           FilledButton(
             onPressed: () {
               repo.saveRecommendation(

@@ -1,5 +1,7 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:myshop/app/l10n/app_localizations.dart';
+import 'package:myshop/core/constants/app_colors.dart';
+import 'package:myshop/core/constants/app_spacing.dart';
 
 import '../../../../app/theme/app_theme.dart';
 import '../../../../core/models/product.dart';
@@ -169,7 +171,7 @@ class _ProductAssignmentPickerState extends State<ProductAssignmentPicker> {
                   color: theme.colorScheme.primary,
                   size: 20,
                 ),
-                const SizedBox(width: 8),
+                AppSpacing.h8,
                 Text(
                   AppLocalizations.of(context).productAssignment,
                   style: theme.textTheme.titleMedium?.copyWith(
@@ -183,12 +185,14 @@ class _ProductAssignmentPickerState extends State<ProductAssignmentPicker> {
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
               decoration: BoxDecoration(
                 color: widget.selectedProductIds.isEmpty
-                    ? (isDark ? Colors.grey.shade800 : Colors.grey.shade200)
+                    ? (isDark
+                          ? AppColors.grey.shade800
+                          : AppColors.grey.shade200)
                     : theme.colorScheme.primary.withValues(alpha: 0.15),
                 borderRadius: BorderRadius.circular(20),
                 border: Border.all(
                   color: widget.selectedProductIds.isEmpty
-                      ? Colors.transparent
+                      ? AppColors.transparent
                       : theme.colorScheme.primary.withValues(alpha: 0.4),
                 ),
               ),
@@ -201,10 +205,10 @@ class _ProductAssignmentPickerState extends State<ProductAssignmentPicker> {
                         : Icons.check_circle_outline,
                     size: 15,
                     color: widget.selectedProductIds.isEmpty
-                        ? Colors.grey
+                        ? AppColors.grey
                         : theme.colorScheme.primary,
                   ),
-                  const SizedBox(width: 6),
+                  AppSpacing.h6,
                   Text(
                     _selectedLabel,
                     key: const Key('assignment-counter'),
@@ -213,8 +217,8 @@ class _ProductAssignmentPickerState extends State<ProductAssignmentPicker> {
                       fontWeight: FontWeight.bold,
                       color: widget.selectedProductIds.isEmpty
                           ? (isDark
-                                ? Colors.grey.shade400
-                                : Colors.grey.shade700)
+                                ? AppColors.grey.shade400
+                                : AppColors.grey.shade700)
                           : theme.colorScheme.primary,
                     ),
                   ),
@@ -223,7 +227,7 @@ class _ProductAssignmentPickerState extends State<ProductAssignmentPicker> {
             ),
           ],
         ),
-        const SizedBox(height: 10),
+        AppSpacing.v10,
 
         // Hint instructions
         Text(
@@ -236,7 +240,7 @@ class _ProductAssignmentPickerState extends State<ProductAssignmentPicker> {
                 : AppTheme.textSecondaryLight,
           ),
         ),
-        const SizedBox(height: 14),
+        AppSpacing.v14,
 
         // Unified Real-time Search Box
         TextField(
@@ -261,7 +265,7 @@ class _ProductAssignmentPickerState extends State<ProductAssignmentPicker> {
           onChanged: (val) => setState(() => _searchQuery = val.trim()),
         ),
         if (_searchQuery.isNotEmpty) ...[
-          const SizedBox(height: 8),
+          AppSpacing.v8,
           Text(
             AppLocalizations.of(context).clearSearchToReorder,
             style: TextStyle(
@@ -271,7 +275,7 @@ class _ProductAssignmentPickerState extends State<ProductAssignmentPicker> {
             ),
           ),
         ],
-        const SizedBox(height: 16),
+        AppSpacing.v16,
 
         // Responsive Picker Panels
         LayoutBuilder(
@@ -297,7 +301,7 @@ class _ProductAssignmentPickerState extends State<ProductAssignmentPicker> {
                           : null,
                     ),
                   ),
-                  const SizedBox(width: 16),
+                  AppSpacing.h16,
                   // Right Panel: In This Category
                   Expanded(
                     child: _buildPanel(
@@ -324,18 +328,16 @@ class _ProductAssignmentPickerState extends State<ProductAssignmentPicker> {
                         value: 0,
                         icon: const Icon(Icons.storefront_outlined, size: 18),
                         label: Text(
-                          AppLocalizations.of(
-                            context,
-                          ).all('${filteredAvailable.length}'),
+                          AppLocalizations.of(context)
+                              .all('${filteredAvailable.length}'),
                         ),
                       ),
                       ButtonSegment<int>(
                         value: 1,
                         icon: const Icon(Icons.category_outlined, size: 18),
                         label: Text(
-                          AppLocalizations.of(
-                            context,
-                          ).inCategory('${filteredAssigned.length}'),
+                          AppLocalizations.of(context)
+                              .inCategory('${filteredAssigned.length}'),
                         ),
                       ),
                     ],
@@ -343,7 +345,7 @@ class _ProductAssignmentPickerState extends State<ProductAssignmentPicker> {
                     onSelectionChanged: (s) =>
                         setState(() => _mobileTab = s.first),
                   ),
-                  const SizedBox(height: 14),
+                  AppSpacing.v14,
                   if (_mobileTab == 0)
                     _buildPanel(
                       context,
@@ -428,7 +430,7 @@ class _ProductAssignmentPickerState extends State<ProductAssignmentPicker> {
                         ),
                       ),
                     ),
-                    const SizedBox(width: 6),
+                    AppSpacing.h6,
                     Container(
                       padding: const EdgeInsets.symmetric(
                         horizontal: 6,
@@ -436,15 +438,14 @@ class _ProductAssignmentPickerState extends State<ProductAssignmentPicker> {
                       ),
                       decoration: BoxDecoration(
                         color: isDark
-                            ? Colors.grey.shade800
-                            : Colors.grey.shade300,
+                            ? AppColors.grey.shade800
+                            : AppColors.grey.shade300,
                         borderRadius: BorderRadius.circular(10),
                       ),
                       child: Text(
                         _searchQuery.isNotEmpty
-                            ? AppLocalizations.of(
-                                context,
-                              ).countOutOfTotal('$count', '$totalCount')
+                            ? AppLocalizations.of(context)
+                                  .countOutOfTotal('$count', '$totalCount')
                             : '$count',
                         style: const TextStyle(
                           fontSize: 11,
@@ -471,7 +472,7 @@ class _ProductAssignmentPickerState extends State<ProductAssignmentPicker> {
                 TextButton(
                   onPressed: onRemoveAll,
                   style: TextButton.styleFrom(
-                    foregroundColor: Colors.redAccent,
+                    foregroundColor: AppColors.redAccent,
                     visualDensity: VisualDensity.compact,
                     padding: const EdgeInsets.symmetric(horizontal: 6),
                   ),
@@ -497,27 +498,26 @@ class _ProductAssignmentPickerState extends State<ProductAssignmentPicker> {
                         ? Icons.folder_open_outlined
                         : Icons.check_circle_outline,
                     size: 36,
-                    color: Colors.grey.shade500,
+                    color: AppColors.grey.shade500,
                   ),
-                  const SizedBox(height: 8),
+                  AppSpacing.v8,
                   Text(
                     isAssignedPanel
                         ? (_searchQuery.isNotEmpty
-                              ? AppLocalizations.of(
-                                  context,
-                                ).noAssignedProductsMatchSearch
-                              : AppLocalizations.of(
-                                  context,
-                                ).noProductsAssignedYet)
+                              ? AppLocalizations.of(context)
+                                    .noAssignedProductsMatchSearch
+                              : AppLocalizations.of(context)
+                                    .noProductsAssignedYet)
                         : (_searchQuery.isNotEmpty
-                              ? AppLocalizations.of(
-                                  context,
-                                ).noAvailableProductsMatchSearch
-                              : AppLocalizations.of(
-                                  context,
-                                ).allProductsAreAssigned),
+                              ? AppLocalizations.of(context)
+                                    .noAvailableProductsMatchSearch
+                              : AppLocalizations.of(context)
+                                    .allProductsAreAssigned),
                     textAlign: TextAlign.center,
-                    style: TextStyle(fontSize: 12, color: Colors.grey.shade500),
+                    style: TextStyle(
+                      fontSize: 12,
+                      color: AppColors.grey.shade500,
+                    ),
                   ),
                 ],
               ),
@@ -550,7 +550,7 @@ class _ProductAssignmentPickerState extends State<ProductAssignmentPicker> {
       shrinkWrap: true,
       physics: const AlwaysScrollableScrollPhysics(),
       itemCount: products.length,
-      separatorBuilder: (context, index) => const SizedBox(height: 6),
+      separatorBuilder: (context, index) => AppSpacing.v6,
       itemBuilder: (context, index) {
         final p = products[index];
         return _buildProductCard(
@@ -608,9 +608,8 @@ class _ProductAssignmentPickerState extends State<ProductAssignmentPicker> {
                       child: Icon(
                         Icons.drag_handle,
                         size: 18,
-                        color: Theme.of(
-                          context,
-                        ).colorScheme.onSurface.withValues(alpha: 0.45),
+                        color: Theme.of(context).colorScheme.onSurface
+                            .withValues(alpha: 0.45),
                       ),
                     ),
                   ),
@@ -684,7 +683,7 @@ class _ProductAssignmentPickerState extends State<ProductAssignmentPicker> {
                     fontSize: 13,
                   ),
                 ),
-                const SizedBox(height: 3),
+                AppSpacing.v3,
                 Row(
                   children: [
                     // Effective Price
@@ -694,27 +693,27 @@ class _ProductAssignmentPickerState extends State<ProductAssignmentPicker> {
                         fontSize: 12,
                         fontWeight: FontWeight.bold,
                         color: product.isDiscounted
-                            ? Colors.green.shade600
+                            ? AppColors.green.shade600
                             : null,
                       ),
                     ),
                     if (product.isDiscounted) ...[
-                      const SizedBox(width: 6),
+                      AppSpacing.h6,
                       Text(
                         formatCurrency(product.amount),
                         style: const TextStyle(
                           fontSize: 11,
                           decoration: TextDecoration.lineThrough,
-                          color: Colors.grey,
+                          color: AppColors.grey,
                         ),
                       ),
                     ],
-                    const SizedBox(width: 8),
+                    AppSpacing.h8,
                     const Text(
                       '•',
-                      style: TextStyle(color: Colors.grey, fontSize: 10),
+                      style: TextStyle(color: AppColors.grey, fontSize: 10),
                     ),
-                    const SizedBox(width: 8),
+                    AppSpacing.h8,
                     // Product ID (short/mono)
                     Container(
                       padding: const EdgeInsets.symmetric(
@@ -722,7 +721,9 @@ class _ProductAssignmentPickerState extends State<ProductAssignmentPicker> {
                         vertical: 1,
                       ),
                       decoration: BoxDecoration(
-                        color: isDark ? Colors.black26 : Colors.grey.shade200,
+                        color: isDark
+                            ? AppColors.black26
+                            : AppColors.grey.shade200,
                         borderRadius: BorderRadius.circular(4),
                       ),
                       child: Text(
@@ -732,7 +733,7 @@ class _ProductAssignmentPickerState extends State<ProductAssignmentPicker> {
                         style: const TextStyle(
                           fontFamily: 'monospace',
                           fontSize: 11,
-                          color: Colors.grey,
+                          color: AppColors.grey,
                         ),
                       ),
                     ),
@@ -741,12 +742,12 @@ class _ProductAssignmentPickerState extends State<ProductAssignmentPicker> {
               ],
             ),
           ),
-          const SizedBox(width: 8),
+          AppSpacing.h8,
 
           // Tap Button (+ for Available, – for Assigned)
           if (!isAssigned)
             IconButton(
-              icon: const Icon(Icons.add_circle, color: Colors.green),
+              icon: const Icon(Icons.add_circle, color: AppColors.green),
               tooltip: AppLocalizations.of(context).addToCategory,
               visualDensity: VisualDensity.compact,
               onPressed: () => _addProduct(product.id),
@@ -757,7 +758,10 @@ class _ProductAssignmentPickerState extends State<ProductAssignmentPicker> {
               label: AppLocalizations.of(context).removeFromCategory,
               button: true,
               child: IconButton(
-                icon: const Icon(Icons.remove_circle, color: Colors.redAccent),
+                icon: const Icon(
+                  Icons.remove_circle,
+                  color: AppColors.redAccent,
+                ),
                 visualDensity: VisualDensity.compact,
                 onPressed: () => _removeProduct(product.id),
               ),
@@ -777,17 +781,17 @@ class _ProductAssignmentPickerState extends State<ProductAssignmentPicker> {
           alignment: Alignment.centerLeft,
           padding: const EdgeInsets.symmetric(horizontal: 16),
           decoration: BoxDecoration(
-            color: Colors.green.shade600,
+            color: AppColors.green.shade600,
             borderRadius: BorderRadius.circular(12),
           ),
           child: Row(
             children: [
-              const Icon(Icons.add_circle, color: Colors.white, size: 20),
-              const SizedBox(width: 8),
+              const Icon(Icons.add_circle, color: AppColors.white, size: 20),
+              AppSpacing.h8,
               Text(
                 AppLocalizations.of(context).assign,
                 style: const TextStyle(
-                  color: Colors.white,
+                  color: AppColors.white,
                   fontWeight: FontWeight.bold,
                   fontSize: 13,
                 ),
@@ -806,7 +810,7 @@ class _ProductAssignmentPickerState extends State<ProductAssignmentPicker> {
           alignment: Alignment.centerRight,
           padding: const EdgeInsets.symmetric(horizontal: 16),
           decoration: BoxDecoration(
-            color: Colors.red.shade600,
+            color: AppColors.red.shade600,
             borderRadius: BorderRadius.circular(12),
           ),
           child: Row(
@@ -815,13 +819,13 @@ class _ProductAssignmentPickerState extends State<ProductAssignmentPicker> {
               Text(
                 AppLocalizations.of(context).remove,
                 style: const TextStyle(
-                  color: Colors.white,
+                  color: AppColors.white,
                   fontWeight: FontWeight.bold,
                   fontSize: 13,
                 ),
               ),
-              const SizedBox(width: 8),
-              const Icon(Icons.remove_circle, color: Colors.white, size: 20),
+              AppSpacing.h8,
+              const Icon(Icons.remove_circle, color: AppColors.white, size: 20),
             ],
           ),
         ),

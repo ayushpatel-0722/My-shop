@@ -1,7 +1,9 @@
-import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:myshop/app/l10n/app_localizations.dart';
 import 'package:myshop/app/routes/app_router.dart';
+import 'package:myshop/core/constants/app_colors.dart';
+import 'package:myshop/core/constants/app_spacing.dart';
 
 /// Read-only "Customer Details" card (name, email, mobile).
 ///
@@ -45,7 +47,7 @@ class CustomerDetailsCard extends StatelessWidget {
                   size: 20,
                   color: theme.colorScheme.primary,
                 ),
-                const SizedBox(width: 8),
+                AppSpacing.h8,
                 Text(
                   AppLocalizations.of(context).customerDetails,
                   style: theme.textTheme.titleSmall?.copyWith(
@@ -54,7 +56,7 @@ class CustomerDetailsCard extends StatelessWidget {
                 ),
               ],
             ),
-            const SizedBox(height: 12),
+            AppSpacing.v12,
             _readOnlyRow(
               context,
               icon: Icons.person_outline,
@@ -62,7 +64,7 @@ class CustomerDetailsCard extends StatelessWidget {
               value: name,
               missing: name.trim().isEmpty,
             ),
-            const SizedBox(height: 8),
+            AppSpacing.v8,
             _readOnlyRow(
               context,
               icon: Icons.phone_outlined,
@@ -70,7 +72,7 @@ class CustomerDetailsCard extends StatelessWidget {
               value: mobile,
               missing: mobile.trim().isEmpty,
             ),
-            const SizedBox(height: 8),
+            AppSpacing.v8,
             _readOnlyRow(
               context,
               icon: Icons.email_outlined,
@@ -79,23 +81,23 @@ class CustomerDetailsCard extends StatelessWidget {
               missing: false,
             ),
             if (!isComplete) ...[
-              const SizedBox(height: 10),
+              AppSpacing.v10,
               Container(
                 key: const Key('customer-profile-warning'),
                 padding: const EdgeInsets.all(10),
                 decoration: BoxDecoration(
-                  color: Colors.amber.withValues(alpha: 0.15),
+                  color: AppColors.amber.withValues(alpha: 0.15),
                   borderRadius: BorderRadius.circular(8),
-                  border: Border.all(color: Colors.amber.shade700),
+                  border: Border.all(color: AppColors.amber.shade700),
                 ),
                 child: Row(
                   children: [
                     Icon(
                       Icons.warning_amber_rounded,
                       size: 18,
-                      color: Colors.amber.shade900,
+                      color: AppColors.amber.shade900,
                     ),
-                    const SizedBox(width: 8),
+                    AppSpacing.h8,
                     Expanded(
                       child: Text(
                         AppLocalizations.of(
@@ -130,7 +132,7 @@ class CustomerDetailsCard extends StatelessWidget {
     return Row(
       children: [
         Icon(icon, size: 17, color: theme.colorScheme.onSurfaceVariant),
-        const SizedBox(width: 10),
+        AppSpacing.h10,
         Text(
           label,
           style: TextStyle(
@@ -138,7 +140,7 @@ class CustomerDetailsCard extends StatelessWidget {
             color: theme.colorScheme.onSurface.withValues(alpha: 0.6),
           ),
         ),
-        const SizedBox(width: 12),
+        AppSpacing.h12,
         Expanded(
           child: Text(
             value.isEmpty ? '—' : value,

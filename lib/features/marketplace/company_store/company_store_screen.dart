@@ -1,11 +1,13 @@
 import 'dart:async';
 
 import 'package:collection/collection.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:myshop/app/l10n/app_localizations.dart';
+import 'package:myshop/core/constants/app_colors.dart';
+import 'package:myshop/core/constants/app_spacing.dart';
 import 'package:myshop/core/widgets/app_toast.dart';
 import 'package:myshop/features/product/widgets/add_on_sheet.dart';
 
@@ -80,6 +82,16 @@ class _CompanyStoreScreenState extends State<CompanyStoreScreen> {
 
   final ScrollController _scrollCtrl = ScrollController();
 
+  // The store's streams are opened once, when the store is resolved. Calling
+  // repo.*() inside build() would hand every StreamBuilder a new stream on
+  // each rebuild (scroll pagination, filters), resubscribing and flickering.
+  Stream<List<Product>>? _productsStream;
+  Stream<List<Category>>? _categoriesStream;
+  Stream<List<OfferBanner>>? _bannersStream;
+  Stream<List<Voucher>>? _vouchersStream;
+  Stream<List<Review>>? _reviewsStream;
+  Stream<List<Order>>? _ordersStream;
+
   @override
   void initState() {
     super.initState();
@@ -113,6 +125,14 @@ class _CompanyStoreScreenState extends State<CompanyStoreScreen> {
             .where((c) => c.name.toLowerCase() == widget.slug.toLowerCase())
             .firstOrNull;
     if (mounted) {
+      if (c != null) {
+        _productsStream = repo.products(companyId: c.id);
+        _categoriesStream = repo.categories(companyId: c.id);
+        _bannersStream = repo.offerBanners(c.id);
+        _vouchersStream = repo.vouchers(c.id);
+        _reviewsStream = repo.reviews(c.id);
+        _ordersStream = repo.orders(companyId: c.id);
+      }
       setState(() {
         _company = c;
         _loadingStore = false;
@@ -173,10 +193,10 @@ class _CompanyStoreScreenState extends State<CompanyStoreScreen> {
       return Scaffold(
         backgroundColor: AppTheme.backgroundLight,
         appBar: AppBar(
-          backgroundColor: Colors.white,
+          backgroundColor: AppColors.white,
           elevation: 0,
           leading: BackButton(
-            color: const Color(0xFF1E2229),
+            color: AppColors.textPrimary,
             onPressed: () {
               if (Navigator.of(context).canPop()) {
                 Navigator.of(context).pop();
@@ -195,24 +215,27 @@ class _CompanyStoreScreenState extends State<CompanyStoreScreen> {
                 const Icon(
                   Icons.store_mall_directory_outlined,
                   size: 64,
-                  color: Colors.grey,
+                  color: AppColors.grey,
                 ),
-                const SizedBox(height: 16),
+                AppSpacing.v16,
                 const Text(
                   'Store Unavailable',
                   style: TextStyle(
                     fontSize: 20,
                     fontWeight: FontWeight.bold,
-                    color: Color(0xFF1E2229),
+                    color: AppColors.textPrimary,
                   ),
                 ),
-                const SizedBox(height: 8),
+                AppSpacing.v8,
                 Text(
                   'The requested store could not be found or is temporarily unavailable.',
                   textAlign: TextAlign.center,
-                  style: TextStyle(fontSize: 14, color: Colors.grey.shade600),
+                  style: TextStyle(
+                    fontSize: 14,
+                    color: AppColors.grey.shade600,
+                  ),
                 ),
-                const SizedBox(height: 24),
+                AppSpacing.v24,
                 ElevatedButton(
                   onPressed: () => context.go(AppRoutes.home),
                   child: const Text('Explore Other Stores'),
@@ -228,10 +251,10 @@ class _CompanyStoreScreenState extends State<CompanyStoreScreen> {
       return Scaffold(
         backgroundColor: AppTheme.backgroundLight,
         appBar: AppBar(
-          backgroundColor: Colors.white,
+          backgroundColor: AppColors.white,
           elevation: 0,
           leading: BackButton(
-            color: const Color(0xFF1E2229),
+            color: AppColors.textPrimary,
             onPressed: () {
               if (Navigator.of(context).canPop()) {
                 Navigator.of(context).pop();
@@ -246,11 +269,11 @@ class _CompanyStoreScreenState extends State<CompanyStoreScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                SizedBox(height: 12),
+                AppSpacing.v12,
                 M3BannerSkeleton(),
-                SizedBox(height: 18),
+                AppSpacing.v18,
                 M3CategoryRailSkeleton(),
-                SizedBox(height: 18),
+                AppSpacing.v18,
                 M3ProductGridSkeleton(itemCount: 4),
               ],
             ),
@@ -283,7 +306,7 @@ class _CompanyStoreScreenState extends State<CompanyStoreScreen> {
             ? null
             : const MarketplaceBottomNav(currentIndex: 0),
         body: StreamBuilder<List<Product>>(
-          stream: repo.products(companyId: company.id),
+          stream: _productsStream,
           builder: (context, productSnap) {
             if (productSnap.connectionState == ConnectionState.waiting &&
                 !productSnap.hasData) {
@@ -292,11 +315,11 @@ class _CompanyStoreScreenState extends State<CompanyStoreScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      SizedBox(height: 12),
+                      AppSpacing.v12,
                       M3BannerSkeleton(),
-                      SizedBox(height: 18),
+                      AppSpacing.v18,
                       M3CategoryRailSkeleton(),
-                      SizedBox(height: 18),
+                      AppSpacing.v18,
                       M3ProductGridSkeleton(itemCount: 4),
                     ],
                   ),
@@ -305,19 +328,19 @@ class _CompanyStoreScreenState extends State<CompanyStoreScreen> {
             }
             final allProducts = productSnap.data ?? const <Product>[];
             return StreamBuilder<List<Category>>(
-              stream: repo.categories(companyId: company.id),
+              stream: _categoriesStream,
               builder: (context, catSnap) {
                 // Admin-defined category order (Category.sortOrder per level).
                 final categories = CategoryHierarchy.sortedByOrder(
                   catSnap.data ?? const <Category>[],
                 );
                 return StreamBuilder<List<OfferBanner>>(
-                  stream: repo.offerBanners(company.id),
+                  stream: _bannersStream,
                   builder: (context, bannerSnap) {
                     final offerBanners =
                         bannerSnap.data ?? const <OfferBanner>[];
                     return StreamBuilder<List<Voucher>>(
-                      stream: repo.vouchers(company.id),
+                      stream: _vouchersStream,
                       builder: (context, voucherSnap) {
                         final activeVouchers =
                             (voucherSnap.data ?? const <Voucher>[])
@@ -328,11 +351,11 @@ class _CompanyStoreScreenState extends State<CompanyStoreScreen> {
                                 )
                                 .toList();
                         return StreamBuilder<List<Review>>(
-                          stream: repo.reviews(company.id),
+                          stream: _reviewsStream,
                           builder: (context, reviewSnap) {
                             final reviews = reviewSnap.data ?? const <Review>[];
                             return StreamBuilder<List<Order>>(
-                              stream: repo.orders(companyId: company.id),
+                              stream: _ordersStream,
                               builder: (context, orderSnap) {
                                 final orders =
                                     orderSnap.data ?? const <Order>[];
@@ -367,14 +390,17 @@ class _CompanyStoreScreenState extends State<CompanyStoreScreen> {
   // ---------------------------------------------------------------------------
   PreferredSizeWidget _buildAppBar(BuildContext context, Company company) {
     return AppBar(
-      backgroundColor: Colors.white,
-      surfaceTintColor: Colors.transparent,
+      backgroundColor: AppColors.white,
+      surfaceTintColor: AppColors.transparent,
       elevation: 0.5,
       shadowColor: const Color.fromRGBO(0, 0, 0, 0.08),
       automaticallyImplyLeading: false,
       titleSpacing: 0,
       leading: IconButton(
-        icon: const Icon(Icons.arrow_back_rounded, color: Color(0xFF1E2229)),
+        icon: const Icon(
+          Icons.arrow_back_rounded,
+          color: AppColors.textPrimary,
+        ),
         tooltip: AppLocalizations.of(context).back,
         onPressed: () {
           if (context.canPop()) {
@@ -389,13 +415,13 @@ class _CompanyStoreScreenState extends State<CompanyStoreScreen> {
         style: const TextStyle(
           fontSize: 17,
           fontWeight: FontWeight.w800,
-          color: Color(0xFF1E2229),
+          color: AppColors.textPrimary,
         ),
       ),
       actions: [
         const BackToAdminButton(),
         IconButton(
-          icon: const Icon(Icons.search, color: Color(0xFF1E2229)),
+          icon: const Icon(Icons.search, color: AppColors.textPrimary),
           tooltip: AppLocalizations.of(context).searchInThisStore,
           onPressed: () => context.push(
             '${AppRoutes.search}?companyId=${company.id}&name=${Uri.encodeComponent(company.name)}',
@@ -404,7 +430,7 @@ class _CompanyStoreScreenState extends State<CompanyStoreScreen> {
         IconButton(
           icon: const Icon(
             Icons.rate_review_outlined,
-            color: Color(0xFF1E2229),
+            color: AppColors.textPrimary,
           ),
           tooltip: AppLocalizations.of(context).storeReviews,
           onPressed: () => context.push(
@@ -420,15 +446,15 @@ class _CompanyStoreScreenState extends State<CompanyStoreScreen> {
                 label: Text(
                   '$count',
                   style: const TextStyle(
-                    color: Colors.white,
+                    color: AppColors.white,
                     fontWeight: FontWeight.bold,
                     fontSize: 10,
                   ),
                 ),
-                backgroundColor: const Color(0xFFFF5247),
+                backgroundColor: AppColors.primary,
                 child: const Icon(
                   Icons.shopping_cart_outlined,
-                  color: Color(0xFF1E2229),
+                  color: AppColors.textPrimary,
                 ),
               ),
               tooltip: AppLocalizations.of(context).cart,
@@ -443,7 +469,7 @@ class _CompanyStoreScreenState extends State<CompanyStoreScreen> {
             );
           },
         ),
-        const SizedBox(width: 6),
+        AppSpacing.h6,
       ],
     );
   }
@@ -463,6 +489,7 @@ class _CompanyStoreScreenState extends State<CompanyStoreScreen> {
   ) {
     return ListView(
       controller: _scrollCtrl,
+      scrollCacheExtent: const ScrollCacheExtent.pixels(1000),
       padding: const EdgeInsets.only(bottom: 24),
       children: [
         if (context.isDesktop)
@@ -484,13 +511,13 @@ class _CompanyStoreScreenState extends State<CompanyStoreScreen> {
                       Icon(
                         Icons.arrow_back_rounded,
                         size: 16,
-                        color: Color(0xFF64748B),
+                        color: AppColors.slate500,
                       ),
-                      SizedBox(width: 4),
+                      AppSpacing.h4,
                       Text(
                         'Back',
                         style: TextStyle(
-                          color: Color(0xFF64748B),
+                          color: AppColors.slate500,
                           fontWeight: FontWeight.w600,
                           fontSize: 13,
                         ),
@@ -500,14 +527,14 @@ class _CompanyStoreScreenState extends State<CompanyStoreScreen> {
                 ),
                 const Padding(
                   padding: EdgeInsets.symmetric(horizontal: 10),
-                  child: Text('•', style: TextStyle(color: Color(0xFFCBD5E1))),
+                  child: Text('•', style: TextStyle(color: AppColors.slate300)),
                 ),
                 InkWell(
                   onTap: () => context.go(AppRoutes.home),
                   child: const Text(
                     'Home',
                     style: TextStyle(
-                      color: Color(0xFF64748B),
+                      color: AppColors.slate500,
                       fontSize: 13,
                       fontWeight: FontWeight.w500,
                     ),
@@ -518,13 +545,13 @@ class _CompanyStoreScreenState extends State<CompanyStoreScreen> {
                   child: Icon(
                     Icons.chevron_right,
                     size: 15,
-                    color: Color(0xFF94A3B8),
+                    color: AppColors.slate400,
                   ),
                 ),
                 Text(
                   company.name,
                   style: const TextStyle(
-                    color: Color(0xFF1E2229),
+                    color: AppColors.textPrimary,
                     fontSize: 13,
                     fontWeight: FontWeight.w700,
                   ),
@@ -541,9 +568,9 @@ class _CompanyStoreScreenState extends State<CompanyStoreScreen> {
                       vertical: 6,
                     ),
                     decoration: BoxDecoration(
-                      color: const Color(0xFFF1F5F9),
+                      color: AppColors.slate100,
                       borderRadius: BorderRadius.circular(20),
-                      border: Border.all(color: const Color(0xFFE2E8F0)),
+                      border: Border.all(color: AppColors.slate200),
                     ),
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
@@ -551,14 +578,14 @@ class _CompanyStoreScreenState extends State<CompanyStoreScreen> {
                         const Icon(
                           Icons.search,
                           size: 16,
-                          color: Color(0xFFFF5247),
+                          color: AppColors.primary,
                         ),
-                        const SizedBox(width: 6),
+                        AppSpacing.h6,
                         Text(
                           'Search in ${company.name}',
                           style: const TextStyle(
                             fontSize: 12.5,
-                            color: Color(0xFF64748B),
+                            color: AppColors.slate500,
                             fontWeight: FontWeight.w600,
                           ),
                         ),
@@ -577,7 +604,7 @@ class _CompanyStoreScreenState extends State<CompanyStoreScreen> {
           stats: StoreStats.fromReviews(reviews),
         ),
 
-        const SizedBox(height: 16),
+        AppSpacing.v16,
 
         // 2. Company offer banner carousel.
         if (offerBanners.any((b) => b.image.trim().isNotEmpty) ||
@@ -589,11 +616,12 @@ class _CompanyStoreScreenState extends State<CompanyStoreScreen> {
             vouchers: vouchers,
             controller: _carouselCtrl,
             page: _carouselIndex,
-            onPageChanged: (i) => setState(() => _carouselIndex = i),
+            // The carousel paints its own dots; no need to rebuild the whole page.
+            onPageChanged: (i) => _carouselIndex = i,
             onClaimVoucher: (code) => _handleClaimVoucher(context, code),
             onBannerTap: (banner) => _openBannerTarget(context, banner),
           ),
-          const SizedBox(height: 16),
+          AppSpacing.v16,
         ],
 
         // 3. Offers from this store coupon row.
@@ -602,7 +630,7 @@ class _CompanyStoreScreenState extends State<CompanyStoreScreen> {
             vouchers: vouchers,
             onClaimVoucher: (code) => _handleClaimVoucher(context, code),
           ),
-          const SizedBox(height: 16),
+          AppSpacing.v16,
         ],
 
         // 4. Horizontal category filter pills row (All, Category 1, Category 2, ...).
@@ -681,7 +709,7 @@ class _CompanyStoreScreenState extends State<CompanyStoreScreen> {
             padding: const EdgeInsets.symmetric(horizontal: 16),
             physics: const BouncingScrollPhysics(),
             itemCount: activeCategories.length + 1,
-            separatorBuilder: (_, _) => const SizedBox(width: 8),
+            separatorBuilder: (_, _) => AppSpacing.h8,
             itemBuilder: (context, index) {
               if (index == 0) {
                 final isSelected = _selectedCategoryId == null;
@@ -705,7 +733,7 @@ class _CompanyStoreScreenState extends State<CompanyStoreScreen> {
             },
           ),
         ),
-        const SizedBox(height: 16),
+        AppSpacing.v16,
       ],
     );
   }
@@ -804,16 +832,16 @@ class _CompanyStoreScreenState extends State<CompanyStoreScreen> {
                 color: Color(0xFFE8590C),
                 size: 20,
               ),
-              const SizedBox(width: 6),
+              AppSpacing.h6,
               Text(
                 AppLocalizations.of(context).trendingNow,
                 style: const TextStyle(
                   fontSize: 16,
                   fontWeight: FontWeight.w800,
-                  color: Color(0xFF1E2229),
+                  color: AppColors.textPrimary,
                 ),
               ),
-              const SizedBox(width: 6),
+              AppSpacing.h6,
               Flexible(
                 child: Text(
                   AppLocalizations.of(context).msgIn(company.name),
@@ -828,7 +856,7 @@ class _CompanyStoreScreenState extends State<CompanyStoreScreen> {
             ],
           ),
         ),
-        const SizedBox(height: 12),
+        AppSpacing.v12,
         if (context.isDesktop)
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -876,7 +904,7 @@ class _CompanyStoreScreenState extends State<CompanyStoreScreen> {
               physics: const BouncingScrollPhysics(),
               padding: const EdgeInsets.symmetric(horizontal: 16),
               itemCount: products.length,
-              separatorBuilder: (_, _) => const SizedBox(width: 14),
+              separatorBuilder: (_, _) => AppSpacing.h14,
               itemBuilder: (context, i) => SizedBox(
                 width: 165,
                 child: ProductCard(
@@ -889,7 +917,7 @@ class _CompanyStoreScreenState extends State<CompanyStoreScreen> {
               ),
             ),
           ),
-        const SizedBox(height: 24),
+        AppSpacing.v24,
       ],
     );
   }
@@ -924,11 +952,11 @@ class _CompanyStoreScreenState extends State<CompanyStoreScreen> {
             style: const TextStyle(
               fontSize: 16,
               fontWeight: FontWeight.w800,
-              color: Color(0xFF1E2229),
+              color: AppColors.textPrimary,
             ),
           ),
         ),
-        const SizedBox(height: 10),
+        AppSpacing.v10,
 
         // Filter pills — same chip style as the Category Explorer.
         SingleChildScrollView(
@@ -948,7 +976,7 @@ class _CompanyStoreScreenState extends State<CompanyStoreScreen> {
                       : ProductSort.priceAsc;
                 }),
               ),
-              const SizedBox(width: 8),
+              AppSpacing.h8,
               _FilterPill(
                 key: const Key('filter-pill-rating'),
                 label: AppLocalizations.of(context).rating,
@@ -959,7 +987,7 @@ class _CompanyStoreScreenState extends State<CompanyStoreScreen> {
                       : ProductSort.rating,
                 ),
               ),
-              const SizedBox(width: 8),
+              AppSpacing.h8,
               _FilterPill(
                 key: const Key('filter-pill-instock'),
                 label: AppLocalizations.of(context).inStock3,
@@ -969,7 +997,7 @@ class _CompanyStoreScreenState extends State<CompanyStoreScreen> {
             ],
           ),
         ),
-        const SizedBox(height: 14),
+        AppSpacing.v14,
 
         if (allProducts.isEmpty)
           Padding(
@@ -977,7 +1005,7 @@ class _CompanyStoreScreenState extends State<CompanyStoreScreen> {
             child: Center(
               child: Text(
                 AppLocalizations.of(context).thisStoreHasNoProductsYet,
-                style: const TextStyle(color: Color(0xFF94A3B8)),
+                style: const TextStyle(color: AppColors.slate400),
               ),
             ),
           )
@@ -987,7 +1015,7 @@ class _CompanyStoreScreenState extends State<CompanyStoreScreen> {
             child: Center(
               child: Text(
                 AppLocalizations.of(context).noProductsMatchTheseFilters,
-                style: const TextStyle(color: Color(0xFF94A3B8)),
+                style: const TextStyle(color: AppColors.slate400),
               ),
             ),
           )
@@ -1037,12 +1065,11 @@ class _CompanyStoreScreenState extends State<CompanyStoreScreen> {
             padding: const EdgeInsets.only(top: 12),
             child: Center(
               child: Text(
-                AppLocalizations.of(
-                  context,
-                ).scrollForMoreLeft('${filtered.length - visible.length}'),
+                AppLocalizations.of(context)
+                    .scrollForMoreLeft('${filtered.length - visible.length}'),
                 style: const TextStyle(
                   fontSize: 11.5,
-                  color: Color(0xFF94A3B8),
+                  color: AppColors.slate400,
                 ),
               ),
             ),
@@ -1078,7 +1105,7 @@ class _ShopInfoCard extends StatelessWidget {
     const labelStyle = TextStyle(
       fontSize: 13,
       fontWeight: FontWeight.w600,
-      color: Color(0xFF334155),
+      color: AppColors.slate700,
     );
     final actionStyle = TextStyle(
       fontSize: 12.5,
@@ -1100,10 +1127,10 @@ class _ShopInfoCard extends StatelessWidget {
         padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
         child: Row(
           children: [
-            Icon(icon, size: 18, color: const Color(0xFF475569)),
-            const SizedBox(width: 10),
+            Icon(icon, size: 18, color: AppColors.slate600),
+            AppSpacing.h10,
             Expanded(child: label),
-            const SizedBox(width: 8),
+            AppSpacing.h8,
             trailing,
           ],
         ),
@@ -1159,7 +1186,7 @@ class _ShopInfoCard extends StatelessWidget {
           trailing: const Icon(
             Icons.chevron_right,
             size: 20,
-            color: Color(0xFF94A3B8),
+            color: AppColors.slate400,
           ),
           onTap: () => context.push(
             AppRoutes.reviews.replaceFirst(':companyId', company.id),
@@ -1171,7 +1198,7 @@ class _ShopInfoCard extends StatelessWidget {
       key: const Key('store-info-card'),
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
       decoration: BoxDecoration(
-        border: Border.all(color: const Color(0xFFE2E8F0)),
+        border: Border.all(color: AppColors.slate200),
         borderRadius: BorderRadius.circular(12),
       ),
       child: Column(children: rows),
@@ -1225,8 +1252,8 @@ class _ShopDetailsBlock extends StatelessWidget {
                   begin: Alignment.topCenter,
                   end: Alignment.bottomCenter,
                   colors: [
-                    Colors.black.withValues(alpha: 0.0),
-                    Colors.black.withValues(alpha: 0.45),
+                    AppColors.black.withValues(alpha: 0.0),
+                    AppColors.black.withValues(alpha: 0.45),
                   ],
                 ),
               ),
@@ -1242,7 +1269,7 @@ class _ShopDetailsBlock extends StatelessWidget {
                     height: 82,
                     decoration: const BoxDecoration(
                       shape: BoxShape.circle,
-                      color: Colors.white,
+                      color: AppColors.white,
                       boxShadow: [
                         BoxShadow(
                           color: Color.fromRGBO(0, 0, 0, 0.15),
@@ -1254,7 +1281,7 @@ class _ShopDetailsBlock extends StatelessWidget {
                     padding: const EdgeInsets.all(3.5),
                     child: CircleAvatar(
                       key: const Key('store-logo'),
-                      backgroundColor: const Color(0xFFFFEBEA),
+                      backgroundColor: AppColors.primarySoft,
                       child: ClipOval(
                         child: hasLogo
                             ? Image.network(
@@ -1275,13 +1302,13 @@ class _ShopDetailsBlock extends StatelessWidget {
                       child: Container(
                         padding: const EdgeInsets.all(1.5),
                         decoration: const BoxDecoration(
-                          color: Colors.white,
+                          color: AppColors.white,
                           shape: BoxShape.circle,
                         ),
                         child: const Icon(
                           Icons.verified,
                           size: 20,
-                          color: Color(0xFF3D38D9),
+                          color: AppColors.secondary,
                         ),
                       ),
                     ),
@@ -1290,7 +1317,7 @@ class _ShopDetailsBlock extends StatelessWidget {
             ),
           ],
         ),
-        const SizedBox(height: 42),
+        AppSpacing.v42,
 
         // Name + verified badge (Left-Aligned).
         Padding(
@@ -1306,13 +1333,13 @@ class _ShopDetailsBlock extends StatelessWidget {
                   style: const TextStyle(
                     fontSize: 22,
                     fontWeight: FontWeight.w800,
-                    color: Color(0xFF1E2229),
+                    color: AppColors.textPrimary,
                     letterSpacing: -0.3,
                   ),
                 ),
               ),
               if (company.isVerified) ...[
-                const SizedBox(width: 8),
+                AppSpacing.h8,
                 Container(
                   key: const Key('verified-badge'),
                   padding: const EdgeInsets.symmetric(
@@ -1329,13 +1356,13 @@ class _ShopDetailsBlock extends StatelessWidget {
                       const Icon(
                         Icons.check_circle_rounded,
                         size: 12,
-                        color: Colors.white,
+                        color: AppColors.white,
                       ),
-                      const SizedBox(width: 3),
+                      AppSpacing.h3,
                       Text(
                         AppLocalizations.of(context).verified,
                         style: const TextStyle(
-                          color: Colors.white,
+                          color: AppColors.white,
                           fontSize: 10.5,
                           fontWeight: FontWeight.w800,
                         ),
@@ -1355,7 +1382,7 @@ class _ShopDetailsBlock extends StatelessWidget {
               style: const TextStyle(fontSize: 12.5, color: Color(0xFF6C757D)),
             ),
           ),
-        const SizedBox(height: 6),
+        AppSpacing.v6,
 
         // Rating row (tappable → all reviews) • Open/Closed pill (Left-Aligned).
         Padding(
@@ -1380,19 +1407,18 @@ class _ShopDetailsBlock extends StatelessWidget {
                         size: 16.5,
                         color: Color(0xFFFFB800),
                       ),
-                      const SizedBox(width: 3),
+                      AppSpacing.h3,
                       Text(
                         stats.ratingLabel,
                         style: const TextStyle(
                           fontWeight: FontWeight.w800,
                           fontSize: 13,
-                          color: Color(0xFF1E2229),
+                          color: AppColors.textPrimary,
                         ),
                       ),
                       Text(
-                        AppLocalizations.of(
-                          context,
-                        ).reviewsCount(stats.reviewCount),
+                        AppLocalizations.of(context)
+                            .reviewsCount(stats.reviewCount),
                         style: const TextStyle(
                           color: Color(0xFF6C757D),
                           fontSize: 12,
@@ -1403,7 +1429,7 @@ class _ShopDetailsBlock extends StatelessWidget {
                 ),
                 const Text(
                   '•',
-                  style: TextStyle(color: Color(0xFFCBD5E1), fontSize: 13),
+                  style: TextStyle(color: AppColors.slate300, fontSize: 13),
                 ),
               ],
 
@@ -1412,9 +1438,7 @@ class _ShopDetailsBlock extends StatelessWidget {
                 key: const Key('open-closed-pill'),
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                 decoration: BoxDecoration(
-                  color: open
-                      ? const Color(0xFFE6F7F2)
-                      : const Color(0xFFFFEBEA),
+                  color: open ? const Color(0xFFE6F7F2) : AppColors.primarySoft,
                   borderRadius: BorderRadius.circular(20),
                   border: Border.all(
                     color: open
@@ -1432,7 +1456,7 @@ class _ShopDetailsBlock extends StatelessWidget {
                           ? const Color(0xFF0CA678)
                           : const Color(0xFFE03131),
                     ),
-                    const SizedBox(width: 4),
+                    AppSpacing.h4,
                     Text(
                       open ? openLabel : closedLabel,
                       style: TextStyle(
@@ -1484,23 +1508,21 @@ class _ShopDetailsBlock extends StatelessWidget {
       icon = Icons.storefront_outlined;
       iconColor = const Color(0xFF0F766E);
       label = hasMinOrder
-          ? AppLocalizations.of(
-              context,
-            ).selfPickupOnlyMinOrder(minOrderFormatted)
+          ? AppLocalizations.of(context)
+                .selfPickupOnlyMinOrder(minOrderFormatted)
           : AppLocalizations.of(context).selfPickupOnly;
     } else if (company.allowsHomeDelivery) {
       // Home delivery allowed
       icon = Icons.local_shipping_outlined;
       iconColor = const Color(0xFFE03131);
       label = hasMinOrder
-          ? AppLocalizations.of(
-              context,
-            ).homeDeliveryAvailableMinOrder(minOrderFormatted)
+          ? AppLocalizations.of(context)
+                .homeDeliveryAvailableMinOrder(minOrderFormatted)
           : AppLocalizations.of(context).homeDeliveryAvailableNoMinOrder;
     } else {
       // Neither or fallback
       icon = Icons.storefront_outlined;
-      iconColor = const Color(0xFF64748B);
+      iconColor = AppColors.slate500;
       label = AppLocalizations.of(context).storefrontService;
     }
 
@@ -1510,14 +1532,14 @@ class _ShopDetailsBlock extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
         decoration: BoxDecoration(
-          color: const Color(0xFFF1F5F9),
+          color: AppColors.slate100,
           borderRadius: BorderRadius.circular(8),
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
             Icon(icon, color: iconColor, size: 16),
-            const SizedBox(width: 5),
+            AppSpacing.h5,
             Flexible(
               child: Text(
                 label,
@@ -1526,15 +1548,15 @@ class _ShopDetailsBlock extends StatelessWidget {
                 style: const TextStyle(
                   fontSize: 11.5,
                   fontWeight: FontWeight.w600,
-                  color: Color(0xFF334155),
+                  color: AppColors.slate700,
                 ),
               ),
             ),
-            const SizedBox(width: 4),
+            AppSpacing.h4,
             const Icon(
               Icons.keyboard_arrow_down,
               size: 14,
-              color: Color(0xFF64748B),
+              color: AppColors.slate500,
             ),
           ],
         ),
@@ -1545,7 +1567,7 @@ class _ShopDetailsBlock extends StatelessWidget {
   Widget _bannerFallback() => Container(
     decoration: const BoxDecoration(
       gradient: LinearGradient(
-        colors: [Color(0xFF7A1414), Color(0xFFB3261E)],
+        colors: [Color(0xFF7A1414), AppColors.errorDeep],
         begin: Alignment.topLeft,
         end: Alignment.bottomRight,
       ),
@@ -1554,7 +1576,7 @@ class _ShopDetailsBlock extends StatelessWidget {
       child: Icon(
         Icons.storefront,
         size: 44,
-        color: Colors.white.withValues(alpha: 0.6),
+        color: AppColors.white.withValues(alpha: 0.6),
       ),
     ),
   );
@@ -1564,12 +1586,12 @@ class _ShopDetailsBlock extends StatelessWidget {
         ? company.name.substring(0, 1).toUpperCase()
         : 'S';
     return Container(
-      color: const Color(0xFFFFEBEA),
+      color: AppColors.primarySoft,
       alignment: Alignment.center,
       child: Text(
         initial,
         style: const TextStyle(
-          color: Color(0xFFB3261E),
+          color: AppColors.errorDeep,
           fontSize: 30,
           fontWeight: FontWeight.w800,
         ),
@@ -1650,7 +1672,7 @@ class _OfferCarousel extends StatelessWidget {
           errorBuilder: (_, _, _) => Container(
             decoration: const BoxDecoration(
               gradient: LinearGradient(
-                colors: [Color(0xFF9E1B1B), Color(0xFFB3261E)],
+                colors: [Color(0xFF9E1B1B), AppColors.errorDeep],
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
               ),
@@ -1659,7 +1681,7 @@ class _OfferCarousel extends StatelessWidget {
               child: Icon(
                 Icons.local_offer_outlined,
                 size: 44,
-                color: Colors.white70,
+                color: AppColors.white70,
               ),
             ),
           ),
@@ -1672,31 +1694,28 @@ class _OfferCarousel extends StatelessWidget {
   Widget _voucherPage(BuildContext context, List<Voucher> vouchers) {
     final top = vouchers.first;
     final title = top.discountType == 'percentage'
-        ? AppLocalizations.of(
-            context,
-          ).flatOff(top.discountValue.toStringAsFixed(0))
+        ? AppLocalizations.of(context)
+              .flatOff(top.discountValue.toStringAsFixed(0))
         : top.discountType == 'free_shipping'
         ? AppLocalizations.of(context).freeDeliveryOnYourOrder
-        : AppLocalizations.of(
-            context,
-          ).flatOff2(top.discountValue.toStringAsFixed(0));
+        : AppLocalizations.of(context)
+              .flatOff2(top.discountValue.toStringAsFixed(0));
     final sub = top.minOrderAmt > 0
-        ? AppLocalizations.of(
-            context,
-          ).validOnOrdersOver(top.minOrderAmt.toStringAsFixed(0))
+        ? AppLocalizations.of(context)
+              .validOnOrdersOver(top.minOrderAmt.toStringAsFixed(0))
         : AppLocalizations.of(context).storeExclusiveDeal;
 
     return Container(
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(16),
         gradient: const LinearGradient(
-          colors: [Color(0xFF8A1414), Color(0xFFB3261E)],
+          colors: [Color(0xFF8A1414), AppColors.errorDeep],
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
         ),
         boxShadow: [
           BoxShadow(
-            color: const Color(0xFFB3261E).withValues(alpha: 0.25),
+            color: AppColors.errorDeep.withValues(alpha: 0.25),
             blurRadius: 14,
             offset: const Offset(0, 5),
           ),
@@ -1716,43 +1735,45 @@ class _OfferCarousel extends StatelessWidget {
                     vertical: 3,
                   ),
                   decoration: BoxDecoration(
-                    color: Colors.white.withValues(alpha: 0.22),
+                    color: AppColors.white.withValues(alpha: 0.22),
                     borderRadius: BorderRadius.circular(6),
                   ),
                   child: Text(
                     AppLocalizations.of(context).specialOffer,
                     style: const TextStyle(
-                      color: Colors.white,
+                      color: AppColors.white,
                       fontSize: 10,
                       fontWeight: FontWeight.w800,
                       letterSpacing: 0.5,
                     ),
                   ),
                 ),
-                const SizedBox(height: 7),
+                AppSpacing.v7,
                 Text(
                   title,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
-                    color: Colors.white,
+                    color: AppColors.white,
                     fontSize: 18,
                     fontWeight: FontWeight.w800,
                   ),
                 ),
-                const SizedBox(height: 3),
+                AppSpacing.v3,
                 Text(
-                  AppLocalizations.of(
-                    context,
-                  ).vouchersPlural11LiveOfferOtherLiveOffers(
-                    sub,
-                    vouchers.length,
-                  ),
+                  AppLocalizations.of(context)
+                      .vouchersPlural11LiveOfferOtherLiveOffers(
+                        sub,
+                        vouchers.length,
+                      ),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(color: Colors.white70, fontSize: 11.5),
+                  style: const TextStyle(
+                    color: AppColors.white70,
+                    fontSize: 11.5,
+                  ),
                 ),
-                const SizedBox(height: 9),
+                AppSpacing.v9,
                 InkWell(
                   onTap: () => onClaimVoucher(top.code),
                   child: Container(
@@ -1761,13 +1782,13 @@ class _OfferCarousel extends StatelessWidget {
                       vertical: 5,
                     ),
                     decoration: BoxDecoration(
-                      color: Colors.white,
+                      color: AppColors.white,
                       borderRadius: BorderRadius.circular(8),
                     ),
                     child: Text(
                       AppLocalizations.of(context).useCode(top.code),
                       style: const TextStyle(
-                        color: Color(0xFFB3261E),
+                        color: AppColors.errorDeep,
                         fontWeight: FontWeight.w800,
                         fontSize: 12,
                       ),
@@ -1777,15 +1798,19 @@ class _OfferCarousel extends StatelessWidget {
               ],
             ),
           ),
-          const SizedBox(width: 12),
+          AppSpacing.h12,
           Container(
             width: 68,
             height: 68,
             decoration: BoxDecoration(
-              color: Colors.white.withValues(alpha: 0.15),
+              color: AppColors.white.withValues(alpha: 0.15),
               shape: BoxShape.circle,
             ),
-            child: const Icon(Icons.local_offer, size: 34, color: Colors.white),
+            child: const Icon(
+              Icons.local_offer,
+              size: 34,
+              color: AppColors.white,
+            ),
           ),
         ],
       ),
@@ -1855,7 +1880,7 @@ class _CategoryShelf extends StatelessWidget {
                   style: TextStyle(
                     fontSize: isDesktop ? 18.5 : 16.5,
                     fontWeight: FontWeight.w700,
-                    color: isDark ? Colors.white : const Color(0xFF1E2229),
+                    color: isDark ? AppColors.white : AppColors.textPrimary,
                     letterSpacing: -0.2,
                   ),
                 ),
@@ -1879,16 +1904,16 @@ class _CategoryShelf extends StatelessWidget {
                           fontWeight: FontWeight.w600,
                           color: isDark
                               ? const Color(0xFFFF8A80)
-                              : const Color(0xFFB3261E),
+                              : AppColors.errorDeep,
                         ),
                       ),
-                      const SizedBox(width: 2),
+                      AppSpacing.h2,
                       Icon(
                         Icons.arrow_forward_rounded,
                         size: isDesktop ? 15 : 13,
                         color: isDark
                             ? const Color(0xFFFF8A80)
-                            : const Color(0xFFB3261E),
+                            : AppColors.errorDeep,
                       ),
                     ],
                   ),
@@ -1897,7 +1922,7 @@ class _CategoryShelf extends StatelessWidget {
             ],
           ),
         ),
-        const SizedBox(height: 10),
+        AppSpacing.v10,
 
         if (isDesktop)
           Padding(
@@ -1947,7 +1972,7 @@ class _CategoryShelf extends StatelessWidget {
               physics: const BouncingScrollPhysics(),
               padding: const EdgeInsets.symmetric(horizontal: 16),
               itemCount: products.length,
-              separatorBuilder: (_, _) => const SizedBox(width: 14),
+              separatorBuilder: (_, _) => AppSpacing.h14,
               itemBuilder: (context, i) => SizedBox(
                 width: 165,
                 child: ProductCard(
@@ -1961,7 +1986,7 @@ class _CategoryShelf extends StatelessWidget {
             ),
           ),
 
-        const SizedBox(height: 20),
+        AppSpacing.v20,
       ],
     );
   }
@@ -1988,10 +2013,10 @@ class _FilterPill extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
         decoration: BoxDecoration(
-          color: active ? const Color(0xFFFFEBEA) : Colors.white,
+          color: active ? AppColors.primarySoft : AppColors.white,
           borderRadius: BorderRadius.circular(8),
           border: Border.all(
-            color: active ? const Color(0xFFB3261E) : const Color(0xFFE2E6EC),
+            color: active ? AppColors.errorDeep : const Color(0xFFE2E6EC),
           ),
         ),
         child: Row(
@@ -2001,9 +2026,7 @@ class _FilterPill extends StatelessWidget {
               style: TextStyle(
                 fontSize: 11.5,
                 fontWeight: active ? FontWeight.bold : FontWeight.w600,
-                color: active
-                    ? const Color(0xFFB3261E)
-                    : const Color(0xFF495057),
+                color: active ? AppColors.errorDeep : const Color(0xFF495057),
               ),
             ),
           ],
@@ -2030,7 +2053,7 @@ class _CategoryChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: Colors.transparent,
+      color: AppColors.transparent,
       child: InkWell(
         onTap: onTap,
         borderRadius: BorderRadius.circular(20),
@@ -2039,18 +2062,16 @@ class _CategoryChip extends StatelessWidget {
           curve: Curves.easeInOut,
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
           decoration: BoxDecoration(
-            color: isSelected ? const Color(0xFFB3261E) : Colors.white,
+            color: isSelected ? AppColors.errorDeep : AppColors.white,
             borderRadius: BorderRadius.circular(20),
             border: Border.all(
-              color: isSelected
-                  ? const Color(0xFFB3261E)
-                  : const Color(0xFFE2E8F0),
+              color: isSelected ? AppColors.errorDeep : AppColors.slate200,
               width: 1,
             ),
             boxShadow: isSelected
                 ? [
                     BoxShadow(
-                      color: const Color(0xFFB3261E).withValues(alpha: 0.28),
+                      color: AppColors.errorDeep.withValues(alpha: 0.28),
                       blurRadius: 6,
                       offset: const Offset(0, 2),
                     ),
@@ -2069,7 +2090,7 @@ class _CategoryChip extends StatelessWidget {
               style: TextStyle(
                 fontSize: 13,
                 fontWeight: isSelected ? FontWeight.w700 : FontWeight.w600,
-                color: isSelected ? Colors.white : const Color(0xFF1E2229),
+                color: isSelected ? AppColors.white : AppColors.textPrimary,
                 letterSpacing: -0.1,
               ),
             ),
@@ -2103,22 +2124,22 @@ class _StoreCouponsSection extends StatelessWidget {
             children: [
               const Icon(
                 Icons.confirmation_number_outlined,
-                color: Color(0xFFB3261E),
+                color: AppColors.errorDeep,
                 size: 18,
               ),
-              const SizedBox(width: 6),
+              AppSpacing.h6,
               Text(
                 AppLocalizations.of(context).offersFromThisStore,
                 style: const TextStyle(
                   fontSize: 15,
                   fontWeight: FontWeight.w800,
-                  color: Color(0xFF1E2229),
+                  color: AppColors.textPrimary,
                 ),
               ),
             ],
           ),
         ),
-        const SizedBox(height: 10),
+        AppSpacing.v10,
         SizedBox(
           height: 90,
           child: ListView.separated(
@@ -2126,7 +2147,7 @@ class _StoreCouponsSection extends StatelessWidget {
             physics: const BouncingScrollPhysics(),
             padding: const EdgeInsets.symmetric(horizontal: 16),
             itemCount: vouchers.length,
-            separatorBuilder: (_, _) => const SizedBox(width: 10),
+            separatorBuilder: (_, _) => AppSpacing.h10,
             itemBuilder: (context, index) {
               final v = vouchers[index];
               return _StoreCouponCard(
@@ -2151,19 +2172,16 @@ class _StoreCouponCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final discountTitle = voucher.discountType == 'percentage'
-        ? AppLocalizations.of(
-            context,
-          ).off(voucher.discountValue.toStringAsFixed(0))
+        ? AppLocalizations.of(context)
+              .off(voucher.discountValue.toStringAsFixed(0))
         : voucher.discountType == 'free_shipping'
         ? AppLocalizations.of(context).freeDel
-        : AppLocalizations.of(
-            context,
-          ).off4(voucher.discountValue.toStringAsFixed(0));
+        : AppLocalizations.of(context)
+              .off4(voucher.discountValue.toStringAsFixed(0));
 
     final sub = voucher.minOrderAmt > 0
-        ? AppLocalizations.of(
-            context,
-          ).ordersOver(voucher.minOrderAmt.toStringAsFixed(0))
+        ? AppLocalizations.of(context)
+              .ordersOver(voucher.minOrderAmt.toStringAsFixed(0))
         : AppLocalizations.of(context).noMinOrder;
 
     final isFreeDel = voucher.discountType == 'free_shipping';
@@ -2172,9 +2190,9 @@ class _StoreCouponCard extends StatelessWidget {
       width: 218,
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: AppColors.white,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
+        border: Border.all(color: AppColors.slate200),
         boxShadow: const [
           BoxShadow(
             color: Color.fromRGBO(0, 0, 0, 0.03),
@@ -2197,11 +2215,11 @@ class _StoreCouponCard extends StatelessWidget {
                     fontWeight: FontWeight.w800,
                     color: isFreeDel
                         ? const Color(0xFF0F766E)
-                        : const Color(0xFFB3261E),
+                        : AppColors.errorDeep,
                     letterSpacing: -0.2,
                   ),
                 ),
-                const SizedBox(height: 2),
+                AppSpacing.v2,
                 Text(
                   sub,
                   maxLines: 1,
@@ -2211,7 +2229,7 @@ class _StoreCouponCard extends StatelessWidget {
                     color: Color(0xFF6C757D),
                   ),
                 ),
-                const SizedBox(height: 2),
+                AppSpacing.v2,
                 Text(
                   voucher.code.toUpperCase(),
                   style: const TextStyle(
@@ -2228,7 +2246,7 @@ class _StoreCouponCard extends StatelessWidget {
             height: 36,
             width: 1,
             margin: const EdgeInsets.symmetric(horizontal: 8),
-            color: const Color(0xFFE2E8F0),
+            color: AppColors.slate200,
           ),
           InkWell(
             onTap: onApply,
@@ -2236,7 +2254,7 @@ class _StoreCouponCard extends StatelessWidget {
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
               decoration: BoxDecoration(
-                color: const Color(0xFFFFEBEA),
+                color: AppColors.primarySoft,
                 borderRadius: BorderRadius.circular(8),
               ),
               child: Text(
@@ -2244,7 +2262,7 @@ class _StoreCouponCard extends StatelessWidget {
                 style: const TextStyle(
                   fontSize: 11.5,
                   fontWeight: FontWeight.w700,
-                  color: Color(0xFFB3261E),
+                  color: AppColors.errorDeep,
                 ),
               ),
             ),

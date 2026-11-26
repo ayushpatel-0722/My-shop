@@ -1,6 +1,8 @@
-import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:myshop/app/l10n/app_localizations.dart';
+import 'package:myshop/core/constants/app_colors.dart';
+import 'package:myshop/core/constants/app_spacing.dart';
 import 'package:myshop/core/widgets/app_toast.dart';
 
 import '../../../app/routes/app_router.dart';
@@ -107,9 +109,8 @@ class _AdminDeliveryChargesScreenState
                     child: Padding(
                       padding: const EdgeInsets.all(28),
                       child: Text(
-                        AppLocalizations.of(
-                          context,
-                        ).noDeliveryChargesMatchThisPincode,
+                        AppLocalizations.of(context)
+                            .noDeliveryChargesMatchThisPincode,
                       ),
                     ),
                   );
@@ -118,7 +119,7 @@ class _AdminDeliveryChargesScreenState
                 return ListView.separated(
                   padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
                   itemCount: filtered.length,
-                  separatorBuilder: (_, _) => const SizedBox(height: 8),
+                  separatorBuilder: (_, _) => AppSpacing.v8,
                   itemBuilder: (context, i) {
                     final item = filtered[i];
                     return _DeliveryChargeTile(
@@ -159,9 +160,8 @@ class _AdminDeliveryChargesScreenState
     ScaffoldMessenger.of(context).showAppToast(
       SnackBar(
         content: Text(
-          AppLocalizations.of(
-            context,
-          ).importedPincodesSuccessfully('${charges.length}'),
+          AppLocalizations.of(context)
+              .importedPincodesSuccessfully('${charges.length}'),
         ),
       ),
     );
@@ -183,7 +183,7 @@ class _AdminDeliveryChargesScreenState
             child: Text(AppLocalizations.of(context).cancel),
           ),
           FilledButton(
-            style: FilledButton.styleFrom(backgroundColor: Colors.red),
+            style: FilledButton.styleFrom(backgroundColor: AppColors.red),
             onPressed: () => Navigator.of(ctx).pop(true),
             child: Text(AppLocalizations.of(context).delete),
           ),
@@ -199,9 +199,8 @@ class _AdminDeliveryChargesScreenState
       ScaffoldMessenger.of(context).showAppToast(
         SnackBar(
           content: Text(
-            AppLocalizations.of(
-              context,
-            ).deliveryChargeForDeleted(charge.pincode),
+            AppLocalizations.of(context)
+                .deliveryChargeForDeleted(charge.pincode),
           ),
         ),
       );
@@ -263,7 +262,7 @@ class _DeliveryChargeTile extends StatelessWidget {
                   size: 24,
                 ),
               ),
-              const SizedBox(width: 12),
+              AppSpacing.h12,
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -277,7 +276,7 @@ class _DeliveryChargeTile extends StatelessWidget {
                             fontWeight: FontWeight.bold,
                           ),
                         ),
-                        const SizedBox(width: 8),
+                        AppSpacing.h8,
                         Container(
                           padding: const EdgeInsets.symmetric(
                             horizontal: 6,
@@ -285,8 +284,8 @@ class _DeliveryChargeTile extends StatelessWidget {
                           ),
                           decoration: BoxDecoration(
                             color: charge.isServiceable
-                                ? Colors.green.withValues(alpha: 0.12)
-                                : Colors.red.withValues(alpha: 0.12),
+                                ? AppColors.green.withValues(alpha: 0.12)
+                                : AppColors.red.withValues(alpha: 0.12),
                             borderRadius: BorderRadius.circular(6),
                           ),
                           child: Text(
@@ -295,8 +294,8 @@ class _DeliveryChargeTile extends StatelessWidget {
                                 : AppLocalizations.of(context).suspended,
                             style: TextStyle(
                               color: charge.isServiceable
-                                  ? Colors.green
-                                  : Colors.redAccent,
+                                  ? AppColors.green
+                                  : AppColors.redAccent,
                               fontSize: 10,
                               fontWeight: FontWeight.bold,
                             ),
@@ -304,7 +303,7 @@ class _DeliveryChargeTile extends StatelessWidget {
                         ),
                       ],
                     ),
-                    const SizedBox(height: 2),
+                    AppSpacing.v2,
                     Row(
                       children: [
                         if (charge.isFree || charge.charge == 0)
@@ -314,13 +313,13 @@ class _DeliveryChargeTile extends StatelessWidget {
                               vertical: 1,
                             ),
                             decoration: BoxDecoration(
-                              color: Colors.green.withValues(alpha: 0.15),
+                              color: AppColors.green.withValues(alpha: 0.15),
                               borderRadius: BorderRadius.circular(4),
                             ),
                             child: Text(
                               AppLocalizations.of(context).freeDelivery,
                               style: const TextStyle(
-                                color: Colors.green,
+                                color: AppColors.green,
                                 fontWeight: FontWeight.bold,
                                 fontSize: 11,
                               ),
@@ -332,7 +331,7 @@ class _DeliveryChargeTile extends StatelessWidget {
                             style: const TextStyle(
                               fontSize: 15,
                               fontWeight: FontWeight.bold,
-                              color: Colors.blueAccent,
+                              color: AppColors.blueAccent,
                             ),
                           ),
                       ],
@@ -345,7 +344,7 @@ class _DeliveryChargeTile extends StatelessWidget {
           if (charge.freeAboveAmount > 0 ||
               charge.minOrderAmount > 0 ||
               charge.estimatedDays.isNotEmpty) ...[
-            const SizedBox(height: 8),
+            AppSpacing.v8,
             Wrap(
               spacing: 8,
               runSpacing: 4,
@@ -354,18 +353,16 @@ class _DeliveryChargeTile extends StatelessWidget {
                   _detailPill(
                     context,
                     Icons.card_giftcard,
-                    AppLocalizations.of(
-                      context,
-                    ).freeOn2(formatCurrency(charge.freeAboveAmount)),
+                    AppLocalizations.of(context)
+                        .freeOn2(formatCurrency(charge.freeAboveAmount)),
                     isDark,
                   ),
                 if (charge.minOrderAmount > 0)
                   _detailPill(
                     context,
                     Icons.shopping_bag_outlined,
-                    AppLocalizations.of(
-                      context,
-                    ).min(formatCurrency(charge.minOrderAmount)),
+                    AppLocalizations.of(context)
+                        .min(formatCurrency(charge.minOrderAmount)),
                     isDark,
                   ),
                 if (charge.estimatedDays.isNotEmpty)
@@ -378,13 +375,13 @@ class _DeliveryChargeTile extends StatelessWidget {
               ],
             ),
           ],
-          const SizedBox(height: 8),
+          AppSpacing.v8,
           Divider(
             height: 1,
             thickness: 0.5,
             color: theme.dividerColor.withValues(alpha: 0.15),
           ),
-          const SizedBox(height: 6),
+          AppSpacing.v6,
           Row(
             mainAxisAlignment: MainAxisAlignment.end,
             children: [
@@ -398,7 +395,10 @@ class _DeliveryChargeTile extends StatelessWidget {
               IconButton(
                 visualDensity: VisualDensity.compact,
                 iconSize: 20,
-                icon: const Icon(Icons.delete_outline, color: Colors.redAccent),
+                icon: const Icon(
+                  Icons.delete_outline,
+                  color: AppColors.redAccent,
+                ),
                 tooltip: AppLocalizations.of(context).deleteDeliveryCharge,
                 onPressed: onDelete,
               ),
@@ -431,7 +431,7 @@ class _DeliveryChargeTile extends StatelessWidget {
               size: 26,
             ),
           ),
-          const SizedBox(width: 14),
+          AppSpacing.h14,
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -446,7 +446,7 @@ class _DeliveryChargeTile extends StatelessWidget {
                         fontWeight: FontWeight.bold,
                       ),
                     ),
-                    const SizedBox(width: 8),
+                    AppSpacing.h8,
                     Container(
                       padding: const EdgeInsets.symmetric(
                         horizontal: 8,
@@ -454,8 +454,8 @@ class _DeliveryChargeTile extends StatelessWidget {
                       ),
                       decoration: BoxDecoration(
                         color: charge.isServiceable
-                            ? Colors.green.withValues(alpha: 0.12)
-                            : Colors.red.withValues(alpha: 0.12),
+                            ? AppColors.green.withValues(alpha: 0.12)
+                            : AppColors.red.withValues(alpha: 0.12),
                         borderRadius: BorderRadius.circular(6),
                       ),
                       child: Text(
@@ -464,8 +464,8 @@ class _DeliveryChargeTile extends StatelessWidget {
                             : AppLocalizations.of(context).suspended,
                         style: TextStyle(
                           color: charge.isServiceable
-                              ? Colors.green
-                              : Colors.redAccent,
+                              ? AppColors.green
+                              : AppColors.redAccent,
                           fontSize: 10,
                           fontWeight: FontWeight.bold,
                         ),
@@ -473,7 +473,7 @@ class _DeliveryChargeTile extends StatelessWidget {
                     ),
                   ],
                 ),
-                const SizedBox(height: 4),
+                AppSpacing.v4,
                 Wrap(
                   spacing: 12,
                   crossAxisAlignment: WrapCrossAlignment.center,
@@ -485,13 +485,13 @@ class _DeliveryChargeTile extends StatelessWidget {
                           vertical: 1,
                         ),
                         decoration: BoxDecoration(
-                          color: Colors.green.withValues(alpha: 0.15),
+                          color: AppColors.green.withValues(alpha: 0.15),
                           borderRadius: BorderRadius.circular(4),
                         ),
                         child: Text(
                           AppLocalizations.of(context).freeDelivery,
                           style: const TextStyle(
-                            color: Colors.green,
+                            color: AppColors.green,
                             fontWeight: FontWeight.bold,
                             fontSize: 11,
                           ),
@@ -499,9 +499,8 @@ class _DeliveryChargeTile extends StatelessWidget {
                       )
                     else
                       Text(
-                        AppLocalizations.of(
-                          context,
-                        ).charge(formatCurrency(charge.charge)),
+                        AppLocalizations.of(context)
+                            .charge(formatCurrency(charge.charge)),
                         style: const TextStyle(
                           fontSize: 14,
                           fontWeight: FontWeight.bold,
@@ -509,22 +508,20 @@ class _DeliveryChargeTile extends StatelessWidget {
                       ),
                     if (charge.freeAboveAmount > 0 && !charge.isFree)
                       Text(
-                        AppLocalizations.of(
-                          context,
-                        ).freeOn(formatCurrency(charge.freeAboveAmount)),
+                        AppLocalizations.of(context)
+                            .freeOn(formatCurrency(charge.freeAboveAmount)),
                         style: const TextStyle(
                           fontSize: 12,
-                          color: Colors.grey,
+                          color: AppColors.grey,
                         ),
                       ),
                     if (charge.minOrderAmount > 0)
                       Text(
-                        AppLocalizations.of(
-                          context,
-                        ).minOrder(formatCurrency(charge.minOrderAmount)),
+                        AppLocalizations.of(context)
+                            .minOrder(formatCurrency(charge.minOrderAmount)),
                         style: const TextStyle(
                           fontSize: 12,
-                          color: Colors.grey,
+                          color: AppColors.grey,
                         ),
                       ),
                     if (charge.estimatedDays.isNotEmpty)
@@ -532,7 +529,7 @@ class _DeliveryChargeTile extends StatelessWidget {
                         AppLocalizations.of(context).eta(charge.estimatedDays),
                         style: const TextStyle(
                           fontSize: 12,
-                          color: Colors.grey,
+                          color: AppColors.grey,
                         ),
                       ),
                   ],
@@ -540,7 +537,7 @@ class _DeliveryChargeTile extends StatelessWidget {
               ],
             ),
           ),
-          const SizedBox(width: 12),
+          AppSpacing.h12,
           IconButton(
             icon: const Icon(Icons.edit_outlined, size: 20),
             tooltip: AppLocalizations.of(context).editDeliveryCharge,
@@ -550,7 +547,7 @@ class _DeliveryChargeTile extends StatelessWidget {
             icon: const Icon(
               Icons.delete_outline,
               size: 20,
-              color: Colors.redAccent,
+              color: AppColors.redAccent,
             ),
             tooltip: AppLocalizations.of(context).deleteDeliveryCharge,
             onPressed: onDelete,
@@ -569,15 +566,18 @@ class _DeliveryChargeTile extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
       decoration: BoxDecoration(
-        color: isDark ? Colors.white10 : Colors.grey.shade100,
+        color: isDark ? AppColors.white10 : AppColors.grey.shade100,
         borderRadius: BorderRadius.circular(6),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, size: 12, color: Colors.grey),
-          const SizedBox(width: 4),
-          Text(label, style: const TextStyle(fontSize: 11, color: Colors.grey)),
+          Icon(icon, size: 12, color: AppColors.grey),
+          AppSpacing.h4,
+          Text(
+            label,
+            style: const TextStyle(fontSize: 11, color: AppColors.grey),
+          ),
         ],
       ),
     );
@@ -598,22 +598,22 @@ class _EmptyDeliveryCharges extends StatelessWidget {
           const Icon(
             Icons.local_shipping_outlined,
             size: 64,
-            color: Colors.grey,
+            color: AppColors.grey,
           ),
-          const SizedBox(height: 16),
+          AppSpacing.v16,
           Text(
             AppLocalizations.of(context).noDeliveryPincodesConfigured,
             style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
           ),
-          const SizedBox(height: 8),
+          AppSpacing.v8,
           Text(
             AppLocalizations.of(
               context,
             ).addPincodesToDefineDeliveryFeesFreeDeliveryRulesOrMinimumOrderLimits,
-            style: const TextStyle(color: Colors.grey),
+            style: const TextStyle(color: AppColors.grey),
             textAlign: TextAlign.center,
           ),
-          const SizedBox(height: 16),
+          AppSpacing.v16,
           FilledButton.icon(
             icon: const Icon(Icons.add),
             label: Text(AppLocalizations.of(context).addDeliveryCharge),

@@ -1,4 +1,6 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:myshop/core/constants/app_colors.dart';
+import 'package:myshop/core/constants/app_spacing.dart';
 import 'package:myshop/core/widgets/app_toast.dart';
 
 import '../../../app/l10n/app_localizations.dart';
@@ -101,7 +103,7 @@ class _LockedAdminShellState extends State<LockedAdminShell> {
                   : l10n.storefrontLockTooltip,
               icon: Icon(
                 unlocked ? Icons.lock_open_rounded : Icons.lock_rounded,
-                color: unlocked ? Colors.green.shade700 : null,
+                color: unlocked ? AppColors.green.shade700 : null,
               ),
               onPressed: _toggle,
             ),
@@ -150,7 +152,7 @@ class _LockedAdminShellState extends State<LockedAdminShell> {
                         size: 44,
                         color: theme.colorScheme.primary,
                       ),
-                      const SizedBox(height: 12),
+                      AppSpacing.v12,
                       Text(
                         l10n.storefrontLockedTitle,
                         textAlign: TextAlign.center,
@@ -158,13 +160,13 @@ class _LockedAdminShellState extends State<LockedAdminShell> {
                           fontWeight: FontWeight.w800,
                         ),
                       ),
-                      const SizedBox(height: 6),
+                      AppSpacing.v6,
                       Text(
                         l10n.storefrontLockedHint,
                         textAlign: TextAlign.center,
                         style: theme.textTheme.bodySmall,
                       ),
-                      const SizedBox(height: 16),
+                      AppSpacing.v16,
                       FilledButton.icon(
                         key: const Key('storefront-unlock-button'),
                         onPressed: _toggle,

@@ -69,7 +69,10 @@ class QuantityValidator {
     }
     final parsed = int.tryParse(trimmed);
     if (parsed == null || parsed <= 0) {
-      return (quantity: null, error: 'Please enter a valid positive whole number');
+      return (
+        quantity: null,
+        error: 'Please enter a valid positive whole number',
+      );
     }
     final error = validateQuantity(
       parsed,

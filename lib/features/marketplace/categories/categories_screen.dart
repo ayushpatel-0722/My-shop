@@ -1,7 +1,9 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:myshop/app/l10n/app_localizations.dart';
+import 'package:myshop/core/constants/app_colors.dart';
+import 'package:myshop/core/constants/app_spacing.dart';
 import 'package:myshop/core/widgets/category_image.dart';
 
 import '../../../app/routes/app_router.dart';
@@ -40,13 +42,13 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
   late final Stream<List<Company>> _companies = repo.companies();
 
   static const _pastelColors = [
-    Color(0xFFE6F7F2), // Mint Green
-    Color(0xFFFFEBEA), // Soft Coral
-    Color(0xFFEBF5FF), // Soft Ice Blue
-    Color(0xFFF3E8FF), // Lavender
-    Color(0xFFFFF0E6), // Soft Peach
-    Color(0xFFFFF8E6), // Soft Amber
-    Color(0xFFE6F9FB), // Soft Cyan
+    AppColors.tintMint, // Mint Green
+    AppColors.primarySoft, // Soft Coral
+    AppColors.tintIce, // Soft Ice Blue
+    AppColors.tintLavender, // Lavender
+    AppColors.tintPeach, // Soft Peach
+    AppColors.tintAmber, // Soft Amber
+    AppColors.tintCyan, // Soft Cyan
   ];
 
   @override
@@ -98,21 +100,24 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
                 // A main tab: no back arrow (the bottom bar is how to move
                 // around). The phone's own Back button still returns to Home.
                 leading: null,
-                backgroundColor: Colors.white,
+                backgroundColor: AppColors.white,
                 elevation: 0,
                 scrolledUnderElevation: 1,
                 title: Text(
                   AppLocalizations.of(context).categoriesShops,
                   style: const TextStyle(
                     fontWeight: FontWeight.bold,
-                    color: Color(0xFF1E2229),
+                    color: AppColors.textPrimary,
                     fontSize: 19,
                   ),
                 ),
                 actions: [
                   const BackToAdminButton(),
                   IconButton(
-                    icon: const Icon(Icons.search, color: Color(0xFF1E2229)),
+                    icon: const Icon(
+                      Icons.search,
+                      color: AppColors.textPrimary,
+                    ),
                     onPressed: () => context.push(AppRoutes.search),
                   ),
                   BlocBuilder<CartCubit, CartState>(
@@ -124,15 +129,15 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
                           label: Text(
                             '$count',
                             style: const TextStyle(
-                              color: Colors.white,
+                              color: AppColors.white,
                               fontWeight: FontWeight.bold,
                               fontSize: 10,
                             ),
                           ),
-                          backgroundColor: const Color(0xFFFF5247),
+                          backgroundColor: AppColors.primary,
                           child: const Icon(
                             Icons.shopping_cart_outlined,
-                            color: Color(0xFF1E2229),
+                            color: AppColors.textPrimary,
                           ),
                         ),
                         onPressed: () async {
@@ -148,10 +153,13 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
                       );
                     },
                   ),
-                  const SizedBox(width: 8),
+                  AppSpacing.h8,
                 ],
               ),
         body: CustomScrollView(
+          // Build a little beyond the screen: tiles and shop cards are ready
+          // before they scroll in (less pop-in while scrolling).
+          scrollCacheExtent: const ScrollCacheExtent.pixels(800),
           slivers: [
             // Search Pill (mobile only, since desktop has search in header)
             if (!context.isDesktop)
@@ -167,9 +175,9 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
                         vertical: 12,
                       ),
                       decoration: BoxDecoration(
-                        color: Colors.white,
+                        color: AppColors.white,
                         borderRadius: BorderRadius.circular(14),
-                        border: Border.all(color: const Color(0xFFE5E7EB)),
+                        border: Border.all(color: AppColors.gray200),
                         boxShadow: const [
                           BoxShadow(
                             color: Color.fromRGBO(0, 0, 0, 0.03),
@@ -182,19 +190,18 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
                         children: [
                           const Icon(
                             Icons.search,
-                            color: Color(0xFFFF5247),
+                            color: AppColors.primary,
                             size: 20,
                           ),
-                          const SizedBox(width: 10),
+                          AppSpacing.h10,
                           Expanded(
                             child: Text(
-                              AppLocalizations.of(
-                                context,
-                              ).searchCategoriesBrandsOrShops,
+                              AppLocalizations.of(context)
+                                  .searchCategoriesBrandsOrShops,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: const TextStyle(
-                                color: Color(0xFF9CA3AF),
+                                color: AppColors.gray400,
                                 fontSize: 14,
                               ),
                             ),
@@ -278,7 +285,7 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
                       child: ModernShimmer(width: 62, height: 62),
                     ),
                   ),
-                  SizedBox(height: 6),
+                  AppSpacing.v6,
                   ModernShimmer.rectangular(
                     width: 50,
                     height: 10,
@@ -338,51 +345,56 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
                   final cat = roots[i].category;
                   final bgColor = _pastelColors[i % _pastelColors.length];
 
-                  return InkWell(
-                    onTap: () => context.push(
-                      '${AppRoutes.categoryPath(cat.id)}?name=${Uri.encodeComponent(cat.name)}',
-                    ),
-                    borderRadius: BorderRadius.circular(16),
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Container(
-                          width: tile,
-                          height: tile,
-                          decoration: BoxDecoration(
-                            color: bgColor,
-                            shape: BoxShape.circle,
-                            border: Border.all(color: Colors.white, width: 2),
-                            boxShadow: const [
-                              BoxShadow(
-                                color: Color.fromRGBO(0, 0, 0, 0.05),
-                                blurRadius: 8,
-                                offset: Offset(0, 2),
+                  return RepaintBoundary(
+                    child: InkWell(
+                      onTap: () => context.push(
+                        '${AppRoutes.categoryPath(cat.id)}?name=${Uri.encodeComponent(cat.name)}',
+                      ),
+                      borderRadius: BorderRadius.circular(16),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Container(
+                            width: tile,
+                            height: tile,
+                            decoration: BoxDecoration(
+                              color: bgColor,
+                              shape: BoxShape.circle,
+                              border: Border.all(
+                                color: AppColors.white,
+                                width: 2,
                               ),
-                            ],
+                              boxShadow: const [
+                                BoxShadow(
+                                  color: Color.fromRGBO(0, 0, 0, 0.05),
+                                  blurRadius: 8,
+                                  offset: Offset(0, 2),
+                                ),
+                              ],
+                            ),
+                            child: ClipOval(child: _buildCategoryIcon(cat)),
                           ),
-                          child: ClipOval(child: _buildCategoryIcon(cat)),
-                        ),
-                        const SizedBox(height: 6),
-                        SizedBox(
-                          height: 32,
-                          child: Center(
-                            child: Text(
-                              cat.name,
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
-                              textAlign: TextAlign.center,
-                              style: const TextStyle(
-                                fontSize: 11.5,
-                                fontWeight: FontWeight.w600,
-                                letterSpacing: -0.1,
-                                color: Color(0xFF2D3139),
-                                height: 1.15,
+                          AppSpacing.v6,
+                          SizedBox(
+                            height: 32,
+                            child: Center(
+                              child: Text(
+                                cat.name,
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                                textAlign: TextAlign.center,
+                                style: const TextStyle(
+                                  fontSize: 11.5,
+                                  fontWeight: FontWeight.w600,
+                                  letterSpacing: -0.1,
+                                  color: AppColors.ink,
+                                  height: 1.15,
+                                ),
                               ),
                             ),
                           ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
                   );
                 },
@@ -407,21 +419,21 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
     if (name.contains('cloth') ||
         name.contains('fashion') ||
         name.contains('wear')) {
-      return const Icon(Icons.checkroom, color: Color(0xFFFF5247), size: 28);
+      return const Icon(Icons.checkroom, color: AppColors.primary, size: 28);
     } else if (name.contains('sweet') ||
         name.contains('cake') ||
         name.contains('dessert')) {
-      return const Icon(Icons.cake, color: Color(0xFFFF9800), size: 28);
+      return const Icon(Icons.cake, color: AppColors.iconOrange, size: 28);
     } else if (name.contains('food') ||
         name.contains('snack') ||
         name.contains('grocery')) {
-      return const Icon(Icons.fastfood, color: Color(0xFF4CAF50), size: 28);
+      return const Icon(Icons.fastfood, color: AppColors.iconGreen, size: 28);
     } else if (name.contains('electr') ||
         name.contains('gadget') ||
         name.contains('phone')) {
-      return const Icon(Icons.devices, color: Color(0xFF2196F3), size: 28);
+      return const Icon(Icons.devices, color: AppColors.iconBlue, size: 28);
     }
-    return const Icon(Icons.category, color: Color(0xFFFF5247), size: 28);
+    return const Icon(Icons.category, color: AppColors.primary, size: 28);
   }
 
   Widget _buildShopsSliver(Stream<List<Company>> companiesStream) {
@@ -448,7 +460,7 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
               child: Center(
                 child: Text(
                   AppLocalizations.of(context).noShopsRegisteredYet,
-                  style: const TextStyle(color: Colors.black54),
+                  style: const TextStyle(color: AppColors.black54),
                 ),
               ),
             ),
@@ -497,12 +509,32 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
       DeliveryType.selfPickup,
     );
 
+    return RepaintBoundary(
+      child: _shopCardBody(
+        context,
+        company,
+        index,
+        isOpen,
+        offersHomeDelivery,
+        offersPickup,
+      ),
+    );
+  }
+
+  Widget _shopCardBody(
+    BuildContext context,
+    Company company,
+    int index,
+    bool isOpen,
+    bool offersHomeDelivery,
+    bool offersPickup,
+  ) {
     return Container(
       margin: const EdgeInsets.only(bottom: 14),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: AppColors.white,
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: const Color(0xFFF0F2F5)),
+        border: Border.all(color: AppColors.gray50),
         boxShadow: const [
           BoxShadow(
             color: Color.fromRGBO(0, 0, 0, 0.03),
@@ -524,12 +556,9 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
                 width: 64,
                 height: 64,
                 decoration: BoxDecoration(
-                  color: const Color(0xFFFFEBEA),
+                  color: AppColors.primarySoft,
                   borderRadius: BorderRadius.circular(14),
-                  border: Border.all(
-                    color: const Color(0xFFFFD6D3),
-                    width: 1.5,
-                  ),
+                  border: Border.all(color: AppColors.tintCoral, width: 1.5),
                 ),
                 child: ClipRRect(
                   borderRadius: BorderRadius.circular(12),
@@ -546,7 +575,7 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
                       : _shopFallbackAvatar(company),
                 ),
               ),
-              const SizedBox(width: 14),
+              AppSpacing.h14,
 
               // Shop Details
               Expanded(
@@ -563,19 +592,19 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
                             style: const TextStyle(
                               fontSize: 16,
                               fontWeight: FontWeight.bold,
-                              color: Color(0xFF1E2229),
+                              color: AppColors.textPrimary,
                             ),
                           ),
                         ),
-                        const SizedBox(width: 4),
+                        AppSpacing.h4,
                         const Icon(
                           Icons.verified,
-                          color: Color(0xFF1E8F66),
+                          color: AppColors.success,
                           size: 16,
                         ),
                       ],
                     ),
-                    const SizedBox(height: 4),
+                    AppSpacing.v4,
                     if (company.address.isNotEmpty)
                       Text(
                         company.address,
@@ -583,10 +612,10 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(
                           fontSize: 12,
-                          color: Color(0xFF6B7280),
+                          color: AppColors.gray500,
                         ),
                       ),
-                    const SizedBox(height: 8),
+                    AppSpacing.v8,
 
                     // Badges row: open state + real fulfilment options
                     Row(
@@ -598,8 +627,8 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
                           ),
                           decoration: BoxDecoration(
                             color: isOpen
-                                ? const Color(0xFFE8F5E9)
-                                : const Color(0xFFF3F4F6),
+                                ? AppColors.tintGreen
+                                : AppColors.gray100,
                             borderRadius: BorderRadius.circular(6),
                           ),
                           child: Row(
@@ -609,10 +638,10 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
                                 isOpen ? Icons.schedule : Icons.event_busy,
                                 size: 14,
                                 color: isOpen
-                                    ? const Color(0xFF1E8F66)
-                                    : const Color(0xFF6B7280),
+                                    ? AppColors.success
+                                    : AppColors.gray500,
                               ),
-                              const SizedBox(width: 2),
+                              AppSpacing.h2,
                               Text(
                                 isOpen
                                     ? AppLocalizations.of(context).openNow
@@ -621,14 +650,14 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
                                   fontSize: 11,
                                   fontWeight: FontWeight.bold,
                                   color: isOpen
-                                      ? const Color(0xFF1E8F66)
-                                      : const Color(0xFF6B7280),
+                                      ? AppColors.success
+                                      : AppColors.gray500,
                                 ),
                               ),
                             ],
                           ),
                         ),
-                        const SizedBox(width: 8),
+                        AppSpacing.h8,
                         if (offersHomeDelivery || offersPickup)
                           Container(
                             padding: const EdgeInsets.symmetric(
@@ -636,7 +665,7 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
                               vertical: 2,
                             ),
                             decoration: BoxDecoration(
-                              color: const Color(0xFFF3F4F6),
+                              color: AppColors.gray100,
                               borderRadius: BorderRadius.circular(6),
                             ),
                             child: Row(
@@ -645,23 +674,21 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
                                 const Icon(
                                   Icons.bolt_rounded,
                                   size: 14,
-                                  color: Color(0xFFFF5247),
+                                  color: AppColors.primary,
                                 ),
-                                const SizedBox(width: 2),
+                                AppSpacing.h2,
                                 Text(
                                   offersHomeDelivery && offersPickup
-                                      ? AppLocalizations.of(
-                                          context,
-                                        ).deliveryPickup
+                                      ? AppLocalizations.of(context)
+                                            .deliveryPickup
                                       : offersHomeDelivery
-                                      ? AppLocalizations.of(
-                                          context,
-                                        ).homeDelivery2
+                                      ? AppLocalizations.of(context)
+                                            .homeDelivery2
                                       : AppLocalizations.of(context).selfPickup,
                                   style: const TextStyle(
                                     fontSize: 11,
                                     fontWeight: FontWeight.w600,
-                                    color: Color(0xFF4B5563),
+                                    color: AppColors.gray600,
                                   ),
                                 ),
                               ],
@@ -675,7 +702,7 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
                               vertical: 2,
                             ),
                             decoration: BoxDecoration(
-                              color: const Color(0xFFFFEBEA),
+                              color: AppColors.primarySoft,
                               borderRadius: BorderRadius.circular(6),
                             ),
                             child: Text(
@@ -683,7 +710,7 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
                               style: const TextStyle(
                                 fontSize: 11,
                                 fontWeight: FontWeight.bold,
-                                color: Color(0xFFFF5247),
+                                color: AppColors.primary,
                               ),
                             ),
                           ),
@@ -701,7 +728,7 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
 
   Widget _shopFallbackAvatar(Company company) {
     return Container(
-      color: const Color(0xFFFFEBEA),
+      color: AppColors.primarySoft,
       child: Center(
         child: Text(
           company.name.isNotEmpty
@@ -710,7 +737,7 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
           style: const TextStyle(
             fontSize: 24,
             fontWeight: FontWeight.bold,
-            color: Color(0xFFFF5247),
+            color: AppColors.primary,
           ),
         ),
       ),

@@ -1,8 +1,10 @@
-import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:geolocator/geolocator.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:myshop/app/l10n/app_localizations.dart';
+import 'package:myshop/core/constants/app_colors.dart';
+import 'package:myshop/core/constants/app_spacing.dart';
 import 'package:myshop/core/widgets/app_toast.dart';
 
 import '../../../core/models/company.dart';
@@ -29,7 +31,7 @@ class LocationPickerSheet extends StatefulWidget {
     return showModalBottomSheet<AddressEntry>(
       context: context,
       isScrollControlled: true,
-      backgroundColor: Colors.transparent,
+      backgroundColor: AppColors.transparent,
       builder: (ctx) {
         final sheet = LocationPickerSheet(company: company);
         if (authCubit != null) {
@@ -69,12 +71,19 @@ class _LocationPickerSheetState extends State<LocationPickerSheet> {
       showDialog(
         context: context,
         builder: (ctx) => AlertDialog(
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(16),
+          ),
           title: const Row(
             children: [
               Icon(Icons.location_off_outlined, color: Color(0xFFD46B08)),
-              SizedBox(width: 8),
-              Expanded(child: Text('GPS is Turned Off', style: TextStyle(fontSize: 16))),
+              AppSpacing.h8,
+              Expanded(
+                child: Text(
+                  'GPS is Turned Off',
+                  style: TextStyle(fontSize: 16),
+                ),
+              ),
             ],
           ),
           content: const Text(
@@ -104,12 +113,19 @@ class _LocationPickerSheetState extends State<LocationPickerSheet> {
       showDialog(
         context: context,
         builder: (ctx) => AlertDialog(
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(16),
+          ),
           title: const Row(
             children: [
-              Icon(Icons.security_outlined, color: Color(0xFFDC2626)),
-              SizedBox(width: 8),
-              Expanded(child: Text('Permission Required', style: TextStyle(fontSize: 16))),
+              Icon(Icons.security_outlined, color: AppColors.danger),
+              AppSpacing.h8,
+              Expanded(
+                child: Text(
+                  'Permission Required',
+                  style: TextStyle(fontSize: 16),
+                ),
+              ),
             ],
           ),
           content: const Text(
@@ -157,7 +173,8 @@ class _LocationPickerSheetState extends State<LocationPickerSheet> {
       ScaffoldMessenger.of(context).showAppToast(
         SnackBar(
           content: Text(
-            result.errorMessage ?? 'Unable to fetch current location. Please try again.',
+            result.errorMessage ??
+                'Unable to fetch current location. Please try again.',
           ),
           behavior: SnackBarBehavior.floating,
           action: SnackBarAction(
@@ -178,7 +195,7 @@ class _LocationPickerSheetState extends State<LocationPickerSheet> {
     final confirmed = await showModalBottomSheet<AddressEntry>(
       context: context,
       isScrollControlled: true,
-      backgroundColor: Colors.transparent,
+      backgroundColor: AppColors.transparent,
       builder: (sheetCtx) {
         final theme = Theme.of(sheetCtx);
         final isDark = theme.brightness == Brightness.dark;
@@ -191,7 +208,7 @@ class _LocationPickerSheetState extends State<LocationPickerSheet> {
             MediaQuery.of(sheetCtx).viewInsets.bottom + 24,
           ),
           decoration: BoxDecoration(
-            color: isDark ? const Color(0xFF1E2229) : Colors.white,
+            color: isDark ? AppColors.textPrimary : AppColors.white,
             borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
             boxShadow: const [
               BoxShadow(
@@ -212,9 +229,7 @@ class _LocationPickerSheetState extends State<LocationPickerSheet> {
                   height: 4,
                   margin: const EdgeInsets.only(bottom: 16),
                   decoration: BoxDecoration(
-                    color: isDark
-                        ? const Color(0xFF4B5563)
-                        : const Color(0xFFD1D5DB),
+                    color: isDark ? AppColors.gray600 : const Color(0xFFD1D5DB),
                     borderRadius: BorderRadius.circular(2),
                   ),
                 ),
@@ -226,16 +241,16 @@ class _LocationPickerSheetState extends State<LocationPickerSheet> {
                   Container(
                     padding: const EdgeInsets.all(10),
                     decoration: BoxDecoration(
-                      color: const Color(0xFFFF5247).withValues(alpha: 0.12),
+                      color: AppColors.primary.withValues(alpha: 0.12),
                       shape: BoxShape.circle,
                     ),
                     child: const Icon(
                       Icons.location_on_rounded,
-                      color: Color(0xFFFF5247),
+                      color: AppColors.primary,
                       size: 24,
                     ),
                   ),
-                  const SizedBox(width: 12),
+                  AppSpacing.h12,
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -245,17 +260,19 @@ class _LocationPickerSheetState extends State<LocationPickerSheet> {
                           style: TextStyle(
                             fontSize: 17,
                             fontWeight: FontWeight.bold,
-                            color: isDark ? Colors.white : const Color(0xFF1E2229),
+                            color: isDark
+                                ? AppColors.white
+                                : AppColors.textPrimary,
                           ),
                         ),
-                        const SizedBox(height: 2),
+                        AppSpacing.v2,
                         Text(
                           'Accurate address detected via GPS',
                           style: TextStyle(
                             fontSize: 12,
                             color: isDark
-                                ? const Color(0xFF9CA3AF)
-                                : const Color(0xFF6B7280),
+                                ? AppColors.gray400
+                                : AppColors.gray500,
                           ),
                         ),
                       ],
@@ -264,7 +281,7 @@ class _LocationPickerSheetState extends State<LocationPickerSheet> {
                 ],
               ),
 
-              const SizedBox(height: 16),
+              AppSpacing.v16,
 
               // Address Preview Box
               Container(
@@ -276,9 +293,7 @@ class _LocationPickerSheetState extends State<LocationPickerSheet> {
                       : const Color(0xFFF9FAFB),
                   borderRadius: BorderRadius.circular(16),
                   border: Border.all(
-                    color: isDark
-                        ? const Color(0xFF374151)
-                        : const Color(0xFFE5E7EB),
+                    color: isDark ? const Color(0xFF374151) : AppColors.gray200,
                   ),
                 ),
                 child: Column(
@@ -291,9 +306,9 @@ class _LocationPickerSheetState extends State<LocationPickerSheet> {
                           const Icon(
                             Icons.apartment_rounded,
                             size: 16,
-                            color: Color(0xFF6B7280),
+                            color: AppColors.gray500,
                           ),
-                          const SizedBox(width: 8),
+                          AppSpacing.h8,
                           Expanded(
                             child: Text(
                               detected.houseNo,
@@ -301,14 +316,14 @@ class _LocationPickerSheetState extends State<LocationPickerSheet> {
                                 fontSize: 15,
                                 fontWeight: FontWeight.bold,
                                 color: isDark
-                                    ? Colors.white
+                                    ? AppColors.white
                                     : const Color(0xFF111827),
                               ),
                             ),
                           ),
                         ],
                       ),
-                      const SizedBox(height: 6),
+                      AppSpacing.v6,
                     ],
                     Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -316,9 +331,9 @@ class _LocationPickerSheetState extends State<LocationPickerSheet> {
                         const Icon(
                           Icons.near_me_outlined,
                           size: 16,
-                          color: Color(0xFF6B7280),
+                          color: AppColors.gray500,
                         ),
-                        const SizedBox(width: 8),
+                        AppSpacing.h8,
                         Expanded(
                           child: Text(
                             '${detected.address}, ${detected.city}',
@@ -326,14 +341,14 @@ class _LocationPickerSheetState extends State<LocationPickerSheet> {
                               fontSize: 13.5,
                               fontWeight: FontWeight.w600,
                               color: isDark
-                                  ? const Color(0xFFE5E7EB)
+                                  ? AppColors.gray200
                                   : const Color(0xFF374151),
                             ),
                           ),
                         ),
                       ],
                     ),
-                    const SizedBox(height: 4),
+                    AppSpacing.v4,
                     Padding(
                       padding: const EdgeInsets.only(left: 24),
                       child: Text(
@@ -341,9 +356,7 @@ class _LocationPickerSheetState extends State<LocationPickerSheet> {
                         style: TextStyle(
                           fontSize: 12.5,
                           fontWeight: FontWeight.w500,
-                          color: isDark
-                              ? const Color(0xFF9CA3AF)
-                              : const Color(0xFF6B7280),
+                          color: isDark ? AppColors.gray400 : AppColors.gray500,
                         ),
                       ),
                     ),
@@ -351,7 +364,7 @@ class _LocationPickerSheetState extends State<LocationPickerSheet> {
                 ),
               ),
 
-              const SizedBox(height: 20),
+              AppSpacing.v20,
 
               // Action Buttons
               Row(
@@ -380,7 +393,7 @@ class _LocationPickerSheetState extends State<LocationPickerSheet> {
                       ),
                     ),
                   ),
-                  const SizedBox(width: 12),
+                  AppSpacing.h12,
                   Expanded(
                     flex: 1,
                     child: FilledButton.icon(
@@ -389,8 +402,8 @@ class _LocationPickerSheetState extends State<LocationPickerSheet> {
                       icon: const Icon(Icons.check_circle_outline, size: 16),
                       label: const Text('Confirm'),
                       style: FilledButton.styleFrom(
-                        backgroundColor: const Color(0xFFFF5247),
-                        foregroundColor: Colors.white,
+                        backgroundColor: AppColors.primary,
+                        foregroundColor: AppColors.white,
                         padding: const EdgeInsets.symmetric(vertical: 12),
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(12),
@@ -415,7 +428,10 @@ class _LocationPickerSheetState extends State<LocationPickerSheet> {
       scaffoldMessenger.showAppToast(
         SnackBar(
           content: Text(
-            l10n.deliveryLocationSetTo(confirmed.shortLocation, confirmed.pincode),
+            l10n.deliveryLocationSetTo(
+              confirmed.shortLocation,
+              confirmed.pincode,
+            ),
           ),
           duration: const Duration(seconds: 2),
           behavior: SnackBarBehavior.floating,
@@ -432,7 +448,7 @@ class _LocationPickerSheetState extends State<LocationPickerSheet> {
           content: Text(
             AppLocalizations.of(context).pleaseEnterAValid6DigitPincode,
           ),
-          backgroundColor: Colors.redAccent,
+          backgroundColor: AppColors.redAccent,
           behavior: SnackBarBehavior.floating,
         ),
       );
@@ -460,9 +476,8 @@ class _LocationPickerSheetState extends State<LocationPickerSheet> {
     ScaffoldMessenger.of(context).showAppToast(
       SnackBar(
         content: Text(
-          AppLocalizations.of(
-            context,
-          ).deliveryLocationUpdatedTo(finalCity, cleanPin),
+          AppLocalizations.of(context)
+              .deliveryLocationUpdatedTo(finalCity, cleanPin),
         ),
         duration: const Duration(seconds: 2),
         behavior: SnackBarBehavior.floating,
@@ -475,11 +490,10 @@ class _LocationPickerSheetState extends State<LocationPickerSheet> {
       ScaffoldMessenger.of(context).showAppToast(
         SnackBar(
           content: Text(
-            AppLocalizations.of(
-              context,
-            ).maximum3AddressesAllowedPleaseEditOrRemoveAnAddress,
+            AppLocalizations.of(context)
+                .maximum3AddressesAllowedPleaseEditOrRemoveAnAddress,
           ),
-          backgroundColor: Colors.orange,
+          backgroundColor: AppColors.orange,
           behavior: SnackBarBehavior.floating,
         ),
       );
@@ -525,8 +539,8 @@ class _LocationPickerSheetState extends State<LocationPickerSheet> {
           ),
           ElevatedButton(
             style: ElevatedButton.styleFrom(
-              backgroundColor: const Color(0xFFFF5247),
-              foregroundColor: Colors.white,
+              backgroundColor: AppColors.primary,
+              foregroundColor: AppColors.white,
             ),
             onPressed: () => Navigator.of(ctx).pop(true),
             child: Text(l10n.delete),
@@ -562,7 +576,7 @@ class _LocationPickerSheetState extends State<LocationPickerSheet> {
         maxHeight: MediaQuery.of(context).size.height * 0.88,
       ),
       decoration: const BoxDecoration(
-        color: Colors.white,
+        color: AppColors.white,
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
       padding: EdgeInsets.only(bottom: viewInsets),
@@ -571,18 +585,18 @@ class _LocationPickerSheetState extends State<LocationPickerSheet> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           // Drag handle
-          const SizedBox(height: 12),
+          AppSpacing.v12,
           Center(
             child: Container(
               width: 44,
               height: 4,
               decoration: BoxDecoration(
-                color: Colors.grey.shade300,
+                color: AppColors.grey.shade300,
                 borderRadius: BorderRadius.circular(2),
               ),
             ),
           ),
-          const SizedBox(height: 12),
+          AppSpacing.v12,
 
           // Header
           Padding(
@@ -592,16 +606,16 @@ class _LocationPickerSheetState extends State<LocationPickerSheet> {
                 Container(
                   padding: const EdgeInsets.all(8),
                   decoration: BoxDecoration(
-                    color: const Color(0xFFFFEBEA),
+                    color: AppColors.primarySoft,
                     borderRadius: BorderRadius.circular(10),
                   ),
                   child: const Icon(
                     Icons.location_on,
-                    color: Color(0xFFFF5247),
+                    color: AppColors.primary,
                     size: 22,
                   ),
                 ),
-                const SizedBox(width: 12),
+                AppSpacing.h12,
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -611,7 +625,7 @@ class _LocationPickerSheetState extends State<LocationPickerSheet> {
                         style: const TextStyle(
                           fontSize: 18,
                           fontWeight: FontWeight.bold,
-                          color: Color(0xFF1E2229),
+                          color: AppColors.textPrimary,
                         ),
                       ),
                       Text(
@@ -620,14 +634,14 @@ class _LocationPickerSheetState extends State<LocationPickerSheet> {
                         ).selectAnAddressToSeeProductAvailabilityAndDeliveryFees,
                         style: const TextStyle(
                           fontSize: 11.5,
-                          color: Color(0xFF6B7280),
+                          color: AppColors.gray500,
                         ),
                       ),
                     ],
                   ),
                 ),
                 IconButton(
-                  icon: const Icon(Icons.close, color: Colors.grey),
+                  icon: const Icon(Icons.close, color: AppColors.grey),
                   onPressed: () => Navigator.of(context).pop(),
                 ),
               ],
@@ -640,9 +654,9 @@ class _LocationPickerSheetState extends State<LocationPickerSheet> {
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
             child: Container(
               decoration: BoxDecoration(
-                color: const Color(0xFFF8FAFC),
+                color: AppColors.slate50,
                 borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: const Color(0xFFE2E8F0)),
+                border: Border.all(color: AppColors.slate200),
               ),
               child: Row(
                 children: [
@@ -650,7 +664,7 @@ class _LocationPickerSheetState extends State<LocationPickerSheet> {
                     padding: EdgeInsets.symmetric(horizontal: 12),
                     child: Icon(
                       Icons.search,
-                      color: Color(0xFF64748B),
+                      color: AppColors.slate500,
                       size: 20,
                     ),
                   ),
@@ -663,11 +677,10 @@ class _LocationPickerSheetState extends State<LocationPickerSheet> {
                         LengthLimitingTextInputFormatter(6),
                       ],
                       decoration: InputDecoration(
-                        hintText: AppLocalizations.of(
-                          context,
-                        ).enter6DigitDeliveryPincode,
+                        hintText: AppLocalizations.of(context)
+                            .enter6DigitDeliveryPincode,
                         hintStyle: const TextStyle(
-                          color: Color(0xFF94A3B8),
+                          color: AppColors.slate400,
                           fontSize: 13,
                         ),
                         border: InputBorder.none,
@@ -682,7 +695,7 @@ class _LocationPickerSheetState extends State<LocationPickerSheet> {
                   TextButton(
                     onPressed: () => _applyPincode(_pincodeSearchCtrl.text),
                     style: TextButton.styleFrom(
-                      foregroundColor: const Color(0xFFFF5247),
+                      foregroundColor: AppColors.primary,
                       padding: const EdgeInsets.symmetric(horizontal: 14),
                     ),
                     child: Text(
@@ -698,7 +711,7 @@ class _LocationPickerSheetState extends State<LocationPickerSheet> {
             ),
           ),
 
-          const SizedBox(height: 8),
+          AppSpacing.v8,
 
           // Scrollable Options & Saved Addresses
           Flexible(
@@ -709,42 +722,39 @@ class _LocationPickerSheetState extends State<LocationPickerSheet> {
                 // 1. Use Current Location Action
                 _buildActionCard(
                   icon: Icons.my_location,
-                  iconColor: const Color(0xFFFF5247),
-                  bgColor: const Color(0xFFFFEBEA),
+                  iconColor: AppColors.primary,
+                  bgColor: AppColors.primarySoft,
                   title: AppLocalizations.of(context).useCurrentLocation,
                   subtitle: _detectingLocation
-                      ? AppLocalizations.of(
-                          context,
-                        ).detectingYourCurrentLocation
-                      : AppLocalizations.of(
-                          context,
-                        ).autoDetectViaGpsDeviceNetwork,
+                      ? AppLocalizations.of(context)
+                            .detectingYourCurrentLocation
+                      : AppLocalizations.of(context)
+                            .autoDetectViaGpsDeviceNetwork,
                   isLoading: _detectingLocation,
                   onTap: _detectingLocation ? null : _useCurrentLocation,
                 ),
 
-                const SizedBox(height: 10),
+                AppSpacing.v10,
 
                 // 2. Add New Address Action
                 _buildActionCard(
                   key: const Key('location-picker-add-address'),
                   icon: Icons.add_location_alt_outlined,
-                  iconColor: const Color(0xFF3D38D9),
+                  iconColor: AppColors.secondary,
                   bgColor: const Color(0xFFECEBFF),
                   title: AppLocalizations.of(context).addNewAddress,
                   subtitle: addresses.length >= 3
                       ? AppLocalizations.of(context).maximum3AddressesSaved
-                      : AppLocalizations.of(
-                          context,
-                        ).saveHomeWorkOrOtherAddressSaved3(
-                          '${addresses.length}',
-                        ),
+                      : AppLocalizations.of(context)
+                            .saveHomeWorkOrOtherAddressSaved3(
+                              '${addresses.length}',
+                            ),
                   trailingBadge: '${addresses.length}/3',
                   onTap: () => _onAddNewAddress(context, addresses),
                 ),
 
                 if (addresses.isNotEmpty) ...[
-                  const SizedBox(height: 20),
+                  AppSpacing.v20,
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
@@ -754,21 +764,20 @@ class _LocationPickerSheetState extends State<LocationPickerSheet> {
                           fontSize: 12,
                           fontWeight: FontWeight.bold,
                           letterSpacing: 0.8,
-                          color: Color(0xFF6B7280),
+                          color: AppColors.gray500,
                         ),
                       ),
                       Text(
-                        AppLocalizations.of(
-                          context,
-                        ).of3Added('${addresses.length}'),
+                        AppLocalizations.of(context)
+                            .of3Added('${addresses.length}'),
                         style: const TextStyle(
                           fontSize: 12,
-                          color: Color(0xFF9CA3AF),
+                          color: AppColors.gray400,
                         ),
                       ),
                     ],
                   ),
-                  const SizedBox(height: 10),
+                  AppSpacing.v10,
 
                   // List of saved addresses
                   ...addresses.map((addr) {
@@ -816,9 +825,9 @@ class _LocationPickerSheetState extends State<LocationPickerSheet> {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
         decoration: BoxDecoration(
-          color: Colors.white,
+          color: AppColors.white,
           borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: const Color(0xFFE5E7EB)),
+          border: Border.all(color: AppColors.gray200),
           boxShadow: const [
             BoxShadow(
               color: Color.fromRGBO(0, 0, 0, 0.02),
@@ -843,7 +852,7 @@ class _LocationPickerSheetState extends State<LocationPickerSheet> {
                     )
                   : Icon(icon, color: iconColor, size: 20),
             ),
-            const SizedBox(width: 14),
+            AppSpacing.h14,
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -853,15 +862,15 @@ class _LocationPickerSheetState extends State<LocationPickerSheet> {
                     style: const TextStyle(
                       fontSize: 14.5,
                       fontWeight: FontWeight.bold,
-                      color: Color(0xFF1E2229),
+                      color: AppColors.textPrimary,
                     ),
                   ),
-                  const SizedBox(height: 2),
+                  AppSpacing.v2,
                   Text(
                     subtitle,
                     style: const TextStyle(
                       fontSize: 12,
-                      color: Color(0xFF6B7280),
+                      color: AppColors.gray500,
                     ),
                   ),
                 ],
@@ -879,12 +888,12 @@ class _LocationPickerSheetState extends State<LocationPickerSheet> {
                   style: const TextStyle(
                     fontSize: 11,
                     fontWeight: FontWeight.bold,
-                    color: Color(0xFF4B5563),
+                    color: AppColors.gray600,
                   ),
                 ),
               )
             else
-              const Icon(Icons.chevron_right, color: Color(0xFF9CA3AF)),
+              const Icon(Icons.chevron_right, color: AppColors.gray400),
           ],
         ),
       ),
@@ -909,10 +918,10 @@ class _LocationPickerSheetState extends State<LocationPickerSheet> {
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
       decoration: BoxDecoration(
-        color: isSelected ? const Color(0xFFFFF8F7) : Colors.white,
+        color: isSelected ? const Color(0xFFFFF8F7) : AppColors.white,
         borderRadius: BorderRadius.circular(14),
         border: Border.all(
-          color: isSelected ? const Color(0xFFFF5247) : const Color(0xFFE5E7EB),
+          color: isSelected ? AppColors.primary : AppColors.gray200,
           width: isSelected ? 1.5 : 1.0,
         ),
         boxShadow: const [
@@ -941,7 +950,7 @@ class _LocationPickerSheetState extends State<LocationPickerSheet> {
                     ),
                     decoration: BoxDecoration(
                       color: isHome
-                          ? const Color(0xFFFFEBEA)
+                          ? AppColors.primarySoft
                           : isWork
                           ? const Color(0xFFECEBFF)
                           : const Color(0xFFF3F4F6),
@@ -958,29 +967,29 @@ class _LocationPickerSheetState extends State<LocationPickerSheet> {
                               : Icons.location_on,
                           size: 13,
                           color: isHome
-                              ? const Color(0xFFFF5247)
+                              ? AppColors.primary
                               : isWork
-                              ? const Color(0xFF3D38D9)
-                              : const Color(0xFF4B5563),
+                              ? AppColors.secondary
+                              : AppColors.gray600,
                         ),
-                        const SizedBox(width: 4),
+                        AppSpacing.h4,
                         Text(
                           label.toUpperCase(),
                           style: TextStyle(
                             fontSize: 11,
                             fontWeight: FontWeight.bold,
                             color: isHome
-                                ? const Color(0xFFFF5247)
+                                ? AppColors.primary
                                 : isWork
-                                ? const Color(0xFF3D38D9)
-                                : const Color(0xFF4B5563),
+                                ? AppColors.secondary
+                                : AppColors.gray600,
                           ),
                         ),
                       ],
                     ),
                   ),
                   if (addr.isDefault) ...[
-                    const SizedBox(width: 8),
+                    AppSpacing.h8,
                     Container(
                       padding: const EdgeInsets.symmetric(
                         horizontal: 6,
@@ -1009,17 +1018,17 @@ class _LocationPickerSheetState extends State<LocationPickerSheet> {
                       shape: BoxShape.circle,
                       border: Border.all(
                         color: isSelected
-                            ? const Color(0xFFFF5247)
+                            ? AppColors.primary
                             : const Color(0xFFD1D5DB),
                         width: isSelected ? 6 : 1.5,
                       ),
-                      color: Colors.white,
+                      color: AppColors.white,
                     ),
                   ),
                 ],
               ),
 
-              const SizedBox(height: 8),
+              AppSpacing.v8,
 
               // Name & Phone
               if (addr.name.isNotEmpty || addr.phone.isNotEmpty) ...[
@@ -1031,22 +1040,25 @@ class _LocationPickerSheetState extends State<LocationPickerSheet> {
                         style: const TextStyle(
                           fontSize: 14,
                           fontWeight: FontWeight.bold,
-                          color: Color(0xFF1E2229),
+                          color: AppColors.textPrimary,
                         ),
                       ),
                     if (addr.name.isNotEmpty && addr.phone.isNotEmpty)
-                      const Text('  •  ', style: TextStyle(color: Colors.grey)),
+                      const Text(
+                        '  •  ',
+                        style: TextStyle(color: AppColors.grey),
+                      ),
                     if (addr.phone.isNotEmpty)
                       Text(
                         addr.phone,
                         style: const TextStyle(
                           fontSize: 13,
-                          color: Color(0xFF4B5563),
+                          color: AppColors.gray600,
                         ),
                       ),
                   ],
                 ),
-                const SizedBox(height: 4),
+                AppSpacing.v4,
               ],
 
               // Formatted Address
@@ -1054,14 +1066,14 @@ class _LocationPickerSheetState extends State<LocationPickerSheet> {
                 addr.formattedAddress,
                 style: const TextStyle(
                   fontSize: 13,
-                  color: Color(0xFF4B5563),
+                  color: AppColors.gray600,
                   height: 1.35,
                 ),
               ),
 
               // Store delivery availability check if company is passed
               if (company != null) ...[
-                const SizedBox(height: 8),
+                AppSpacing.v8,
                 _buildCompanyDeliveryStatus(company, addr),
               ],
 
@@ -1076,7 +1088,7 @@ class _LocationPickerSheetState extends State<LocationPickerSheet> {
                       padding: const EdgeInsets.symmetric(horizontal: 10),
                       minimumSize: Size.zero,
                       tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                      foregroundColor: const Color(0xFF4B5563),
+                      foregroundColor: AppColors.gray600,
                     ),
                     icon: const Icon(Icons.edit_outlined, size: 16),
                     label: Text(
@@ -1085,13 +1097,13 @@ class _LocationPickerSheetState extends State<LocationPickerSheet> {
                     ),
                     onPressed: onEdit,
                   ),
-                  const SizedBox(width: 8),
+                  AppSpacing.h8,
                   TextButton.icon(
                     style: TextButton.styleFrom(
                       padding: const EdgeInsets.symmetric(horizontal: 10),
                       minimumSize: Size.zero,
                       tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                      foregroundColor: Colors.redAccent,
+                      foregroundColor: AppColors.redAccent,
                     ),
                     icon: const Icon(Icons.delete_outline, size: 16),
                     label: Text(
@@ -1122,7 +1134,7 @@ class _LocationPickerSheetState extends State<LocationPickerSheet> {
           mainAxisSize: MainAxisSize.min,
           children: [
             const Icon(Icons.storefront, size: 14, color: Color(0xFFE65100)),
-            const SizedBox(width: 6),
+            AppSpacing.h6,
             Text(
               AppLocalizations.of(context).storeOnlySupportsSelfPickup,
               style: const TextStyle(
@@ -1153,9 +1165,9 @@ class _LocationPickerSheetState extends State<LocationPickerSheet> {
               Icon(
                 delivers ? Icons.check_circle_outline : Icons.error_outline,
                 size: 14,
-                color: delivers ? const Color(0xFF00875A) : Colors.red,
+                color: delivers ? const Color(0xFF00875A) : AppColors.red,
               ),
-              const SizedBox(width: 6),
+              AppSpacing.h6,
               Text(
                 delivers
                     ? AppLocalizations.of(context).deliveryAvailableTo(
@@ -1163,13 +1175,12 @@ class _LocationPickerSheetState extends State<LocationPickerSheet> {
                             ? addr.pincode
                             : AppLocalizations.of(context).thisAddress,
                       )
-                    : AppLocalizations.of(
-                        context,
-                      ).deliveryNotAvailableToThisPincode,
+                    : AppLocalizations.of(context)
+                          .deliveryNotAvailableToThisPincode,
                 style: TextStyle(
                   fontSize: 11.5,
                   fontWeight: FontWeight.w600,
-                  color: delivers ? const Color(0xFF00875A) : Colors.red,
+                  color: delivers ? const Color(0xFF00875A) : AppColors.red,
                 ),
               ),
             ],

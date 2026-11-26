@@ -1,6 +1,7 @@
-import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:myshop/app/l10n/app_localizations.dart';
+import 'package:myshop/core/constants/app_spacing.dart';
 import 'package:myshop/core/widgets/app_toast.dart';
 
 /// Small monospace chip showing a document id; tapping copies it.
@@ -67,7 +68,7 @@ class CopyableIdBadge extends StatelessWidget {
                   overflow: TextOverflow.ellipsis,
                 ),
               ),
-              const SizedBox(width: 4),
+              AppSpacing.h4,
               Icon(
                 Icons.copy_rounded,
                 size: 12,

@@ -1,5 +1,6 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:myshop/app/l10n/app_delegates.dart';
 import 'package:myshop/app/l10n/app_localizations.dart';
 import 'package:myshop/core/models/product.dart';
 import 'package:myshop/features/admin/products/widgets/structured_content_editors.dart';
@@ -12,7 +13,7 @@ import 'package:myshop/features/admin/products/widgets/structured_content_editor
 void main() {
   Widget shell(Widget child) => MaterialApp(
     supportedLocales: AppLocalizations.supportedLocales,
-    localizationsDelegates: AppLocalizations.localizationsDelegates,
+    localizationsDelegates: appLocalizationsDelegates,
 
     theme: ThemeData.light(),
     home: Scaffold(

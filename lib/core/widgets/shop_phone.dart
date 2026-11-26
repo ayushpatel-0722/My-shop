@@ -1,5 +1,6 @@
-import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:myshop/core/constants/app_colors.dart';
 import 'package:myshop/core/widgets/app_toast.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -99,7 +100,7 @@ class _ShopContactCardState extends State<ShopContactCard> {
           elevation: 0,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(12),
-            side: const BorderSide(color: Color(0xFFE2E8F0)),
+            side: const BorderSide(color: AppColors.slate200),
           ),
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
@@ -110,9 +111,8 @@ class _ShopContactCardState extends State<ShopContactCard> {
                   padding: const EdgeInsets.only(top: 8),
                   child: Text(
                     AppLocalizations.of(context).shopContactTitle,
-                    style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                      fontWeight: FontWeight.w700,
-                    ),
+                    style: Theme.of(context).textTheme.titleSmall
+                        ?.copyWith(fontWeight: FontWeight.w700),
                   ),
                 ),
                 ShopPhoneTile(phone: phone),

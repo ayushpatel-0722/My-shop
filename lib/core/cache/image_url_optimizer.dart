@@ -13,9 +13,8 @@ class ImageUrlOptimizer {
   /// [url] for an image shown [pixelWidth] device pixels wide (0 = unknown).
   static String forWidth(String url, int pixelWidth) {
     if (pixelWidth <= 0) return url;
-    final wiki = RegExp(
-      r'^(.*/thumb/.+/)(\d+)px(-[^/?]+)(\?.*)?$',
-    ).firstMatch(url);
+    final wiki = RegExp(r'^(.*/thumb/.+/)(\d+)px(-[^/?]+)(\?.*)?$')
+        .firstMatch(url);
     if (wiki != null && url.contains('.wikimedia.org/')) {
       final current = int.parse(wiki.group(2)!);
       final want = wikimediaWidths.firstWhere(

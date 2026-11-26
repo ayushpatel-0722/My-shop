@@ -1,8 +1,9 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:myshop/core/constants/app_spacing.dart';
 import 'package:myshop/core/widgets/app_toast.dart';
 
 import '../../../app/l10n/app_localizations.dart';
@@ -63,9 +64,8 @@ class _AdminLoginScreenState extends State<AdminLoginScreen> {
                   state.error != 'invalid'
               ? state.error!
               : l10n.invalidCredentials;
-          ScaffoldMessenger.of(
-            context,
-          ).showAppToast(SnackBar(content: Text(msg)));
+          ScaffoldMessenger.of(context)
+              .showAppToast(SnackBar(content: Text(msg)));
         }
       },
       builder: (context, state) {
@@ -83,7 +83,7 @@ class _AdminLoginScreenState extends State<AdminLoginScreen> {
                 current: _step - 1,
                 labels: [l10n.authStepCompany, l10n.authStepAccount],
               ),
-              const SizedBox(height: 20),
+              AppSpacing.v20,
               if (_step == 1)
                 _wrapAutofill(
                   key: const ValueKey('admin_step1_autofill_group'),
@@ -106,7 +106,7 @@ class _AdminLoginScreenState extends State<AdminLoginScreen> {
                           errorText: _companyError,
                         ),
                       ),
-                      const SizedBox(height: 16),
+                      AppSpacing.v16,
                       AuthPasswordField(
                         key: const ValueKey('company_password_field'),
                         controller: _companyPassCtrl,
@@ -147,7 +147,7 @@ class _AdminLoginScreenState extends State<AdminLoginScreen> {
                           errorText: _emailError,
                         ),
                       ),
-                      const SizedBox(height: 16),
+                      AppSpacing.v16,
                       AuthPasswordField(
                         key: const ValueKey('admin_password_field'),
                         controller: _passCtrl,
@@ -164,7 +164,7 @@ class _AdminLoginScreenState extends State<AdminLoginScreen> {
                     ],
                   ),
                 ),
-              const SizedBox(height: 24),
+              AppSpacing.v24,
               ElevatedButton(
                 style: ElevatedButton.styleFrom(
                   minimumSize: const Size.fromHeight(52),
@@ -179,7 +179,7 @@ class _AdminLoginScreenState extends State<AdminLoginScreen> {
                     : Text(_step == 1 ? l10n.next : l10n.login),
               ),
               if (_step == 2) ...[
-                const SizedBox(height: 8),
+                AppSpacing.v8,
                 TextButton(
                   onPressed: () {
                     FocusScope.of(context).unfocus();

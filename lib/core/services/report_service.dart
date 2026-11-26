@@ -257,9 +257,8 @@ class ReportService {
         .where((o) => o.orderStatus == OrderStatus.cancelled)
         .length;
 
-    final generatedStr = DateFormat(
-      'dd MMM yyyy, hh:mm a',
-    ).format(DateTime.now());
+    final generatedStr = DateFormat('dd MMM yyyy, hh:mm a')
+        .format(DateTime.now());
 
     final sanitizedRange = dateRangeLabel
         .replaceAll('–', '-')

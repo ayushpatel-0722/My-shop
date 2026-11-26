@@ -1,5 +1,7 @@
 import 'dart:convert';
-import 'package:flutter/material.dart';
+
+import 'package:material_ui/material_ui.dart';
+import 'package:myshop/core/constants/app_colors.dart';
 
 import '../cache/app_images.dart';
 import '../models/product.dart';
@@ -56,12 +58,12 @@ class AppProductImage extends StatelessWidget {
         Container(
           width: width,
           height: height,
-          color: const Color(0xFFF1F5F9),
+          color: AppColors.slate100,
           child: const Center(
             child: Icon(
               Icons.inventory_2_outlined,
               size: 24,
-              color: Color(0xFF94A3B8),
+              color: AppColors.slate400,
             ),
           ),
         );

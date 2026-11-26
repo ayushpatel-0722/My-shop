@@ -1,7 +1,9 @@
 import 'dart:convert';
 
-import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:myshop/core/constants/app_colors.dart';
+import 'package:myshop/core/constants/app_spacing.dart';
 import 'package:myshop/core/widgets/app_toast.dart';
 
 import '../../../app/l10n/app_localizations.dart';
@@ -147,7 +149,8 @@ class _AdminShopSettingsScreenState extends State<AdminShopSettingsScreen> {
     _phone.text = company.phone;
     _location.text = company.location;
     _minOrder.text = _trimNumber(company.minOrderAmount);
-    _defaultMinQty.text = '${company.defaultMinimumQuantity > 0 ? company.defaultMinimumQuantity : 1}';
+    _defaultMinQty.text =
+        '${company.defaultMinimumQuantity > 0 ? company.defaultMinimumQuantity : 1}';
     _handling.text = '${company.handlingMinutes}';
     _deliveryMinutes.text = '${company.deliveryMinutes}';
     _logo.text = company.logoUrl;
@@ -180,8 +183,7 @@ class _AdminShopSettingsScreenState extends State<AdminShopSettingsScreen> {
     ],
     weeklyHours: _week,
     minOrderAmount: double.tryParse(_minOrder.text.trim()) ?? 0,
-    defaultMinimumQuantity:
-        int.tryParse(_defaultMinQty.text.trim()) ?? 1,
+    defaultMinimumQuantity: int.tryParse(_defaultMinQty.text.trim()) ?? 1,
     handlingMinutes: int.tryParse(_handling.text.trim()) ?? 0,
     deliveryMinutes: int.tryParse(_deliveryMinutes.text.trim()) ?? 0,
   );
@@ -485,11 +487,11 @@ class _AdminShopSettingsScreenState extends State<AdminShopSettingsScreen> {
                       ),
                       children: [
                         _basicInfo(context),
-                        const SizedBox(height: 16),
+                        AppSpacing.v16,
                         _hours(context),
-                        const SizedBox(height: 16),
+                        AppSpacing.v16,
                         _delivery(context),
-                        const SizedBox(height: 16),
+                        AppSpacing.v16,
                         _branding(context),
                       ],
                     ),
@@ -513,13 +515,13 @@ class _AdminShopSettingsScreenState extends State<AdminShopSettingsScreen> {
   Widget _twoColumns(Widget a, Widget b) => LayoutBuilder(
     builder: (context, c) {
       if (c.maxWidth < 640) {
-        return Column(children: [a, const SizedBox(height: 14), b]);
+        return Column(children: [a, AppSpacing.v14, b]);
       }
       return Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Expanded(child: a),
-          const SizedBox(width: 16),
+          AppSpacing.h16,
           Expanded(child: b),
         ],
       );
@@ -543,7 +545,7 @@ class _AdminShopSettingsScreenState extends State<AdminShopSettingsScreen> {
           Row(
             children: [
               Icon(icon, color: theme.colorScheme.primary),
-              const SizedBox(width: 10),
+              AppSpacing.h10,
               Expanded(
                 child: Text(
                   title,
@@ -556,7 +558,7 @@ class _AdminShopSettingsScreenState extends State<AdminShopSettingsScreen> {
             ],
           ),
           if (subtitle != null) ...[
-            const SizedBox(height: 4),
+            AppSpacing.v4,
             Text(
               subtitle,
               style: TextStyle(
@@ -565,7 +567,7 @@ class _AdminShopSettingsScreenState extends State<AdminShopSettingsScreen> {
               ),
             ),
           ],
-          const SizedBox(height: 16),
+          AppSpacing.v16,
           ...children,
         ],
       ),
@@ -603,7 +605,7 @@ class _AdminShopSettingsScreenState extends State<AdminShopSettingsScreen> {
             border: const OutlineInputBorder(),
           ),
         ),
-        const SizedBox(height: 14),
+        AppSpacing.v14,
         _twoColumns(
           TextFormField(
             key: const Key('shop-category-field'),
@@ -626,7 +628,7 @@ class _AdminShopSettingsScreenState extends State<AdminShopSettingsScreen> {
             ),
           ),
         ),
-        const SizedBox(height: 14),
+        AppSpacing.v14,
         TextFormField(
           key: const Key('shop-details-field'),
           controller: _details,
@@ -640,7 +642,7 @@ class _AdminShopSettingsScreenState extends State<AdminShopSettingsScreen> {
             border: const OutlineInputBorder(),
           ),
         ),
-        const SizedBox(height: 14),
+        AppSpacing.v14,
         _twoColumns(
           TextFormField(
             key: const Key('shop-address-field'),
@@ -685,14 +687,14 @@ class _AdminShopSettingsScreenState extends State<AdminShopSettingsScreen> {
         avatar: Icon(
           Icons.circle,
           size: 10,
-          color: open ? Colors.green : Colors.red,
+          color: open ? AppColors.green : AppColors.red,
         ),
         label: Text(open ? l10n.shopOpenNow : l10n.shopClosedNow),
         visualDensity: VisualDensity.compact,
       ),
       children: [
         for (var i = 0; i < _week.length; i++) _dayRow(context, i),
-        const SizedBox(height: 8),
+        AppSpacing.v8,
         Align(
           alignment: Alignment.centerLeft,
           child: TextButton.icon(
@@ -810,7 +812,7 @@ class _AdminShopSettingsScreenState extends State<AdminShopSettingsScreen> {
               style: TextStyle(color: theme.colorScheme.error, fontSize: 12.5),
             ),
           ),
-        const SizedBox(height: 8),
+        AppSpacing.v8,
         _twoColumns(
           TextFormField(
             key: const Key('shop-min-order-field'),
@@ -836,7 +838,7 @@ class _AdminShopSettingsScreenState extends State<AdminShopSettingsScreen> {
             ),
           ),
         ),
-        const SizedBox(height: 14),
+        AppSpacing.v14,
         _twoColumns(
           TextFormField(
             key: const Key('shop-handling-field'),
@@ -861,7 +863,7 @@ class _AdminShopSettingsScreenState extends State<AdminShopSettingsScreen> {
             ),
           ),
         ),
-        const SizedBox(height: 14),
+        AppSpacing.v14,
         TextFormField(
           key: const Key('shop-default-min-qty-field'),
           controller: _defaultMinQty,
@@ -870,8 +872,7 @@ class _AdminShopSettingsScreenState extends State<AdminShopSettingsScreen> {
           validator: _validateMinQty,
           decoration: const InputDecoration(
             labelText: 'Default Minimum Product Quantity',
-            helperText:
-                'Default minimum purchase quantity applied to newly added products',
+            helperText: 'Default minimum purchase quantity applied to newly added products',
             border: OutlineInputBorder(),
             suffixText: 'units',
           ),
@@ -903,7 +904,7 @@ class _AdminShopSettingsScreenState extends State<AdminShopSettingsScreen> {
               key,
               localBytes: pickedImage?.bytes,
             ),
-            const SizedBox(width: 14),
+            AppSpacing.h14,
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -935,15 +936,21 @@ class _AdminShopSettingsScreenState extends State<AdminShopSettingsScreen> {
                           : null,
                     ),
                   ),
-                  const SizedBox(height: 6),
+                  AppSpacing.v6,
                   Wrap(
                     spacing: 8,
                     runSpacing: 4,
                     crossAxisAlignment: WrapCrossAlignment.center,
                     children: [
                       OutlinedButton.icon(
-                        icon: const Icon(Icons.photo_library_outlined, size: 16),
-                        label: const Text('Gallery', style: TextStyle(fontSize: 12)),
+                        icon: const Icon(
+                          Icons.photo_library_outlined,
+                          size: 16,
+                        ),
+                        label: const Text(
+                          'Gallery',
+                          style: TextStyle(fontSize: 12),
+                        ),
                         style: OutlinedButton.styleFrom(
                           visualDensity: VisualDensity.compact,
                           padding: const EdgeInsets.symmetric(
@@ -969,7 +976,10 @@ class _AdminShopSettingsScreenState extends State<AdminShopSettingsScreen> {
                       ),
                       OutlinedButton.icon(
                         icon: const Icon(Icons.camera_alt_outlined, size: 16),
-                        label: const Text('Camera', style: TextStyle(fontSize: 12)),
+                        label: const Text(
+                          'Camera',
+                          style: TextStyle(fontSize: 12),
+                        ),
                         style: OutlinedButton.styleFrom(
                           visualDensity: VisualDensity.compact,
                           padding: const EdgeInsets.symmetric(
@@ -999,8 +1009,9 @@ class _AdminShopSettingsScreenState extends State<AdminShopSettingsScreen> {
                             '${pickedImage.extension.toUpperCase()} • ${pickedImage.formattedSize}',
                             style: const TextStyle(fontSize: 11),
                           ),
-                          backgroundColor:
-                              Theme.of(context).colorScheme.primaryContainer,
+                          backgroundColor: Theme.of(context)
+                              .colorScheme
+                              .primaryContainer,
                           visualDensity: VisualDensity.compact,
                           padding: EdgeInsets.zero,
                         ),
@@ -1053,9 +1064,9 @@ class _AdminShopSettingsScreenState extends State<AdminShopSettingsScreen> {
       width: 56,
       height: 56,
       decoration: BoxDecoration(
-        color: Colors.grey.shade100,
+        color: AppColors.grey.shade100,
         borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: Colors.grey.shade300),
+        border: Border.all(color: AppColors.grey.shade300),
       ),
       child: hasBytes
           ? ClipRRect(
@@ -1068,14 +1079,14 @@ class _AdminShopSettingsScreenState extends State<AdminShopSettingsScreen> {
               ),
             )
           : (isUrl
-              ? ClipRRect(
-                  borderRadius: BorderRadius.circular(9),
-                  child: AppProductImage(url: url, width: 56, height: 56),
-                )
-              : const Icon(
-                  Icons.image_not_supported_outlined,
-                  color: Colors.grey,
-                )),
+                ? ClipRRect(
+                    borderRadius: BorderRadius.circular(9),
+                    child: AppProductImage(url: url, width: 56, height: 56),
+                  )
+                : const Icon(
+                    Icons.image_not_supported_outlined,
+                    color: AppColors.grey,
+                  )),
     );
     if (!hasBytes && !isUrl) return box;
     return GestureDetector(
@@ -1119,7 +1130,7 @@ class _AdminShopSettingsScreenState extends State<AdminShopSettingsScreen> {
                 onPressed: dirty && !_saving ? _discard : null,
                 child: Text(l10n.shopDiscard),
               ),
-              const SizedBox(width: 8),
+              AppSpacing.h8,
               FilledButton.icon(
                 key: const Key('shop-save-button'),
                 onPressed: dirty && !_saving ? _save : null,

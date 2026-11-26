@@ -1,5 +1,5 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:myshop/core/database/mock_app_repository.dart';
 import 'package:myshop/core/models/order.dart';
 import 'package:myshop/core/models/review.dart';
@@ -237,10 +237,7 @@ void main() {
         user: TestHarness.shopper,
       );
 
-      expect(
-        find.byKey(Key('order-progress-${order.id}')),
-        findsNothing,
-      );
+      expect(find.byKey(Key('order-progress-${order.id}')), findsNothing);
     });
 
     testWidgets('a paid order shows the Paid chip', (tester) async {
@@ -476,68 +473,95 @@ void main() {
       expect(find.byKey(Key('rate-items-${order.id}')), findsNothing);
     });
 
-    testWidgets('mobile order card renders cleanly without unbounded constraints or overflows', (
-      tester,
-    ) async {
-      final openOrder = await placeOrder(status: OrderStatus.pending);
-      final completedOrder = await placeOrder(status: OrderStatus.completed);
+    testWidgets(
+      'mobile order card renders cleanly without unbounded constraints or overflows',
+      (tester) async {
+        final openOrder = await placeOrder(status: OrderStatus.pending);
+        final completedOrder = await placeOrder(status: OrderStatus.completed);
 
-      await pumpTestApp(
-        tester,
-        const OrdersScreen(),
-        user: TestHarness.shopper,
-        size: const Size(390, 844),
-      );
-      await tester.pumpAndSettle();
+        await pumpTestApp(
+          tester,
+          const OrdersScreen(),
+          user: TestHarness.shopper,
+          size: const Size(390, 844),
+        );
+        await tester.pumpAndSettle();
 
-      // Verify open order controls are present on mobile
-      expect(find.byKey(Key('cancel-order-${openOrder.id}')), findsOneWidget);
-      expect(find.byKey(Key('reorder-${openOrder.id}')), findsOneWidget);
-      expect(find.text('Total Amount'), findsNWidgets(2));
+        // Verify open order controls are present on mobile
+        expect(find.byKey(Key('cancel-order-${openOrder.id}')), findsOneWidget);
+        expect(find.byKey(Key('reorder-${openOrder.id}')), findsOneWidget);
+        expect(find.text('Total Amount'), findsNWidgets(2));
 
-      // Verify completed order controls are present on mobile
-      expect(find.byKey(Key('rate-items-${completedOrder.id}')), findsOneWidget);
-      expect(find.byKey(Key('reorder-${completedOrder.id}')), findsOneWidget);
+        // Verify completed order controls are present on mobile
+        expect(
+          find.byKey(Key('rate-items-${completedOrder.id}')),
+          findsOneWidget,
+        );
+        expect(find.byKey(Key('reorder-${completedOrder.id}')), findsOneWidget);
 
-      // Verify no assertion or layout crash occurred
-      expect(tester.takeException(), isNull);
-    });
+        // Verify no assertion or layout crash occurred
+        expect(tester.takeException(), isNull);
+      },
+    );
 
-    testWidgets('narrow 320px screen renders Order Card without overflow and separates payment status', (tester) async {
-      await repo.placeOrder(
-        Order(
-          id: '',
-          userId: TestHarness.shopper.id,
-          companyId: 'c_organic',
-          companyName: 'GreenLeaf Organics Very Long Store Name',
-          items: const [
-            OrderItem(productId: 'p_tomato', qty: 2, unitPrice: 50, name: 'Fresh Tomatoes'),
-            OrderItem(productId: 'p_milk', qty: 1, unitPrice: 68, name: 'Organic Cow Milk'),
-            OrderItem(productId: 'p_apple', qty: 1, unitPrice: 150, name: 'Himalayan Apples'),
-            OrderItem(productId: 'p_banana', qty: 1, unitPrice: 45, name: 'Robusta Bananas'),
-          ],
-          subtotal: 363,
-          deliveryCharge: 20,
-          totalAmount: 383,
-          paymentStatus: PaymentStatus.pending,
-          orderStatus: OrderStatus.pending,
-        ),
-      );
+    testWidgets(
+      'narrow 320px screen renders Order Card without overflow and separates payment status',
+      (tester) async {
+        await repo.placeOrder(
+          Order(
+            id: '',
+            userId: TestHarness.shopper.id,
+            companyId: 'c_organic',
+            companyName: 'GreenLeaf Organics Very Long Store Name',
+            items: const [
+              OrderItem(
+                productId: 'p_tomato',
+                qty: 2,
+                unitPrice: 50,
+                name: 'Fresh Tomatoes',
+              ),
+              OrderItem(
+                productId: 'p_milk',
+                qty: 1,
+                unitPrice: 68,
+                name: 'Organic Cow Milk',
+              ),
+              OrderItem(
+                productId: 'p_apple',
+                qty: 1,
+                unitPrice: 150,
+                name: 'Himalayan Apples',
+              ),
+              OrderItem(
+                productId: 'p_banana',
+                qty: 1,
+                unitPrice: 45,
+                name: 'Robusta Bananas',
+              ),
+            ],
+            subtotal: 363,
+            deliveryCharge: 20,
+            totalAmount: 383,
+            paymentStatus: PaymentStatus.pending,
+            orderStatus: OrderStatus.pending,
+          ),
+        );
 
-      await pumpTestApp(
-        tester,
-        const OrdersScreen(),
-        user: TestHarness.shopper,
-        size: const Size(320, 700),
-      );
-      await tester.pumpAndSettle();
+        await pumpTestApp(
+          tester,
+          const OrdersScreen(),
+          user: TestHarness.shopper,
+          size: const Size(320, 700),
+        );
+        await tester.pumpAndSettle();
 
-      expect(find.text('Total Amount'), findsOneWidget);
-      expect(find.text('Payment Status'), findsOneWidget);
-      expect(find.text('Payment Pending'), findsOneWidget);
-      expect(find.text('+1 more'), findsOneWidget);
-      expect(find.text('5 items'), findsOneWidget);
-      expect(tester.takeException(), isNull);
-    });
+        expect(find.text('Total Amount'), findsOneWidget);
+        expect(find.text('Payment Status'), findsOneWidget);
+        expect(find.text('Payment Pending'), findsOneWidget);
+        expect(find.text('+1 more'), findsOneWidget);
+        expect(find.text('5 items'), findsOneWidget);
+        expect(tester.takeException(), isNull);
+      },
+    );
   });
 }

@@ -1,6 +1,7 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:myshop/core/constants/app_spacing.dart';
 
 import '../../app/l10n/app_localizations.dart';
 import '../../app/routes/app_router.dart';
@@ -90,7 +91,7 @@ class _LikedProductsScreenState extends State<LikedProductsScreen> {
             key: const Key('liked-list'),
             padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
             itemCount: entries.length,
-            separatorBuilder: (_, _) => const SizedBox(height: 10),
+            separatorBuilder: (_, _) => AppSpacing.v10,
             itemBuilder: (context, i) => _row(context, entries[i]),
           );
         },
@@ -113,13 +114,13 @@ class _LikedProductsScreenState extends State<LikedProductsScreen> {
               size: 56,
               color: theme.colorScheme.outline,
             ),
-            const SizedBox(height: 12),
+            AppSpacing.v12,
             Text(
               l10n.likedProductsEmpty,
               textAlign: TextAlign.center,
               style: theme.textTheme.titleMedium,
             ),
-            const SizedBox(height: 6),
+            AppSpacing.v6,
             Text(
               l10n.likedProductsEmptyHint,
               textAlign: TextAlign.center,
@@ -187,7 +188,7 @@ class _LikedProductsScreenState extends State<LikedProductsScreen> {
                 height: 68,
                 borderRadius: BorderRadius.circular(10),
               ),
-              const SizedBox(width: 12),
+              AppSpacing.h12,
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -200,7 +201,7 @@ class _LikedProductsScreenState extends State<LikedProductsScreen> {
                         fontWeight: FontWeight.w700,
                       ),
                     ),
-                    const SizedBox(height: 4),
+                    AppSpacing.v4,
                     Row(
                       children: [
                         Text(
@@ -211,7 +212,7 @@ class _LikedProductsScreenState extends State<LikedProductsScreen> {
                           ),
                         ),
                         if (product.isDiscounted) ...[
-                          const SizedBox(width: 6),
+                          AppSpacing.h6,
                           Text(
                             formatCurrency(product.mrp, symbol: symbol),
                             style: theme.textTheme.bodySmall?.copyWith(

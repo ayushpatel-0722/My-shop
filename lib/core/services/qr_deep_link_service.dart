@@ -1,8 +1,11 @@
 import 'dart:ui' as ui;
+
 import 'package:file_saver/file_saver.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:myshop/core/constants/app_colors.dart';
+import 'package:myshop/core/constants/app_spacing.dart';
 import 'package:myshop/core/widgets/app_toast.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -91,10 +94,10 @@ class QrDeepLinkService {
             children: [
               const Icon(
                 Icons.check_circle_outline,
-                color: Colors.white,
+                color: AppColors.white,
                 size: 18,
               ),
-              const SizedBox(width: 8),
+              AppSpacing.h8,
               Expanded(child: Text(message)),
             ],
           ),

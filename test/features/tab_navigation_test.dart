@@ -1,9 +1,10 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:myshop/app/l10n/app_delegates.dart';
 import 'package:myshop/app/l10n/app_localizations.dart';
 import 'package:myshop/app/l10n/locale_cubit.dart';
 import 'package:myshop/app/theme/app_theme.dart';
@@ -162,7 +163,7 @@ void main() {
               theme: AppTheme.light(),
               locale: const Locale('en'),
               supportedLocales: AppLocalizations.supportedLocales,
-              localizationsDelegates: AppLocalizations.localizationsDelegates,
+              localizationsDelegates: appLocalizationsDelegates,
               routerConfig: router,
             ),
           ),
@@ -317,6 +318,9 @@ void main() {
       // Home is not the tab on screen, but it is the tab the shell is on: the
       // tap used to do nothing.
       await tapTab(tester, 'Home');
+      // The page's exit transition takes longer than one settle() window.
+      await settle(tester);
+      await settle(tester);
       expect(
         find.text('Categories & Shops'),
         findsNothing,

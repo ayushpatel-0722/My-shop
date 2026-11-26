@@ -825,8 +825,7 @@ class FirebaseAppRepository implements AppRepository {
               signInError.code == 'wrong-password') {
             throw FirebaseAuthException(
               code: 'email-already-in-use',
-              message:
-                  'This email is already registered with a different password. Please enter the existing account password or use Admin Login.',
+              message: 'This email is already registered with a different password. Please enter the existing account password or use Admin Login.',
             );
           }
           rethrow;
@@ -935,9 +934,9 @@ class FirebaseAppRepository implements AppRepository {
       'companyId': targetCompanyId,
     };
 
-    await _employeesCol(
-      targetCompanyId,
-    ).doc(uid).set(empMap, SetOptions(merge: true));
+    await _employeesCol(targetCompanyId)
+        .doc(uid)
+        .set(empMap, SetOptions(merge: true));
     // The `users/{uid}` pointer is only a shortcut for session restore: the
     // rules let a company admin write it only when they also have a platform
     // admin profile, and the employee's first login writes it themselves. A
@@ -1694,9 +1693,10 @@ class FirebaseAppRepository implements AppRepository {
 
     if (companyId.isNotEmpty) {
       try {
-        final prodSnap = await _productsCol(
-          companyId,
-        ).where('isRecommended', isEqualTo: true).limit(20).get();
+        final prodSnap = await _productsCol(companyId)
+            .where('isRecommended', isEqualTo: true)
+            .limit(20)
+            .get();
         if (prodSnap.docs.isNotEmpty) {
           return prodSnap.docs.map((d) {
             final map = _asMap(d.data());
@@ -2385,9 +2385,9 @@ class FirebaseAppRepository implements AppRepository {
   @override
   Stream<List<FavoriteEntry>> favorites(String userId) {
     if (userId.isEmpty) return Stream.value(const <FavoriteEntry>[]);
-    return _favoritesDoc(
-      userId,
-    ).snapshots().map((s) => _parseFavorites(s.data()));
+    return _favoritesDoc(userId)
+        .snapshots()
+        .map((s) => _parseFavorites(s.data()));
   }
 
   @override
@@ -2503,9 +2503,9 @@ class FirebaseAppRepository implements AppRepository {
     String orderId, {
     required String companyId,
   }) async {
-    final snap = await _reviewsCol(
-      companyId,
-    ).where('orderId', isEqualTo: orderId).get();
+    final snap = await _reviewsCol(companyId)
+        .where('orderId', isEqualTo: orderId)
+        .get();
     return [for (final d in snap.docs) Review.fromMap(d.id, _asMap(d.data()))];
   }
 
@@ -2514,12 +2514,12 @@ class FirebaseAppRepository implements AppRepository {
     String productId, {
     required String companyId,
   }) async {
-    final snap = await _reviewsCol(
-      companyId,
-    ).where('productId', isEqualTo: productId).get();
-    return [
-      for (final d in snap.docs) Review.fromMap(d.id, _asMap(d.data())),
-    ].where((r) => r.isVisible).toList();
+    final snap = await _reviewsCol(companyId)
+        .where('productId', isEqualTo: productId)
+        .get();
+    return [for (final d in snap.docs) Review.fromMap(d.id, _asMap(d.data()))]
+        .where((r) => r.isVisible)
+        .toList();
   }
 
   @override
@@ -2968,9 +2968,10 @@ class FirebaseAppRepository implements AppRepository {
     if (removed != null && removed.productList.isNotEmpty) {
       final orphans = <String>[...removed.productList];
       final productsSnap = companyId.isNotEmpty
-          ? await _productsCol(
-              companyId,
-            ).where('categoryId', isEqualTo: categoryId).limit(500).get()
+          ? await _productsCol(companyId)
+                .where('categoryId', isEqualTo: categoryId)
+                .limit(500)
+                .get()
           : await _db
                 .collectionGroup('products')
                 .where('categoryId', isEqualTo: categoryId)
@@ -3077,9 +3078,9 @@ class FirebaseAppRepository implements AppRepository {
   @override
   Future<void> saveDeliveryCharge(DeliveryCharge charge) {
     if (charge.companyId.isNotEmpty) {
-      return _deliveryChargesCol(
-        charge.companyId,
-      ).doc(charge.pincode).set(charge.toMap());
+      return _deliveryChargesCol(charge.companyId)
+          .doc(charge.pincode)
+          .set(charge.toMap());
     }
     return _db
         .collection('delivery_charges')
@@ -3136,9 +3137,9 @@ class FirebaseAppRepository implements AppRepository {
   Future<void> saveRecommendation(Recommendation rec) {
     final id = rec.id.isEmpty ? _uuid.v4() : rec.id;
     if (rec.companyId.isNotEmpty) {
-      return _recommendationsCol(
-        rec.companyId,
-      ).doc(id).set({...rec.toMap(), 'id': id});
+      return _recommendationsCol(rec.companyId)
+          .doc(id)
+          .set({...rec.toMap(), 'id': id});
     }
     return _db.collection('recommendations').doc(id).set(rec.toMap());
   }

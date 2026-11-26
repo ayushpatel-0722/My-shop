@@ -1,6 +1,8 @@
-import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:myshop/core/constants/app_colors.dart';
+import 'package:myshop/core/constants/app_spacing.dart';
 import 'package:uuid/uuid.dart';
 
 import '../../../app/l10n/app_localizations.dart';
@@ -263,7 +265,8 @@ class _AdminAddProductScreenState extends State<AdminAddProductScreen> {
         : p.unit.toString();
     _unitTypeCtrl.text = p.unitType.isNotEmpty ? p.unitType : 'pieces';
     _stockCtrl.text = p.stockQty.toString();
-    _minQtyCtrl.text = (p.minimumQuantity > 0 ? p.minimumQuantity : 1).toString();
+    _minQtyCtrl.text = (p.minimumQuantity > 0 ? p.minimumQuantity : 1)
+        .toString();
 
     if (p.isUnlimitedStock) {
       _stockMode = 'unlimited';
@@ -338,8 +341,9 @@ class _AdminAddProductScreenState extends State<AdminAddProductScreen> {
           setState(() => _companyName = comp.name);
         }
         if (!isEditMode) {
-          final defaultMin =
-              comp.defaultMinimumQuantity > 0 ? comp.defaultMinimumQuantity : 1;
+          final defaultMin = comp.defaultMinimumQuantity > 0
+              ? comp.defaultMinimumQuantity
+              : 1;
           _minQtyCtrl.text = '$defaultMin';
         }
       }
@@ -470,9 +474,8 @@ class _AdminAddProductScreenState extends State<AdminAddProductScreen> {
       chips.add(
         ActionChip(
           label: Text(
-            AppLocalizations.of(
-              context,
-            ).quantity246(currentUnit, currentUnit, currentUnit),
+            AppLocalizations.of(context)
+                .quantity246(currentUnit, currentUnit, currentUnit),
             style: const TextStyle(fontSize: 11),
           ),
           onPressed: () {
@@ -564,9 +567,8 @@ class _AdminAddProductScreenState extends State<AdminAddProductScreen> {
           ),
           onPressed: () {
             nameCtrl.text = AppLocalizations.of(context).weight;
-            valuesCtrl.text = AppLocalizations.of(
-              context,
-            ).msg50mg100mg250mg500mg;
+            valuesCtrl.text = AppLocalizations.of(context)
+                .msg50mg100mg250mg500mg;
           },
         ),
       );
@@ -592,9 +594,8 @@ class _AdminAddProductScreenState extends State<AdminAddProductScreen> {
           ),
           onPressed: () {
             nameCtrl.text = AppLocalizations.of(context).box;
-            valuesCtrl.text = AppLocalizations.of(
-              context,
-            ).msg1Box2Boxes5Boxes10Boxes;
+            valuesCtrl.text = AppLocalizations.of(context)
+                .msg1Box2Boxes5Boxes10Boxes;
           },
         ),
       );
@@ -607,9 +608,8 @@ class _AdminAddProductScreenState extends State<AdminAddProductScreen> {
           ),
           onPressed: () {
             nameCtrl.text = AppLocalizations.of(context).pack;
-            valuesCtrl.text = AppLocalizations.of(
-              context,
-            ).msg1Pack2Packs5Packs10Packs;
+            valuesCtrl.text = AppLocalizations.of(context)
+                .msg1Pack2Packs5Packs10Packs;
           },
         ),
       );
@@ -622,9 +622,8 @@ class _AdminAddProductScreenState extends State<AdminAddProductScreen> {
           ),
           onPressed: () {
             nameCtrl.text = AppLocalizations.of(context).bottle;
-            valuesCtrl.text = AppLocalizations.of(
-              context,
-            ).msg1Bottle2Bottles4Bottles6Bottles;
+            valuesCtrl.text = AppLocalizations.of(context)
+                .msg1Bottle2Bottles4Bottles6Bottles;
           },
         ),
       );
@@ -671,7 +670,7 @@ class _AdminAddProductScreenState extends State<AdminAddProductScreen> {
               _missingBaseFields.join(', '),
             ),
           ),
-          backgroundColor: Colors.orange.shade800,
+          backgroundColor: AppColors.orange.shade800,
         ),
       );
       return;
@@ -699,9 +698,8 @@ class _AdminAddProductScreenState extends State<AdminAddProductScreen> {
                   vertical: 6,
                 ),
                 decoration: BoxDecoration(
-                  color: Theme.of(
-                    ctx,
-                  ).colorScheme.primary.withValues(alpha: 0.1),
+                  color: Theme.of(ctx).colorScheme.primary
+                      .withValues(alpha: 0.1),
                   borderRadius: BorderRadius.circular(8),
                 ),
                 child: Row(
@@ -711,12 +709,11 @@ class _AdminAddProductScreenState extends State<AdminAddProductScreen> {
                       size: 14,
                       color: Theme.of(ctx).colorScheme.primary,
                     ),
-                    const SizedBox(width: 6),
+                    AppSpacing.h6,
                     Expanded(
                       child: Text(
-                        AppLocalizations.of(
-                          context,
-                        ).unitOptionsStrictlySynchronizedWith(currentUnit),
+                        AppLocalizations.of(context)
+                            .unitOptionsStrictlySynchronizedWith(currentUnit),
                         style: TextStyle(
                           fontSize: 11,
                           fontWeight: FontWeight.w600,
@@ -727,7 +724,7 @@ class _AdminAddProductScreenState extends State<AdminAddProductScreen> {
                   ],
                 ),
               ),
-              const SizedBox(height: 12),
+              AppSpacing.v12,
               TextField(
                 controller: nameCtrl,
                 decoration: InputDecoration(
@@ -736,31 +733,28 @@ class _AdminAddProductScreenState extends State<AdminAddProductScreen> {
                   prefixIcon: const Icon(Icons.tune),
                 ),
               ),
-              const SizedBox(height: 12),
+              AppSpacing.v12,
               TextField(
                 controller: valuesCtrl,
                 decoration: InputDecoration(
-                  labelText: AppLocalizations.of(
-                    context,
-                  ).optionValuesCommaSeparated,
-                  hintText: AppLocalizations.of(
-                    context,
-                  ).eG125(currentUnit, currentUnit, currentUnit),
+                  labelText: AppLocalizations.of(context)
+                      .optionValuesCommaSeparated,
+                  hintText: AppLocalizations.of(context)
+                      .eG125(currentUnit, currentUnit, currentUnit),
                   prefixIcon: const Icon(Icons.list),
                 ),
               ),
-              const SizedBox(height: 12),
+              AppSpacing.v12,
               Text(
-                AppLocalizations.of(
-                  context,
-                ).quickTemplatesStrictlyFor(currentUnit),
+                AppLocalizations.of(context)
+                    .quickTemplatesStrictlyFor(currentUnit),
                 style: TextStyle(
                   fontSize: 11,
                   fontWeight: FontWeight.bold,
-                  color: Colors.grey.shade700,
+                  color: AppColors.grey.shade700,
                 ),
               ),
-              const SizedBox(height: 6),
+              AppSpacing.v6,
               Wrap(
                 spacing: 6,
                 runSpacing: 4,
@@ -820,7 +814,7 @@ class _AdminAddProductScreenState extends State<AdminAddProductScreen> {
                         currentUnit,
                       ),
                     ),
-                    backgroundColor: Colors.orange.shade800,
+                    backgroundColor: AppColors.orange.shade800,
                   ),
                 );
                 return;
@@ -1013,9 +1007,8 @@ class _AdminAddProductScreenState extends State<AdminAddProductScreen> {
     }
 
     // 4. Check for fraction patterns like "1/2 kg", "1/4 kg", "1/2 liter", "1/2 l"
-    final fractionMatch = RegExp(
-      r'(\d+)\s*/\s*(\d+)\s*([a-zA-Z]+)?',
-    ).firstMatch(val);
+    final fractionMatch = RegExp(r'(\d+)\s*/\s*(\d+)\s*([a-zA-Z]+)?')
+        .firstMatch(val);
     if (fractionMatch != null) {
       final num = double.tryParse(fractionMatch.group(1) ?? '') ?? 1.0;
       final den = double.tryParse(fractionMatch.group(2) ?? '') ?? 1.0;
@@ -1026,9 +1019,8 @@ class _AdminAddProductScreenState extends State<AdminAddProductScreen> {
     }
 
     // 5. Check for standard number + unit pattern (e.g., "5kg", "500 g", "1.5 Liters", "250ml", "10 pcs")
-    final numUnitMatch = RegExp(
-      r'(\d+(?:\.\d+)?)\s*([a-zA-Z]+)',
-    ).firstMatch(val);
+    final numUnitMatch = RegExp(r'(\d+(?:\.\d+)?)\s*([a-zA-Z]+)')
+        .firstMatch(val);
     if (numUnitMatch != null) {
       final q = double.tryParse(numUnitMatch.group(1) ?? '');
       final u = (numUnitMatch.group(2) ?? '').trim();
@@ -1152,7 +1144,7 @@ class _AdminAddProductScreenState extends State<AdminAddProductScreen> {
               _missingBaseFields.join(', '),
             ),
           ),
-          backgroundColor: Colors.orange.shade800,
+          backgroundColor: AppColors.orange.shade800,
         ),
       );
       return;
@@ -1162,9 +1154,8 @@ class _AdminAddProductScreenState extends State<AdminAddProductScreen> {
       ScaffoldMessenger.of(context).showAppToast(
         SnackBar(
           content: Text(
-            AppLocalizations.of(
-              context,
-            ).pleaseAddAtLeastOneOptionFirstToGenerateCombinations,
+            AppLocalizations.of(context)
+                .pleaseAddAtLeastOneOptionFirstToGenerateCombinations,
           ),
         ),
       );
@@ -1282,14 +1273,13 @@ class _AdminAddProductScreenState extends State<AdminAddProductScreen> {
     ScaffoldMessenger.of(context).showAppToast(
       SnackBar(
         content: Text(
-          AppLocalizations.of(
-            context,
-          ).generatedVariantCombinationsWithLockedUnitAutoCalculatedPrices(
-            '${_variants.length}',
-            baseUnitType,
-          ),
+          AppLocalizations.of(context)
+              .generatedVariantCombinationsWithLockedUnitAutoCalculatedPrices(
+                '${_variants.length}',
+                baseUnitType,
+              ),
         ),
-        backgroundColor: Colors.green.shade700,
+        backgroundColor: AppColors.green.shade700,
       ),
     );
   }
@@ -1305,7 +1295,7 @@ class _AdminAddProductScreenState extends State<AdminAddProductScreen> {
               _missingBaseFields.join(', '),
             ),
           ),
-          backgroundColor: Colors.orange.shade800,
+          backgroundColor: AppColors.orange.shade800,
         ),
       );
       return;
@@ -1352,14 +1342,12 @@ class _AdminAddProductScreenState extends State<AdminAddProductScreen> {
                       vertical: 8,
                     ),
                     decoration: BoxDecoration(
-                      color: Theme.of(
-                        context,
-                      ).colorScheme.primary.withValues(alpha: 0.1),
+                      color: Theme.of(context).colorScheme.primary
+                          .withValues(alpha: 0.1),
                       borderRadius: BorderRadius.circular(8),
                       border: Border.all(
-                        color: Theme.of(
-                          context,
-                        ).colorScheme.primary.withValues(alpha: 0.3),
+                        color: Theme.of(context).colorScheme.primary
+                            .withValues(alpha: 0.3),
                       ),
                     ),
                     child: Row(
@@ -1369,12 +1357,11 @@ class _AdminAddProductScreenState extends State<AdminAddProductScreen> {
                           size: 16,
                           color: Theme.of(context).colorScheme.primary,
                         ),
-                        const SizedBox(width: 8),
+                        AppSpacing.h8,
                         Expanded(
                           child: Text(
-                            AppLocalizations.of(
-                              context,
-                            ).unitTypeLockedFromBaseProduct(lockedUnitType),
+                            AppLocalizations.of(context)
+                                .unitTypeLockedFromBaseProduct(lockedUnitType),
                             style: TextStyle(
                               fontSize: 12,
                               fontWeight: FontWeight.w600,
@@ -1385,7 +1372,7 @@ class _AdminAddProductScreenState extends State<AdminAddProductScreen> {
                       ],
                     ),
                   ),
-                  const SizedBox(height: 14),
+                  AppSpacing.v14,
 
                   // 1. Unit Value (Required)
                   TextField(
@@ -1401,35 +1388,32 @@ class _AdminAddProductScreenState extends State<AdminAddProductScreen> {
                       prefixIcon: const Icon(Icons.scale),
                     ),
                   ),
-                  const SizedBox(height: 12),
+                  AppSpacing.v12,
 
                   // Color Variant Field
                   TextField(
                     controller: colorCtrl,
                     decoration: InputDecoration(
                       labelText: AppLocalizations.of(context).colorOptional,
-                      hintText: AppLocalizations.of(
-                        context,
-                      ).eGRedMidnightBlueBlack,
+                      hintText: AppLocalizations.of(context)
+                          .eGRedMidnightBlueBlack,
                       prefixIcon: const Icon(Icons.palette_outlined),
                     ),
                   ),
-                  const SizedBox(height: 12),
+                  AppSpacing.v12,
 
                   // Optional Variant Title / Label
                   TextField(
                     controller: labelCtrl,
                     decoration: InputDecoration(
-                      labelText: AppLocalizations.of(
-                        context,
-                      ).variantLabelNameOptional,
-                      hintText: AppLocalizations.of(
-                        context,
-                      ).eGLarge500PackOf2(lockedUnitType),
+                      labelText: AppLocalizations.of(context)
+                          .variantLabelNameOptional,
+                      hintText: AppLocalizations.of(context)
+                          .eGLarge500PackOf2(lockedUnitType),
                       prefixIcon: const Icon(Icons.label_outline),
                     ),
                   ),
-                  const SizedBox(height: 12),
+                  AppSpacing.v12,
 
                   // SKU
                   TextField(
@@ -1440,7 +1424,7 @@ class _AdminAddProductScreenState extends State<AdminAddProductScreen> {
                       prefixIcon: const Icon(Icons.qr_code_2),
                     ),
                   ),
-                  const SizedBox(height: 12),
+                  AppSpacing.v12,
 
                   // 2. Stock Availability (Required)
                   Text(
@@ -1448,10 +1432,10 @@ class _AdminAddProductScreenState extends State<AdminAddProductScreen> {
                     style: TextStyle(
                       fontSize: 12,
                       fontWeight: FontWeight.bold,
-                      color: Colors.grey.shade700,
+                      color: AppColors.grey.shade700,
                     ),
                   ),
-                  const SizedBox(height: 4),
+                  AppSpacing.v4,
                   SwitchListTile(
                     contentPadding: EdgeInsets.zero,
                     title: Text(
@@ -1463,7 +1447,7 @@ class _AdminAddProductScreenState extends State<AdminAddProductScreen> {
                         setDialogState(() => variantUnlimited = val),
                   ),
                   if (!variantUnlimited) ...[
-                    const SizedBox(height: 4),
+                    AppSpacing.v4,
                     TextField(
                       controller: stockCtrl,
                       keyboardType: TextInputType.number,
@@ -1473,7 +1457,7 @@ class _AdminAddProductScreenState extends State<AdminAddProductScreen> {
                       ),
                     ),
                   ],
-                  const SizedBox(height: 12),
+                  AppSpacing.v12,
 
                   // 3. Price & Auto-Calculation
                   TextField(
@@ -1483,18 +1467,15 @@ class _AdminAddProductScreenState extends State<AdminAddProductScreen> {
                     ),
                     decoration: InputDecoration(
                       labelText: AppLocalizations.of(context).price,
-                      hintText: AppLocalizations.of(
-                        context,
-                      ).auto(calculatedAutoPrice.toStringAsFixed(2)),
+                      hintText: AppLocalizations.of(context)
+                          .auto(calculatedAutoPrice.toStringAsFixed(2)),
                       helperText: priceOverrideCtrl.text.trim().isEmpty
-                          ? AppLocalizations.of(
-                              context,
-                            ).blankAutoCalculatesToBasedOnBasePrice(
-                              calculatedAutoPrice.toStringAsFixed(2),
-                            )
-                          : AppLocalizations.of(
-                              context,
-                            ).customPriceOverrideApplied,
+                          ? AppLocalizations.of(context)
+                                .blankAutoCalculatesToBasedOnBasePrice(
+                                  calculatedAutoPrice.toStringAsFixed(2),
+                                )
+                          : AppLocalizations.of(context)
+                                .customPriceOverrideApplied,
                       helperMaxLines: 2,
                       prefixIcon: const Icon(Icons.currency_rupee),
                     ),
@@ -1602,9 +1583,8 @@ class _AdminAddProductScreenState extends State<AdminAddProductScreen> {
 
           return AlertDialog(
             title: Text(
-              AppLocalizations.of(
-                context,
-              ).editVariant(v.title.isNotEmpty ? v.title : v.sku),
+              AppLocalizations.of(context)
+                  .editVariant(v.title.isNotEmpty ? v.title : v.sku),
             ),
             content: SingleChildScrollView(
               child: Column(
@@ -1619,14 +1599,12 @@ class _AdminAddProductScreenState extends State<AdminAddProductScreen> {
                       vertical: 8,
                     ),
                     decoration: BoxDecoration(
-                      color: Theme.of(
-                        context,
-                      ).colorScheme.primary.withValues(alpha: 0.1),
+                      color: Theme.of(context).colorScheme.primary
+                          .withValues(alpha: 0.1),
                       borderRadius: BorderRadius.circular(8),
                       border: Border.all(
-                        color: Theme.of(
-                          context,
-                        ).colorScheme.primary.withValues(alpha: 0.3),
+                        color: Theme.of(context).colorScheme.primary
+                            .withValues(alpha: 0.3),
                       ),
                     ),
                     child: Row(
@@ -1636,12 +1614,11 @@ class _AdminAddProductScreenState extends State<AdminAddProductScreen> {
                           size: 16,
                           color: Theme.of(context).colorScheme.primary,
                         ),
-                        const SizedBox(width: 8),
+                        AppSpacing.h8,
                         Expanded(
                           child: Text(
-                            AppLocalizations.of(
-                              context,
-                            ).unitTypeLockedFromBaseProduct(lockedUnitType),
+                            AppLocalizations.of(context)
+                                .unitTypeLockedFromBaseProduct(lockedUnitType),
                             style: TextStyle(
                               fontSize: 12,
                               fontWeight: FontWeight.w600,
@@ -1652,7 +1629,7 @@ class _AdminAddProductScreenState extends State<AdminAddProductScreen> {
                       ],
                     ),
                   ),
-                  const SizedBox(height: 14),
+                  AppSpacing.v14,
 
                   // 1. Unit Value (Required)
                   TextField(
@@ -1668,20 +1645,19 @@ class _AdminAddProductScreenState extends State<AdminAddProductScreen> {
                       prefixIcon: const Icon(Icons.scale),
                     ),
                   ),
-                  const SizedBox(height: 12),
+                  AppSpacing.v12,
 
                   // Color Variant Field
                   TextField(
                     controller: colorCtrl,
                     decoration: InputDecoration(
                       labelText: AppLocalizations.of(context).colorOptional,
-                      hintText: AppLocalizations.of(
-                        context,
-                      ).eGRedMidnightBlueBlack,
+                      hintText: AppLocalizations.of(context)
+                          .eGRedMidnightBlueBlack,
                       prefixIcon: const Icon(Icons.palette_outlined),
                     ),
                   ),
-                  const SizedBox(height: 12),
+                  AppSpacing.v12,
 
                   // SKU
                   TextField(
@@ -1691,7 +1667,7 @@ class _AdminAddProductScreenState extends State<AdminAddProductScreen> {
                       prefixIcon: const Icon(Icons.qr_code_2),
                     ),
                   ),
-                  const SizedBox(height: 12),
+                  AppSpacing.v12,
 
                   // 2. Stock Availability (Required)
                   Text(
@@ -1699,10 +1675,10 @@ class _AdminAddProductScreenState extends State<AdminAddProductScreen> {
                     style: TextStyle(
                       fontSize: 12,
                       fontWeight: FontWeight.bold,
-                      color: Colors.grey.shade700,
+                      color: AppColors.grey.shade700,
                     ),
                   ),
-                  const SizedBox(height: 4),
+                  AppSpacing.v4,
                   SwitchListTile(
                     contentPadding: EdgeInsets.zero,
                     title: Text(
@@ -1714,7 +1690,7 @@ class _AdminAddProductScreenState extends State<AdminAddProductScreen> {
                         setDialogState(() => variantUnlimited = val),
                   ),
                   if (!variantUnlimited) ...[
-                    const SizedBox(height: 4),
+                    AppSpacing.v4,
                     TextField(
                       controller: stockCtrl,
                       keyboardType: TextInputType.number,
@@ -1724,7 +1700,7 @@ class _AdminAddProductScreenState extends State<AdminAddProductScreen> {
                       ),
                     ),
                   ],
-                  const SizedBox(height: 12),
+                  AppSpacing.v12,
 
                   // 3. Price & Auto-Calculation
                   TextField(
@@ -1734,18 +1710,15 @@ class _AdminAddProductScreenState extends State<AdminAddProductScreen> {
                     ),
                     decoration: InputDecoration(
                       labelText: AppLocalizations.of(context).price,
-                      hintText: AppLocalizations.of(
-                        context,
-                      ).auto(calculatedAutoPrice.toStringAsFixed(2)),
+                      hintText: AppLocalizations.of(context)
+                          .auto(calculatedAutoPrice.toStringAsFixed(2)),
                       helperText: priceCtrl.text.trim().isEmpty
-                          ? AppLocalizations.of(
-                              context,
-                            ).blankAutoCalculatesToBasedOnBasePrice(
-                              calculatedAutoPrice.toStringAsFixed(2),
-                            )
-                          : AppLocalizations.of(
-                              context,
-                            ).customPriceOverrideApplied,
+                          ? AppLocalizations.of(context)
+                                .blankAutoCalculatesToBasedOnBasePrice(
+                                  calculatedAutoPrice.toStringAsFixed(2),
+                                )
+                          : AppLocalizations.of(context)
+                                .customPriceOverrideApplied,
                       helperMaxLines: 2,
                       prefixIcon: const Icon(Icons.currency_rupee),
                     ),
@@ -1944,11 +1917,10 @@ class _AdminAddProductScreenState extends State<AdminAddProductScreen> {
           ScaffoldMessenger.of(context).showAppToast(
             SnackBar(
               content: Text(
-                AppLocalizations.of(
-                  context,
-                ).pleaseCompleteTheProductHighlightsAndAllDetailsSections,
+                AppLocalizations.of(context)
+                    .pleaseCompleteTheProductHighlightsAndAllDetailsSections,
               ),
-              backgroundColor: Colors.orange,
+              backgroundColor: AppColors.orange,
             ),
           );
         }
@@ -1967,7 +1939,7 @@ class _AdminAddProductScreenState extends State<AdminAddProductScreen> {
                 '${l10n.addOnsFixBeforeSaving} '
                 '${AddOnsEditor.messageFor(l10n, addOnIssue)}',
               ),
-              backgroundColor: Colors.orange,
+              backgroundColor: AppColors.orange,
             ),
           );
         }
@@ -2063,11 +2035,11 @@ class _AdminAddProductScreenState extends State<AdminAddProductScreen> {
             content: Text(
               '${AppLocalizations.of(context).productUpdatedSuccessfully(product.name)}, but removing from Trending Now failed: $trendingCleanupError',
             ),
-            backgroundColor: Colors.orange.shade800,
+            backgroundColor: AppColors.orange.shade800,
             duration: const Duration(seconds: 8),
             action: SnackBarAction(
               label: 'Retry',
-              textColor: Colors.white,
+              textColor: AppColors.white,
               onPressed: () async {
                 final messenger = ScaffoldMessenger.of(context);
                 final errColor = Theme.of(context).colorScheme.error;
@@ -2083,7 +2055,7 @@ class _AdminAddProductScreenState extends State<AdminAddProductScreen> {
                             ? 'Successfully removed ${product.name} from Trending Now.'
                             : 'No active Trending Now entry found for ${product.name}.',
                       ),
-                      backgroundColor: Colors.green.shade700,
+                      backgroundColor: AppColors.green.shade700,
                     ),
                   );
                 } catch (retryErr) {
@@ -2102,17 +2074,15 @@ class _AdminAddProductScreenState extends State<AdminAddProductScreen> {
         final successMsg = (isEditMode && removedTrendingCount > 0)
             ? '${AppLocalizations.of(context).productUpdatedSuccessfully(product.name)} (removed from Trending Now)'
             : (isEditMode
-                  ? AppLocalizations.of(
-                      context,
-                    ).productUpdatedSuccessfully(product.name)
-                  : AppLocalizations.of(
-                      context,
-                    ).productCreatedSuccessfully(product.name));
+                  ? AppLocalizations.of(context)
+                        .productUpdatedSuccessfully(product.name)
+                  : AppLocalizations.of(context)
+                        .productCreatedSuccessfully(product.name));
 
         ScaffoldMessenger.of(context).showAppToast(
           SnackBar(
             content: Text(successMsg),
-            backgroundColor: Colors.green.shade700,
+            backgroundColor: AppColors.green.shade700,
           ),
         );
       }
@@ -2183,7 +2153,7 @@ class _AdminAddProductScreenState extends State<AdminAddProductScreen> {
           context,
           dialogKey: const Key('product-publish-limit-dialog'),
           icon: Icons.visibility_off_outlined,
-          color: Colors.orange.shade800,
+          color: AppColors.orange.shade800,
           title: l10n.productPublishLimitTitle,
           message: l10n.productPublishLimitBody(limits.maxProducts!),
           usageLabel: l10n.subscriptionPublishedUsage,
@@ -2211,7 +2181,7 @@ class _AdminAddProductScreenState extends State<AdminAddProductScreen> {
       context,
       dialogKey: const Key('product-create-limit-dialog'),
       icon: Icons.inventory_2_outlined,
-      color: Colors.red.shade700,
+      color: AppColors.red.shade700,
       title: l10n.productCreateLimitTitle,
       message: l10n.productCreateLimitBody(cap),
       usageLabel: l10n.subscriptionTotalUsage,
@@ -2348,7 +2318,7 @@ class _AdminAddProductScreenState extends State<AdminAddProductScreen> {
                               fontWeight: FontWeight.bold,
                             ),
                           ),
-                          const SizedBox(height: 4),
+                          AppSpacing.v4,
                           Text(
                             isEditMode
                                 ? AppLocalizations.of(
@@ -2366,7 +2336,7 @@ class _AdminAddProductScreenState extends State<AdminAddProductScreen> {
                         ],
                       ),
                     ),
-                    const SizedBox(width: 12),
+                    AppSpacing.h12,
                     Container(
                       padding: const EdgeInsets.symmetric(
                         horizontal: 12,
@@ -2389,17 +2359,15 @@ class _AdminAddProductScreenState extends State<AdminAddProductScreen> {
                             size: 16,
                             color: theme.colorScheme.primary,
                           ),
-                          const SizedBox(width: 6),
+                          AppSpacing.h6,
                           Text(
                             _companyName.isNotEmpty
                                 ? _companyName
                                 : (_companyId.isNotEmpty
-                                      ? AppLocalizations.of(
-                                          context,
-                                        ).companyScope
-                                      : AppLocalizations.of(
-                                          context,
-                                        ).globalScope),
+                                      ? AppLocalizations.of(context)
+                                            .companyScope
+                                      : AppLocalizations.of(context)
+                                            .globalScope),
                             style: TextStyle(
                               fontSize: 12,
                               fontWeight: FontWeight.w600,
@@ -2411,7 +2379,7 @@ class _AdminAddProductScreenState extends State<AdminAddProductScreen> {
                     ),
                   ],
                 ),
-                const SizedBox(height: 24),
+                AppSpacing.v24,
 
                 // ==========================================
                 // Step 1: Basic Information
@@ -2428,7 +2396,7 @@ class _AdminAddProductScreenState extends State<AdminAddProductScreen> {
                             color: theme.colorScheme.primary,
                             size: 20,
                           ),
-                          const SizedBox(width: 8),
+                          AppSpacing.h8,
                           Expanded(
                             child: Text(
                               AppLocalizations.of(context).basicInformation,
@@ -2439,7 +2407,7 @@ class _AdminAddProductScreenState extends State<AdminAddProductScreen> {
                           ),
                         ],
                       ),
-                      const SizedBox(height: 16),
+                      AppSpacing.v16,
                       TextFormField(
                         controller: _nameCtrl,
                         onChanged: (_) => setState(() {}),
@@ -2451,18 +2419,17 @@ class _AdminAddProductScreenState extends State<AdminAddProductScreen> {
                           prefixIcon: const Icon(Icons.title),
                         ),
                         validator: (v) => (v == null || v.trim().isEmpty)
-                            ? AppLocalizations.of(
-                                context,
-                              ).productTitleIsRequired2
+                            ? AppLocalizations.of(context)
+                                  .productTitleIsRequired2
                             : null,
                       ),
-                      const SizedBox(height: 16),
+                      AppSpacing.v16,
                       HighlightsEditor(
                         value: _highlights,
                         showErrors: _contentShowErrors,
                         onChanged: (rows) => setState(() => _highlights = rows),
                       ),
-                      const SizedBox(height: 20),
+                      AppSpacing.v20,
                       AllDetailsEditor(
                         value: _allDetails,
                         showErrors: _contentShowErrors,
@@ -2473,7 +2440,7 @@ class _AdminAddProductScreenState extends State<AdminAddProductScreen> {
                   ),
                 ),
 
-                const SizedBox(height: 20),
+                AppSpacing.v20,
 
                 // ==========================================
                 // Step 2: Media Upload & Gallery
@@ -2499,7 +2466,7 @@ class _AdminAddProductScreenState extends State<AdminAddProductScreen> {
                   ),
                 ),
 
-                const SizedBox(height: 20),
+                AppSpacing.v20,
 
                 // ==========================================
                 // Step 3: Pricing & Base Inventory
@@ -2517,9 +2484,8 @@ class _AdminAddProductScreenState extends State<AdminAddProductScreen> {
                         ),
                         onChanged: (_) => setState(() {}),
                         decoration: InputDecoration(
-                          labelText: AppLocalizations.of(
-                            context,
-                          ).mrpOriginalPrice,
+                          labelText: AppLocalizations.of(context)
+                              .mrpOriginalPrice,
                           hintText: AppLocalizations.of(context).eG99900,
                           prefixIcon: const Icon(Icons.currency_rupee),
                         ),
@@ -2541,9 +2507,8 @@ class _AdminAddProductScreenState extends State<AdminAddProductScreen> {
                         ),
                         onChanged: (_) => setState(() {}),
                         decoration: InputDecoration(
-                          labelText: AppLocalizations.of(
-                            context,
-                          ).sellingDiscountedPrice,
+                          labelText: AppLocalizations.of(context)
+                              .sellingDiscountedPrice,
                           hintText: AppLocalizations.of(context).eG79900,
                           prefixIcon: const Icon(Icons.local_offer_outlined),
                           suffix: hasDiscount
@@ -2553,15 +2518,14 @@ class _AdminAddProductScreenState extends State<AdminAddProductScreen> {
                                     vertical: 2,
                                   ),
                                   decoration: BoxDecoration(
-                                    color: Colors.green.shade600,
+                                    color: AppColors.green.shade600,
                                     borderRadius: BorderRadius.circular(6),
                                   ),
                                   child: Text(
-                                    AppLocalizations.of(
-                                      context,
-                                    ).off('$discountPercent'),
+                                    AppLocalizations.of(context)
+                                        .off('$discountPercent'),
                                     style: const TextStyle(
-                                      color: Colors.white,
+                                      color: AppColors.white,
                                       fontSize: 11,
                                       fontWeight: FontWeight.bold,
                                     ),
@@ -2575,9 +2539,8 @@ class _AdminAddProductScreenState extends State<AdminAddProductScreen> {
                         controller: _baseSkuCtrl,
                         onChanged: (_) => setState(() {}),
                         decoration: InputDecoration(
-                          labelText: AppLocalizations.of(
-                            context,
-                          ).baseSkuProductCode,
+                          labelText: AppLocalizations.of(context)
+                              .baseSkuProductCode,
                           hintText: AppLocalizations.of(context).eGProdHoney01,
                           prefixIcon: const Icon(Icons.qr_code_2),
                         ),
@@ -2589,12 +2552,10 @@ class _AdminAddProductScreenState extends State<AdminAddProductScreen> {
                       final colorField = TextFormField(
                         controller: _colorCtrl,
                         decoration: InputDecoration(
-                          labelText: AppLocalizations.of(
-                            context,
-                          ).productBaseColorOptional,
-                          hintText: AppLocalizations.of(
-                            context,
-                          ).eGRedMidnightBlueMatteBlack,
+                          labelText: AppLocalizations.of(context)
+                              .productBaseColorOptional,
+                          hintText: AppLocalizations.of(context)
+                              .eGRedMidnightBlueMatteBlack,
                           prefixIcon: const Icon(Icons.palette_outlined),
                         ),
                       );
@@ -2604,17 +2565,15 @@ class _AdminAddProductScreenState extends State<AdminAddProductScreen> {
                         keyboardType: TextInputType.number,
                         decoration: InputDecoration(
                           labelText: AppLocalizations.of(context).stockQuantity,
-                          hintText: AppLocalizations.of(
-                            context,
-                          ).availableInventoryUnits,
+                          hintText: AppLocalizations.of(context)
+                              .availableInventoryUnits,
                           prefixIcon: const Icon(Icons.warehouse_outlined),
                         ),
                         validator: (v) {
                           if (_stockMode == 'specific') {
                             if (v == null || v.trim().isEmpty) {
-                              return AppLocalizations.of(
-                                context,
-                              ).enterInventoryCount;
+                              return AppLocalizations.of(context)
+                                  .enterInventoryCount;
                             }
                             if (int.tryParse(v) == null) {
                               return AppLocalizations.of(context).validInteger;
@@ -2706,12 +2665,11 @@ class _AdminAddProductScreenState extends State<AdminAddProductScreen> {
                                 color: theme.colorScheme.primary,
                                 size: 20,
                               ),
-                              const SizedBox(width: 8),
+                              AppSpacing.h8,
                               Expanded(
                                 child: Text(
-                                  AppLocalizations.of(
-                                    context,
-                                  ).pricingMeasurement,
+                                  AppLocalizations.of(context)
+                                      .pricingMeasurement,
                                   style: theme.textTheme.titleMedium?.copyWith(
                                     fontWeight: FontWeight.w600,
                                   ),
@@ -2719,44 +2677,43 @@ class _AdminAddProductScreenState extends State<AdminAddProductScreen> {
                               ),
                             ],
                           ),
-                          const SizedBox(height: 16),
+                          AppSpacing.v16,
                           if (isNarrow) ...[
                             mrpField,
-                            const SizedBox(height: 14),
+                            AppSpacing.v14,
                             sellingPriceField,
                           ] else
                             Row(
                               children: [
                                 Expanded(child: mrpField),
-                                const SizedBox(width: 16),
+                                AppSpacing.h16,
                                 Expanded(child: sellingPriceField),
                               ],
                             ),
-                          const SizedBox(height: 16),
+                          AppSpacing.v16,
                           if (isNarrow) ...[
                             skuField,
-                            const SizedBox(height: 14),
+                            AppSpacing.v14,
                             colorField,
                           ] else
                             Row(
                               children: [
                                 Expanded(child: skuField),
-                                const SizedBox(width: 16),
+                                AppSpacing.h16,
                                 Expanded(child: colorField),
                               ],
                             ),
-                          const SizedBox(height: 20),
+                          AppSpacing.v20,
 
                           // Stock Availability Selection (Specific Count / Unlimited / Finished)
                           Text(
-                            AppLocalizations.of(
-                              context,
-                            ).stockAvailabilityInventoryMode,
+                            AppLocalizations.of(context)
+                                .stockAvailabilityInventoryMode,
                             style: theme.textTheme.labelMedium?.copyWith(
                               fontWeight: FontWeight.w600,
                             ),
                           ),
-                          const SizedBox(height: 8),
+                          AppSpacing.v8,
                           SizedBox(
                             width: double.infinity,
                             child: SegmentedButton<String>(
@@ -2767,9 +2724,8 @@ class _AdminAddProductScreenState extends State<AdminAddProductScreen> {
                                   label: Text(
                                     isNarrow
                                         ? AppLocalizations.of(context).count
-                                        : AppLocalizations.of(
-                                            context,
-                                          ).specificCount,
+                                        : AppLocalizations.of(context)
+                                              .specificCount,
                                   ),
                                   icon: const Icon(
                                     Icons.format_list_numbered,
@@ -2781,9 +2737,8 @@ class _AdminAddProductScreenState extends State<AdminAddProductScreen> {
                                   label: Text(
                                     isNarrow
                                         ? AppLocalizations.of(context).unlimited
-                                        : AppLocalizations.of(
-                                            context,
-                                          ).unlimitedStock,
+                                        : AppLocalizations.of(context)
+                                              .unlimitedStock,
                                   ),
                                   icon: const Icon(
                                     Icons.all_inclusive,
@@ -2794,12 +2749,10 @@ class _AdminAddProductScreenState extends State<AdminAddProductScreen> {
                                   value: 'out_of_stock',
                                   label: Text(
                                     isNarrow
-                                        ? AppLocalizations.of(
-                                            context,
-                                          ).outOfStock2
-                                        : AppLocalizations.of(
-                                            context,
-                                          ).finishedOutOfStock,
+                                        ? AppLocalizations.of(context)
+                                              .outOfStock2
+                                        : AppLocalizations.of(context)
+                                              .finishedOutOfStock,
                                   ),
                                   icon: const Icon(Icons.block, size: 18),
                                 ),
@@ -2817,7 +2770,7 @@ class _AdminAddProductScreenState extends State<AdminAddProductScreen> {
                               }),
                             ),
                           ),
-                          const SizedBox(height: 14),
+                          AppSpacing.v14,
 
                           if (_stockMode == 'specific') ...[
                             stockField,
@@ -2828,20 +2781,20 @@ class _AdminAddProductScreenState extends State<AdminAddProductScreen> {
                                 vertical: 10,
                               ),
                               decoration: BoxDecoration(
-                                color: Colors.green.withValues(alpha: 0.1),
+                                color: AppColors.green.withValues(alpha: 0.1),
                                 borderRadius: BorderRadius.circular(10),
                                 border: Border.all(
-                                  color: Colors.green.withValues(alpha: 0.3),
+                                  color: AppColors.green.withValues(alpha: 0.3),
                                 ),
                               ),
                               child: Row(
                                 children: [
                                   const Icon(
                                     Icons.all_inclusive,
-                                    color: Colors.green,
+                                    color: AppColors.green,
                                     size: 20,
                                   ),
-                                  const SizedBox(width: 10),
+                                  AppSpacing.h10,
                                   Expanded(
                                     child: Text(
                                       AppLocalizations.of(
@@ -2850,7 +2803,7 @@ class _AdminAddProductScreenState extends State<AdminAddProductScreen> {
                                       style: TextStyle(
                                         fontSize: 12,
                                         fontWeight: FontWeight.w500,
-                                        color: Colors.green.shade800,
+                                        color: AppColors.green.shade800,
                                       ),
                                     ),
                                   ),
@@ -2864,20 +2817,20 @@ class _AdminAddProductScreenState extends State<AdminAddProductScreen> {
                                 vertical: 10,
                               ),
                               decoration: BoxDecoration(
-                                color: Colors.red.withValues(alpha: 0.1),
+                                color: AppColors.red.withValues(alpha: 0.1),
                                 borderRadius: BorderRadius.circular(10),
                                 border: Border.all(
-                                  color: Colors.red.withValues(alpha: 0.3),
+                                  color: AppColors.red.withValues(alpha: 0.3),
                                 ),
                               ),
                               child: Row(
                                 children: [
                                   const Icon(
                                     Icons.warning_amber_rounded,
-                                    color: Colors.red,
+                                    color: AppColors.red,
                                     size: 20,
                                   ),
-                                  const SizedBox(width: 10),
+                                  AppSpacing.h10,
                                   Expanded(
                                     child: Text(
                                       AppLocalizations.of(
@@ -2886,7 +2839,7 @@ class _AdminAddProductScreenState extends State<AdminAddProductScreen> {
                                       style: TextStyle(
                                         fontSize: 12,
                                         fontWeight: FontWeight.w500,
-                                        color: Colors.red.shade800,
+                                        color: AppColors.red.shade800,
                                       ),
                                     ),
                                   ),
@@ -2895,14 +2848,14 @@ class _AdminAddProductScreenState extends State<AdminAddProductScreen> {
                             ),
                           ],
 
-                          const SizedBox(height: 20),
+                          AppSpacing.v20,
                           Text(
                             AppLocalizations.of(context).baseMeasurementType,
                             style: theme.textTheme.labelMedium?.copyWith(
                               fontWeight: FontWeight.w600,
                             ),
                           ),
-                          const SizedBox(height: 8),
+                          AppSpacing.v8,
                           SizedBox(
                             width: double.infinity,
                             child: SegmentedButton<String>(
@@ -2913,9 +2866,8 @@ class _AdminAddProductScreenState extends State<AdminAddProductScreen> {
                                   label: Text(
                                     isNarrow
                                         ? AppLocalizations.of(context).quantity
-                                        : AppLocalizations.of(
-                                            context,
-                                          ).quantityBased2,
+                                        : AppLocalizations.of(context)
+                                              .quantityBased2,
                                   ),
                                   icon: const Icon(Icons.tag, size: 18),
                                 ),
@@ -2924,9 +2876,8 @@ class _AdminAddProductScreenState extends State<AdminAddProductScreen> {
                                   label: Text(
                                     isNarrow
                                         ? AppLocalizations.of(context).weight
-                                        : AppLocalizations.of(
-                                            context,
-                                          ).weightBased2,
+                                        : AppLocalizations.of(context)
+                                              .weightBased2,
                                   ),
                                   icon: const Icon(Icons.scale, size: 18),
                                 ),
@@ -2945,20 +2896,20 @@ class _AdminAddProductScreenState extends State<AdminAddProductScreen> {
                               }),
                             ),
                           ),
-                          const SizedBox(height: 16),
+                          AppSpacing.v16,
                           if (isNarrow) ...[
                             unitValField,
-                            const SizedBox(height: 14),
+                            AppSpacing.v14,
                             unitTypeField,
                           ] else
                             Row(
                               children: [
                                 Expanded(child: unitValField),
-                                const SizedBox(width: 16),
+                                AppSpacing.h16,
                                 Expanded(child: unitTypeField),
                               ],
                             ),
-                          const SizedBox(height: 8),
+                          AppSpacing.v8,
                           Wrap(
                             spacing: 6,
                             runSpacing: 6,
@@ -2973,23 +2924,21 @@ class _AdminAddProductScreenState extends State<AdminAddProductScreen> {
                               );
                             }).toList(),
                           ),
-                          const SizedBox(height: 16),
+                          AppSpacing.v16,
                           minQtyField,
-                          const SizedBox(height: 16),
+                          AppSpacing.v16,
                           Material(
-                            color: Colors.transparent,
+                            color: AppColors.transparent,
                             child: SwitchListTile(
                               key: const Key('product-published-switch'),
                               contentPadding: EdgeInsets.zero,
                               title: Text(
-                                AppLocalizations.of(
-                                  context,
-                                ).productPublishedLabel,
+                                AppLocalizations.of(context)
+                                    .productPublishedLabel,
                               ),
                               subtitle: Text(
-                                AppLocalizations.of(
-                                  context,
-                                ).productPublishedHint,
+                                AppLocalizations.of(context)
+                                    .productPublishedHint,
                                 style: const TextStyle(fontSize: 12),
                               ),
                               value: _isPublished,
@@ -2998,13 +2947,12 @@ class _AdminAddProductScreenState extends State<AdminAddProductScreen> {
                             ),
                           ),
                           Material(
-                            color: Colors.transparent,
+                            color: AppColors.transparent,
                             child: SwitchListTile(
                               contentPadding: EdgeInsets.zero,
                               title: Text(
-                                AppLocalizations.of(
-                                  context,
-                                ).featuredRecommendation,
+                                AppLocalizations.of(context)
+                                    .featuredRecommendation,
                               ),
                               subtitle: Text(
                                 AppLocalizations.of(
@@ -3028,7 +2976,7 @@ class _AdminAddProductScreenState extends State<AdminAddProductScreen> {
                   ),
                 ),
 
-                const SizedBox(height: 20),
+                AppSpacing.v20,
 
                 // ==========================================
                 // Step 4: Dynamic Variants Architecture (Core Feature)
@@ -3056,10 +3004,10 @@ class _AdminAddProductScreenState extends State<AdminAddProductScreen> {
                                     Icons.tune,
                                     color: _isVariantSectionEnabled
                                         ? theme.colorScheme.primary
-                                        : Colors.grey,
+                                        : AppColors.grey,
                                     size: 20,
                                   ),
-                                  const SizedBox(width: 8),
+                                  AppSpacing.h8,
                                   Text(
                                     AppLocalizations.of(context).variantMatrix,
                                     style: theme.textTheme.titleMedium
@@ -3074,10 +3022,12 @@ class _AdminAddProductScreenState extends State<AdminAddProductScreen> {
                                     vertical: 3,
                                   ),
                                   decoration: BoxDecoration(
-                                    color: Colors.green.withValues(alpha: 0.12),
+                                    color: AppColors.green.withValues(
+                                      alpha: 0.12,
+                                    ),
                                     borderRadius: BorderRadius.circular(12),
                                     border: Border.all(
-                                      color: Colors.green.withValues(
+                                      color: AppColors.green.withValues(
                                         alpha: 0.3,
                                       ),
                                     ),
@@ -3088,15 +3038,15 @@ class _AdminAddProductScreenState extends State<AdminAddProductScreen> {
                                       const Icon(
                                         Icons.check_circle_outline,
                                         size: 13,
-                                        color: Colors.green,
+                                        color: AppColors.green,
                                       ),
-                                      const SizedBox(width: 4),
+                                      AppSpacing.h4,
                                       Text(
                                         AppLocalizations.of(context).ready,
                                         style: TextStyle(
                                           fontSize: 11,
                                           fontWeight: FontWeight.bold,
-                                          color: Colors.green.shade800,
+                                          color: AppColors.green.shade800,
                                         ),
                                       ),
                                     ],
@@ -3109,10 +3059,12 @@ class _AdminAddProductScreenState extends State<AdminAddProductScreen> {
                                     vertical: 3,
                                   ),
                                   decoration: BoxDecoration(
-                                    color: Colors.amber.withValues(alpha: 0.15),
+                                    color: AppColors.amber.withValues(
+                                      alpha: 0.15,
+                                    ),
                                     borderRadius: BorderRadius.circular(12),
                                     border: Border.all(
-                                      color: Colors.amber.withValues(
+                                      color: AppColors.amber.withValues(
                                         alpha: 0.4,
                                       ),
                                     ),
@@ -3123,15 +3075,15 @@ class _AdminAddProductScreenState extends State<AdminAddProductScreen> {
                                       Icon(
                                         Icons.lock_outline,
                                         size: 13,
-                                        color: Colors.amber.shade900,
+                                        color: AppColors.amber.shade900,
                                       ),
-                                      const SizedBox(width: 4),
+                                      AppSpacing.h4,
                                       Text(
                                         AppLocalizations.of(context).locked,
                                         style: TextStyle(
                                           fontSize: 11,
                                           fontWeight: FontWeight.bold,
-                                          color: Colors.amber.shade900,
+                                          color: AppColors.amber.shade900,
                                         ),
                                       ),
                                     ],
@@ -3174,7 +3126,7 @@ class _AdminAddProductScreenState extends State<AdminAddProductScreen> {
                           ),
                         ],
                       ),
-                      const SizedBox(height: 8),
+                      AppSpacing.v8,
                       Text(
                         AppLocalizations.of(
                           context,
@@ -3185,17 +3137,17 @@ class _AdminAddProductScreenState extends State<AdminAddProductScreen> {
                               : AppTheme.textSecondaryLight,
                         ),
                       ),
-                      const SizedBox(height: 16),
+                      AppSpacing.v16,
 
                       if (!_isVariantSectionEnabled) ...[
                         Container(
                           width: double.infinity,
                           padding: const EdgeInsets.all(14),
                           decoration: BoxDecoration(
-                            color: Colors.amber.withValues(alpha: 0.08),
+                            color: AppColors.amber.withValues(alpha: 0.08),
                             borderRadius: BorderRadius.circular(10),
                             border: Border.all(
-                              color: Colors.amber.withValues(alpha: 0.35),
+                              color: AppColors.amber.withValues(alpha: 0.35),
                             ),
                           ),
                           child: Column(
@@ -3206,34 +3158,33 @@ class _AdminAddProductScreenState extends State<AdminAddProductScreen> {
                                   Icon(
                                     Icons.lock_outline,
                                     size: 16,
-                                    color: Colors.amber.shade900,
+                                    color: AppColors.amber.shade900,
                                   ),
-                                  const SizedBox(width: 8),
+                                  AppSpacing.h8,
                                   Expanded(
                                     child: Text(
-                                      AppLocalizations.of(
-                                        context,
-                                      ).variantConfigurationLocked,
+                                      AppLocalizations.of(context)
+                                          .variantConfigurationLocked,
                                       style: TextStyle(
                                         fontSize: 12,
                                         fontWeight: FontWeight.bold,
-                                        color: Colors.amber.shade900,
+                                        color: AppColors.amber.shade900,
                                       ),
                                     ),
                                   ),
                                 ],
                               ),
-                              const SizedBox(height: 6),
+                              AppSpacing.v6,
                               Text(
                                 AppLocalizations.of(
                                   context,
                                 ).pleaseEnterTheRequiredPrimaryProductDetailsAboveToUnlockVariantOptionsAndMatrixGeneration,
                                 style: TextStyle(
                                   fontSize: 11,
-                                  color: Colors.amber.shade900,
+                                  color: AppColors.amber.shade900,
                                 ),
                               ),
-                              const SizedBox(height: 8),
+                              AppSpacing.v8,
                               Wrap(
                                 spacing: 6,
                                 runSpacing: 6,
@@ -3244,10 +3195,10 @@ class _AdminAddProductScreenState extends State<AdminAddProductScreen> {
                                       vertical: 3,
                                     ),
                                     decoration: BoxDecoration(
-                                      color: Colors.amber.shade100,
+                                      color: AppColors.amber.shade100,
                                       borderRadius: BorderRadius.circular(6),
                                       border: Border.all(
-                                        color: Colors.amber.shade400,
+                                        color: AppColors.amber.shade400,
                                       ),
                                     ),
                                     child: Row(
@@ -3256,15 +3207,15 @@ class _AdminAddProductScreenState extends State<AdminAddProductScreen> {
                                         Icon(
                                           Icons.arrow_upward,
                                           size: 10,
-                                          color: Colors.amber.shade900,
+                                          color: AppColors.amber.shade900,
                                         ),
-                                        const SizedBox(width: 4),
+                                        AppSpacing.h4,
                                         Text(
                                           field,
                                           style: TextStyle(
                                             fontSize: 11,
                                             fontWeight: FontWeight.w600,
-                                            color: Colors.amber.shade900,
+                                            color: AppColors.amber.shade900,
                                           ),
                                         ),
                                       ],
@@ -3275,7 +3226,7 @@ class _AdminAddProductScreenState extends State<AdminAddProductScreen> {
                             ],
                           ),
                         ),
-                        const SizedBox(height: 16),
+                        AppSpacing.v16,
                       ],
 
                       // Option Types List
@@ -3286,7 +3237,7 @@ class _AdminAddProductScreenState extends State<AdminAddProductScreen> {
                             fontWeight: FontWeight.bold,
                           ),
                         ),
-                        const SizedBox(height: 8),
+                        AppSpacing.v8,
                         Wrap(
                           spacing: 8,
                           runSpacing: 8,
@@ -3323,13 +3274,13 @@ class _AdminAddProductScreenState extends State<AdminAddProductScreen> {
                                     opt.values.join(', '),
                                     style: const TextStyle(fontSize: 12),
                                   ),
-                                  const SizedBox(width: 6),
+                                  AppSpacing.h6,
                                   InkWell(
                                     onTap: () => _removeOption(idx),
                                     child: const Icon(
                                       Icons.close,
                                       size: 14,
-                                      color: Colors.grey,
+                                      color: AppColors.grey,
                                     ),
                                   ),
                                 ],
@@ -3337,7 +3288,7 @@ class _AdminAddProductScreenState extends State<AdminAddProductScreen> {
                             );
                           }),
                         ),
-                        const SizedBox(height: 16),
+                        AppSpacing.v16,
                       ],
 
                       // Variant Combinations Table / Rows
@@ -3374,20 +3325,19 @@ class _AdminAddProductScreenState extends State<AdminAddProductScreen> {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              AppLocalizations.of(
-                                context,
-                              ).variantCombinations('${_variants.length}'),
+                              AppLocalizations.of(context)
+                                  .variantCombinations('${_variants.length}'),
                               style: theme.textTheme.labelMedium?.copyWith(
                                 fontWeight: FontWeight.bold,
                               ),
                             ),
-                            const SizedBox(height: 8),
+                            AppSpacing.v8,
                             for (
                               int idx = 0;
                               idx < _variants.length;
                               idx++
                             ) ...[
-                              if (idx > 0) const SizedBox(height: 8),
+                              if (idx > 0) AppSpacing.v8,
                               Container(
                                 padding: const EdgeInsets.all(12),
                                 decoration: BoxDecoration(
@@ -3404,7 +3354,7 @@ class _AdminAddProductScreenState extends State<AdminAddProductScreen> {
                                 child: Row(
                                   children: [
                                     const Icon(Icons.qr_code, size: 18),
-                                    const SizedBox(width: 8),
+                                    AppSpacing.h8,
                                     Expanded(
                                       child: Column(
                                         crossAxisAlignment:
@@ -3427,7 +3377,7 @@ class _AdminAddProductScreenState extends State<AdminAddProductScreen> {
                                                       TextOverflow.ellipsis,
                                                 ),
                                               ),
-                                              const SizedBox(width: 8),
+                                              AppSpacing.h8,
                                               Container(
                                                 padding:
                                                     const EdgeInsets.symmetric(
@@ -3435,9 +3385,8 @@ class _AdminAddProductScreenState extends State<AdminAddProductScreen> {
                                                       vertical: 1,
                                                     ),
                                                 decoration: BoxDecoration(
-                                                  color: Colors.grey.withValues(
-                                                    alpha: 0.2,
-                                                  ),
+                                                  color: AppColors.grey
+                                                      .withValues(alpha: 0.2),
                                                   borderRadius:
                                                       BorderRadius.circular(4),
                                                 ),
@@ -3451,7 +3400,7 @@ class _AdminAddProductScreenState extends State<AdminAddProductScreen> {
                                               ),
                                             ],
                                           ),
-                                          const SizedBox(height: 4),
+                                          AppSpacing.v4,
                                           Text(
                                             AppLocalizations.of(
                                               context,
@@ -3467,9 +3416,8 @@ class _AdminAddProductScreenState extends State<AdminAddProductScreen> {
                                                     ).price2(
                                                       '${_variants[idx].priceOverride % 1 == 0 ? _variants[idx].priceOverride.toInt() : _variants[idx].priceOverride.toStringAsFixed(2)}',
                                                     )
-                                                  : AppLocalizations.of(
-                                                      context,
-                                                    ).basePrice,
+                                                  : AppLocalizations.of(context)
+                                                        .basePrice,
                                               _variants[idx]
                                                       .attributes
                                                       .isNotEmpty
@@ -3491,9 +3439,8 @@ class _AdminAddProductScreenState extends State<AdminAddProductScreen> {
                                         Icons.edit_outlined,
                                         size: 18,
                                       ),
-                                      tooltip: AppLocalizations.of(
-                                        context,
-                                      ).editStockPriceOverride,
+                                      tooltip: AppLocalizations.of(context)
+                                          .editStockPriceOverride,
                                       onPressed: () => _editVariant(idx),
                                     ),
                                     IconButton(
@@ -3501,9 +3448,8 @@ class _AdminAddProductScreenState extends State<AdminAddProductScreen> {
                                         Icons.delete_outline,
                                         size: 18,
                                       ),
-                                      tooltip: AppLocalizations.of(
-                                        context,
-                                      ).remove,
+                                      tooltip: AppLocalizations.of(context)
+                                          .remove,
                                       onPressed: () => _removeVariant(idx),
                                     ),
                                   ],
@@ -3516,7 +3462,7 @@ class _AdminAddProductScreenState extends State<AdminAddProductScreen> {
                   ),
                 ),
 
-                const SizedBox(height: 20),
+                AppSpacing.v20,
 
                 // ==========================================
                 // Add-ons (optional extras sold with the product)
@@ -3529,7 +3475,7 @@ class _AdminAddProductScreenState extends State<AdminAddProductScreen> {
                       setState(() => _addOnSelection = v),
                 ),
 
-                const SizedBox(height: 20),
+                AppSpacing.v20,
 
                 // ==========================================
                 // Step 5: Specifications & Policies
@@ -3546,12 +3492,11 @@ class _AdminAddProductScreenState extends State<AdminAddProductScreen> {
                             color: theme.colorScheme.primary,
                             size: 20,
                           ),
-                          const SizedBox(width: 8),
+                          AppSpacing.h8,
                           Expanded(
                             child: Text(
-                              AppLocalizations.of(
-                                context,
-                              ).specificationsPolicies,
+                              AppLocalizations.of(context)
+                                  .specificationsPolicies,
                               style: theme.textTheme.titleMedium?.copyWith(
                                 fontWeight: FontWeight.w600,
                               ),
@@ -3567,7 +3512,7 @@ class _AdminAddProductScreenState extends State<AdminAddProductScreen> {
                           ),
                         ],
                       ),
-                      const SizedBox(height: 8),
+                      AppSpacing.v8,
                       Text(
                         AppLocalizations.of(
                           context,
@@ -3578,7 +3523,7 @@ class _AdminAddProductScreenState extends State<AdminAddProductScreen> {
                               : AppTheme.textSecondaryLight,
                         ),
                       ),
-                      const SizedBox(height: 16),
+                      AppSpacing.v16,
 
                       // Specifications List
                       if (_specControllers.isNotEmpty) ...[
@@ -3590,27 +3535,23 @@ class _AdminAddProductScreenState extends State<AdminAddProductScreen> {
                                 child: TextFormField(
                                   controller: _specControllers[i].key,
                                   decoration: InputDecoration(
-                                    labelText: AppLocalizations.of(
-                                      context,
-                                    ).specKey,
-                                    hintText: AppLocalizations.of(
-                                      context,
-                                    ).eGFabricShelfLife,
+                                    labelText: AppLocalizations.of(context)
+                                        .specKey,
+                                    hintText: AppLocalizations.of(context)
+                                        .eGFabricShelfLife,
                                   ),
                                 ),
                               ),
-                              const SizedBox(width: 12),
+                              AppSpacing.h12,
                               Expanded(
                                 flex: 3,
                                 child: TextFormField(
                                   controller: _specControllers[i].value,
                                   decoration: InputDecoration(
-                                    labelText: AppLocalizations.of(
-                                      context,
-                                    ).specValue,
-                                    hintText: AppLocalizations.of(
-                                      context,
-                                    ).eGPureSilk30Days,
+                                    labelText: AppLocalizations.of(context)
+                                        .specValue,
+                                    hintText: AppLocalizations.of(context)
+                                        .eGPureSilk30Days,
                                   ),
                                 ),
                               ),
@@ -3620,9 +3561,9 @@ class _AdminAddProductScreenState extends State<AdminAddProductScreen> {
                               ),
                             ],
                           ),
-                          const SizedBox(height: 10),
+                          AppSpacing.v10,
                         ],
-                        const SizedBox(height: 8),
+                        AppSpacing.v8,
                       ],
 
                       // Return & Delivery Policy
@@ -3630,9 +3571,8 @@ class _AdminAddProductScreenState extends State<AdminAddProductScreen> {
                         controller: _policyCtrl,
                         maxLines: 3,
                         decoration: InputDecoration(
-                          labelText: AppLocalizations.of(
-                            context,
-                          ).deliveryReturnPolicy,
+                          labelText: AppLocalizations.of(context)
+                              .deliveryReturnPolicy,
                           hintText: AppLocalizations.of(
                             context,
                           ).eGFreeShippingOnOrdersAbove499Easy7DayHassleFreeReplacementForDefectiveProducts,
@@ -3648,14 +3588,14 @@ class _AdminAddProductScreenState extends State<AdminAddProductScreen> {
                 // Customer reviews of this product (this shop only)
                 // ==========================================
                 if (isEditMode) ...[
-                  const SizedBox(height: 32),
+                  AppSpacing.v32,
                   Text(
                     'Customer reviews',
                     style: theme.textTheme.titleMedium?.copyWith(
                       fontWeight: FontWeight.bold,
                     ),
                   ),
-                  const SizedBox(height: 8),
+                  AppSpacing.v8,
                   ProductReviewsList(
                     key: ValueKey('admin-reviews-$_companyId'),
                     productId:
@@ -3668,7 +3608,7 @@ class _AdminAddProductScreenState extends State<AdminAddProductScreen> {
                   ),
                 ],
 
-                const SizedBox(height: 32),
+                AppSpacing.v32,
 
                 // ==========================================
                 // Save / Publish Action
@@ -3684,7 +3624,7 @@ class _AdminAddProductScreenState extends State<AdminAddProductScreen> {
                   onPressed: _isSaving ? null : _handleSave,
                 ),
 
-                const SizedBox(height: 40),
+                AppSpacing.v40,
               ],
             ),
           ),

@@ -1,4 +1,6 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:myshop/core/constants/app_colors.dart';
+import 'package:myshop/core/constants/app_spacing.dart';
 
 /// The look of a toast: its icon and accent colour.
 enum ToastKind { success, error, warning, info }
@@ -21,7 +23,7 @@ class AppToast {
   /// How long every toast stays on screen.
   static const duration = Duration(seconds: 3);
 
-  static const _background = Color(0xFF1E293B);
+  static const _background = AppColors.slate800;
   static const _wideWidth = 440.0;
   static const _wideBreakpoint = 520.0;
 
@@ -151,7 +153,7 @@ class AppToast {
       margin: wide ? null : const EdgeInsets.fromLTRB(16, 0, 16, 16),
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
       showCloseIcon: true,
-      closeIconColor: Colors.white60,
+      closeIconColor: AppColors.white60,
       dismissDirection: DismissDirection.horizontal,
       onVisible: onVisible,
       action: action == null
@@ -213,7 +215,7 @@ class _ToastBody extends StatelessWidget {
           ),
           child: Icon(AppToast._icons[kind], color: accent, size: 19),
         ),
-        const SizedBox(width: 12),
+        AppSpacing.h12,
         Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -221,7 +223,7 @@ class _ToastBody extends StatelessWidget {
             children: [
               DefaultTextStyle.merge(
                 style: const TextStyle(
-                  color: Colors.white,
+                  color: AppColors.white,
                   fontSize: 14,
                   fontWeight: FontWeight.w600,
                   height: 1.3,
@@ -229,10 +231,10 @@ class _ToastBody extends StatelessWidget {
                 child: message,
               ),
               if (detail != null) ...[
-                const SizedBox(height: 2),
+                AppSpacing.v2,
                 DefaultTextStyle.merge(
                   style: const TextStyle(
-                    color: Colors.white70,
+                    color: AppColors.white70,
                     fontSize: 12.5,
                     height: 1.3,
                   ),

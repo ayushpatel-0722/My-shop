@@ -1,15 +1,17 @@
-import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../app/l10n/app_localizations.dart';
 import '../../app/routes/app_router.dart';
 import '../services/auth_session.dart';
 
-/// App-bar icon that takes an admin who is previewing the shopper app (via
-/// "Shopper App" in the admin console) back to the admin console.
+/// App-bar icon that takes an admin or an employee who is previewing the
+/// shopper app (via "Shopper App" in their console) back to that console: the
+/// admin console for an admin, the employee console (the orders pipeline) for
+/// an employee.
 ///
-/// It renders nothing for shoppers, employees and signed-out visitors, so it
-/// can sit in every shopper app bar without changing what they see.
+/// It renders nothing for shoppers and signed-out visitors, so it can sit in
+/// every shopper app bar without changing what they see.
 class BackToAdminButton extends StatelessWidget {
   /// Colour of the icon; defaults to the surrounding icon theme.
   final Color? color;
@@ -21,12 +23,18 @@ class BackToAdminButton extends StatelessWidget {
     return AnimatedBuilder(
       animation: AuthSession.instance,
       builder: (context, _) {
-        if (!AuthSession.isAdmin) return const SizedBox.shrink();
+        final user = AuthSession.currentUser;
+        if (user == null || !(user.isAdmin || user.isEmployee)) {
+          return const SizedBox.shrink();
+        }
+        final l10n = AppLocalizations.of(context);
         return IconButton(
           key: const Key('back-to-admin-button'),
-          tooltip: AppLocalizations.of(context).adminConsole,
+          tooltip: user.isEmployee ? l10n.employeeConsole : l10n.adminConsole,
           icon: Icon(Icons.admin_panel_settings_outlined, color: color),
-          onPressed: () => context.go(AppRoutes.admin),
+          onPressed: () => context.go(
+            user.isEmployee ? employeeHomeFor(user) : AppRoutes.admin,
+          ),
         );
       },
     );

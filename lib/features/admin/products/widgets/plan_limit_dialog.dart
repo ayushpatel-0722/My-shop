@@ -1,4 +1,5 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:myshop/core/constants/app_spacing.dart';
 
 import '../../../../app/l10n/app_localizations.dart';
 
@@ -65,7 +66,7 @@ Future<PlanLimitChoice> showPlanLimitDialog(
                         ),
                         child: Icon(icon, color: color, size: 28),
                       ),
-                      const SizedBox(width: 16),
+                      AppSpacing.h16,
                       Expanded(
                         child: Text(
                           title,
@@ -91,7 +92,7 @@ Future<PlanLimitChoice> showPlanLimitDialog(
                           ),
                         ),
                       ),
-                      const SizedBox(height: 18),
+                      AppSpacing.v18,
                       // How full the plan is.
                       Container(
                         key: const Key('plan-limit-usage'),
@@ -126,7 +127,7 @@ Future<PlanLimitChoice> showPlanLimitDialog(
                                 ),
                               ],
                             ),
-                            const SizedBox(height: 8),
+                            AppSpacing.v8,
                             ClipRRect(
                               borderRadius: BorderRadius.circular(4),
                               child: LinearProgressIndicator(

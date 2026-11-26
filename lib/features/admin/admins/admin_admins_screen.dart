@@ -1,7 +1,8 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:myshop/app/l10n/app_localizations.dart';
+import 'package:myshop/core/constants/app_spacing.dart';
 
 import '../../../app/routes/app_router.dart';
 import '../../../core/models/admin.dart';
@@ -54,7 +55,7 @@ class AdminAdminsScreen extends StatelessWidget {
               vertical: 16,
             ),
             itemCount: list.length,
-            separatorBuilder: (_, _) => const SizedBox(height: 10),
+            separatorBuilder: (_, _) => AppSpacing.v10,
             itemBuilder: (context, i) {
               final a = list[i];
               return ModernCard(
@@ -73,7 +74,7 @@ class AdminAdminsScreen extends StatelessWidget {
                         size: isDesktop ? 24 : 20,
                       ),
                     ),
-                    const SizedBox(width: 14),
+                    AppSpacing.h14,
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -85,7 +86,7 @@ class AdminAdminsScreen extends StatelessWidget {
                               fontWeight: FontWeight.bold,
                             ),
                           ),
-                          const SizedBox(height: 2),
+                          AppSpacing.v2,
                           Text(
                             a.email,
                             style: TextStyle(

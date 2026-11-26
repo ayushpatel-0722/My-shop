@@ -1,7 +1,8 @@
 import 'package:animations/animations.dart';
-import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:material_ui/material_ui.dart';
 
+import '../../core/constants/app_colors.dart';
 import '../../core/utils/responsive_extensions.dart';
 
 /// Comprehensive Modern Design System & Design Tokens (M3 UI).
@@ -22,19 +23,17 @@ class AppTheme {
   // ---------------------------------------------------------------------------
 
   // Primary brand accents (Vibrant Coral Red & Deep Crimson from design system spec)
-  static const Color primaryLight = Color(
-    0xFFFF5247,
-  ); // Vibrant Coral Red (70%)
+  static const Color primaryLight =
+      AppColors.primary; // Vibrant Coral Red (70%)
   static const Color primaryDeep = Color(
     0xFFC5221F,
   ); // Deep Crimson (Primary solid buttons & badges)
   static const Color primaryDark = Color(0xFFFF6B61); // Accessible Coral
-  static const Color primaryViolet = Color(
-    0xFF3D38D9,
-  ); // Vibrant Royal Blue (Secondary)
+  static const Color primaryViolet =
+      AppColors.secondary; // Vibrant Royal Blue (Secondary)
 
   // Secondary brand accents (Royal Blue from spec #3D38D9)
-  static const Color secondaryLight = Color(0xFF3D38D9);
+  static const Color secondaryLight = AppColors.secondary;
   static const Color secondaryDark = Color(0xFF8581F7);
 
   // Tertiary brand accents (Emerald / Mint Green from spec #0CA678)
@@ -49,9 +48,8 @@ class AppTheme {
   static const Color surfaceContainerLight = Color(
     0xFFEDEFF4,
   ); // Soft neutral container
-  static const Color textPrimaryLight = Color(
-    0xFF1E2229,
-  ); // Dark Charcoal (#1E2229 from spec)
+  static const Color textPrimaryLight =
+      AppColors.textPrimary; // Dark Charcoal (#1E2229 from spec)
   static const Color textSecondaryLight = Color(0xFF6C757D); // Muted slate gray
   static const Color borderLight = Color(
     0xFFE2E6EC,
@@ -59,27 +57,26 @@ class AppTheme {
 
   // Dark Mode Tokens
   static const Color backgroundDark = Color(0xFF0B0F19); // Midnight charcoal
-  static const Color surfaceDark = Color(0xFF1E293B); // Elevated slate
+  static const Color surfaceDark = AppColors.slate800; // Elevated slate
   static const Color surfaceContainerDark = Color(
     0xFF243044,
   ); // Container slate
   static const Color textPrimaryDark = Color(0xFFF8FAFC); // Crisp off-white
-  static const Color textSecondaryDark = Color(0xFF94A3B8); // Muted gray
-  static const Color textMutedDark = Color(0xFF94A3B8); // Muted gray alias
+  static const Color textSecondaryDark = AppColors.slate400; // Muted gray
+  static const Color textMutedDark = AppColors.slate400; // Muted gray alias
   static const Color borderDark = Color(0x1FFFFFFF); // 12% subtle white border
 
   // Semantic Status Colors
   static const Color success = Color(0xFF0CA678); // Emerald Green
   static const Color warning = Color(0xFFF59E0B);
   static const Color error = Color(0xFFEF4444);
-  static const Color info = Color(0xFF3D38D9); // Royal Blue
+  static const Color info = AppColors.secondary; // Royal Blue
 
   // ---------------------------------------------------------------------------
   // Centralized Admin Dashboard Design Tokens
   // ---------------------------------------------------------------------------
-  static const Color adminBgLight = Color(
-    0xFFF8FAFC,
-  ); // Clean slate-50 SaaS canvas
+  static const Color adminBgLight =
+      AppColors.slate50; // Clean slate-50 SaaS canvas
   static const Color adminBgDark = Color(
     0xFF0B0F19,
   ); // Midnight charcoal dark canvas
@@ -91,21 +88,21 @@ class AppTheme {
     0xFF0F172A,
   ); // Elevated slate-900 sidebar
 
-  static const Color adminSidebarBorderLight = Color(0xFFE2E8F0);
+  static const Color adminSidebarBorderLight = AppColors.slate200;
   static const Color adminSidebarBorderDark = Color(0x1FFFFFFF);
 
   static const Color adminActiveIndicator = Color(0xFFC5221F);
   static const Color adminActiveNavBgLight = Color(0xFFFFF1F0);
   static const Color adminActiveNavBgDark = Color(0xFF2A1C1D);
 
-  static const Color adminHoverNavBgLight = Color(0xFFF1F5F9);
-  static const Color adminHoverNavBgDark = Color(0xFF1E293B);
+  static const Color adminHoverNavBgLight = AppColors.slate100;
+  static const Color adminHoverNavBgDark = AppColors.slate800;
 
-  static const Color adminCardBorderLight = Color(0xFFE2E8F0);
+  static const Color adminCardBorderLight = AppColors.slate200;
   static const Color adminCardBorderDark = Color(0x1FFFFFFF);
 
-  static const Color adminCardHoverLight = Color(0xFFF8FAFC);
-  static const Color adminCardHoverDark = Color(0xFF1E293B);
+  static const Color adminCardHoverLight = AppColors.slate50;
+  static const Color adminCardHoverDark = AppColors.slate800;
 
   /// Helper to get theme-aware admin sidebar background
   static Color adminSidebarBackground(BuildContext context) {
@@ -310,26 +307,26 @@ class AppTheme {
     const colorScheme = ColorScheme.light(
       primary:
           primaryDeep, // Primary action color #C5221F (deep crimson from spec)
-      onPrimary: Colors.white,
+      onPrimary: AppColors.white,
       primaryContainer: Color(0xFFFFEBEA), // Soft coral tint
       onPrimaryContainer: primaryDeep,
       secondary: secondaryLight, // Royal Blue #3D38D9
-      onSecondary: Colors.white,
+      onSecondary: AppColors.white,
       secondaryContainer: Color(0xFFEEEDFC),
       onSecondaryContainer: Color(0xFF1B12A8),
       tertiary: tertiaryLight, // Emerald Green #0CA678
-      onTertiary: Colors.white,
+      onTertiary: AppColors.white,
       tertiaryContainer: Color(0xFFE6F7F2),
       onTertiaryContainer: Color(0xFF087F5B),
       surface: surfaceLight, // Crisp White #FFFFFF
       onSurface: textPrimaryLight, // Dark Charcoal #1E2229
-      surfaceContainerLowest: Colors.white,
+      surfaceContainerLowest: AppColors.white,
       surfaceContainerLow: Color(0xFFF8F9FA),
       surfaceContainer: surfaceContainerLight, // Soft neutral #EDEFF4
       surfaceContainerHigh: Color(0xFFE4E7ED),
       surfaceContainerHighest: Color(0xFFD9DFE7),
       error: error,
-      onError: Colors.white,
+      onError: AppColors.white,
       outline: borderLight, // Subtle border #E2E6EC
       outlineVariant: Color(0xFFEDEFF4),
     );
@@ -489,8 +486,8 @@ class AppTheme {
       appBarTheme: AppBarTheme(
         elevation: 0,
         scrolledUnderElevation: 0,
-        surfaceTintColor: Colors.transparent,
-        backgroundColor: isDark ? scaffoldBg : Colors.white,
+        surfaceTintColor: AppColors.transparent,
+        backgroundColor: isDark ? scaffoldBg : AppColors.white,
         foregroundColor: textPrimary,
         centerTitle: false,
         titleTextStyle: textTheme.titleLarge?.copyWith(
@@ -551,7 +548,7 @@ class AppTheme {
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
           elevation: 0,
-          backgroundColor: isDark ? Colors.transparent : Colors.white,
+          backgroundColor: isDark ? AppColors.transparent : AppColors.white,
           foregroundColor: textPrimary,
           side: BorderSide(
             color: isDark ? borderColor : const Color(0xFFD9DFE7),
@@ -613,7 +610,7 @@ class AppTheme {
       // Navigation Bar Theme (Clean white bar with soft coral indicator)
       navigationBarTheme: NavigationBarThemeData(
         elevation: 0,
-        backgroundColor: isDark ? surfaceDark : Colors.white,
+        backgroundColor: isDark ? surfaceDark : AppColors.white,
         indicatorColor: const Color(0xFFFFEBEA),
         iconTheme: WidgetStateProperty.resolveWith((states) {
           if (states.contains(WidgetState.selected)) {
@@ -696,7 +693,7 @@ class AppTheme {
         backgroundColor: isDark
             ? const Color(0xFF1E293B)
             : const Color(0xFF0F172A),
-        contentTextStyle: const TextStyle(color: Colors.white, fontSize: 14),
+        contentTextStyle: const TextStyle(color: AppColors.white, fontSize: 14),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(radiusMedium),
           side: BorderSide(color: borderColor.withValues(alpha: 0.2)),

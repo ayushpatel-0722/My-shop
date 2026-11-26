@@ -1,5 +1,7 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:myshop/app/l10n/app_localizations.dart';
+import 'package:myshop/core/constants/app_colors.dart';
+import 'package:myshop/core/constants/app_spacing.dart';
 import 'package:myshop/core/models/customer.dart';
 import 'package:myshop/features/account/widgets/add_edit_address_dialog.dart';
 
@@ -35,7 +37,7 @@ class AddressSelector extends StatelessWidget {
               size: 20,
               color: theme.colorScheme.primary,
             ),
-            const SizedBox(width: 8),
+            AppSpacing.h8,
             Text(
               AppLocalizations.of(context).deliveryAddress,
               style: theme.textTheme.titleSmall?.copyWith(
@@ -53,7 +55,7 @@ class AddressSelector extends StatelessWidget {
               ),
           ],
         ),
-        const SizedBox(height: 10),
+        AppSpacing.v10,
         if (addresses.isEmpty)
           _EmptyAddress(onAddNew: onAddNew)
         else ...[
@@ -64,7 +66,7 @@ class AddressSelector extends StatelessWidget {
               onTap: () => onSelected(address),
               onEdit: () => onEdit(address),
             ),
-            const SizedBox(height: 8),
+            AppSpacing.v8,
           ],
           if (addresses.length < AddressEntry.maxAddresses)
             OutlinedButton.icon(
@@ -125,7 +127,7 @@ class _AddressCard extends StatelessWidget {
                     ? theme.colorScheme.primary
                     : theme.colorScheme.onSurface.withValues(alpha: 0.45),
               ),
-              const SizedBox(width: 10),
+              AppSpacing.h10,
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -155,14 +157,14 @@ class _AddressCard extends StatelessWidget {
                           ),
                         ),
                         if (address.isDefault) ...[
-                          const SizedBox(width: 6),
+                          AppSpacing.h6,
                           Container(
                             padding: const EdgeInsets.symmetric(
                               horizontal: 8,
                               vertical: 2,
                             ),
                             decoration: BoxDecoration(
-                              color: Colors.green.withValues(alpha: 0.12),
+                              color: AppColors.green.withValues(alpha: 0.12),
                               borderRadius: BorderRadius.circular(6),
                             ),
                             child: Text(
@@ -170,14 +172,14 @@ class _AddressCard extends StatelessWidget {
                               style: TextStyle(
                                 fontSize: 11,
                                 fontWeight: FontWeight.w700,
-                                color: Colors.green.shade800,
+                                color: AppColors.green.shade800,
                               ),
                             ),
                           ),
                         ],
                       ],
                     ),
-                    const SizedBox(height: 6),
+                    AppSpacing.v6,
                     Text(
                       '${address.name} · ${address.phone}',
                       style: const TextStyle(
@@ -185,7 +187,7 @@ class _AddressCard extends StatelessWidget {
                         fontWeight: FontWeight.w600,
                       ),
                     ),
-                    const SizedBox(height: 2),
+                    AppSpacing.v2,
                     Text(
                       address.formattedAddress,
                       style: TextStyle(
@@ -236,12 +238,12 @@ class _EmptyAddress extends StatelessWidget {
             size: 36,
             color: theme.colorScheme.onSurface.withValues(alpha: 0.4),
           ),
-          const SizedBox(height: 8),
+          AppSpacing.v8,
           Text(
             AppLocalizations.of(context).noSavedAddressesYet,
             style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600),
           ),
-          const SizedBox(height: 12),
+          AppSpacing.v12,
           FilledButton.icon(
             key: const Key('add-address-empty'),
             onPressed: onAddNew,

@@ -1,6 +1,8 @@
-import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:myshop/app/l10n/app_localizations.dart';
+import 'package:myshop/core/constants/app_colors.dart';
+import 'package:myshop/core/constants/app_spacing.dart';
 import 'package:myshop/core/services/admin_company_name.dart';
 import 'package:myshop/core/widgets/app_toast.dart';
 
@@ -96,9 +98,8 @@ class _AdminCategoriesScreenState extends State<AdminCategoriesScreen> {
         IconButton(
           key: const Key('category-backfill-order'),
           icon: const Icon(Icons.sort),
-          tooltip: AppLocalizations.of(
-            context,
-          ).backfillOrderingForOldCategories,
+          tooltip: AppLocalizations.of(context)
+              .backfillOrderingForOldCategories,
           onPressed: () => _backfillOrder(),
         ),
         IconButton(
@@ -142,7 +143,7 @@ class _AdminCategoriesScreenState extends State<AdminCategoriesScreen> {
                   style: const TextStyle(
                     fontSize: 11.5,
                     fontStyle: FontStyle.italic,
-                    color: Colors.grey,
+                    color: AppColors.grey,
                   ),
                 ),
               ),
@@ -227,9 +228,8 @@ class _AdminCategoriesScreenState extends State<AdminCategoriesScreen> {
                               child: Padding(
                                 padding: const EdgeInsets.all(28),
                                 child: Text(
-                                  AppLocalizations.of(
-                                    context,
-                                  ).noCategoriesMatchThisSearch,
+                                  AppLocalizations.of(context)
+                                      .noCategoriesMatchThisSearch,
                                 ),
                               ),
                             );
@@ -237,8 +237,7 @@ class _AdminCategoriesScreenState extends State<AdminCategoriesScreen> {
                           return ListView.separated(
                             padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
                             itemCount: matches.length,
-                            separatorBuilder: (_, _) =>
-                                const SizedBox(height: 8),
+                            separatorBuilder: (_, _) => AppSpacing.v8,
                             itemBuilder: (context, i) => _CategoryTile(
                               node: matches[i],
                               coverUrl: coverFor(matches[i].category),
@@ -325,7 +324,7 @@ class _AdminCategoriesScreenState extends State<AdminCategoriesScreen> {
                                 onDelete: () =>
                                     _confirmDelete(node.category, categories),
                               ),
-                              const SizedBox(height: 8),
+                              AppSpacing.v8,
                             ],
                           ],
                         );
@@ -447,7 +446,7 @@ class _AdminCategoriesScreenState extends State<AdminCategoriesScreen> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(AppLocalizations.of(context).delete2(category.name)),
-            const SizedBox(height: 10),
+            AppSpacing.v10,
             if (category.productList.isNotEmpty)
               Text(
                 AppLocalizations.of(context).willMove2(
@@ -481,7 +480,7 @@ class _AdminCategoriesScreenState extends State<AdminCategoriesScreen> {
             child: Text(AppLocalizations.of(context).cancel),
           ),
           FilledButton(
-            style: FilledButton.styleFrom(backgroundColor: Colors.red),
+            style: FilledButton.styleFrom(backgroundColor: AppColors.red),
             onPressed: () => Navigator.of(ctx).pop(true),
             child: Text(AppLocalizations.of(context).delete),
           ),
@@ -530,9 +529,9 @@ class _SummaryRow extends StatelessWidget {
     return Row(
       children: [
         _Stat(label: AppLocalizations.of(context).categories, value: '$total'),
-        const SizedBox(width: 8),
+        AppSpacing.h8,
         _Stat(label: AppLocalizations.of(context).topLevel, value: '$roots'),
-        const SizedBox(width: 8),
+        AppSpacing.h8,
         _Stat(
           label: AppLocalizations.of(context).assignedProducts2,
           value: '$products',
@@ -571,7 +570,7 @@ class _Stat extends StatelessWidget {
               label,
               style: TextStyle(
                 fontSize: isMobile ? 10.5 : 13,
-                color: Colors.grey,
+                color: AppColors.grey,
               ),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
@@ -654,10 +653,10 @@ class _CategoryTile extends StatelessWidget {
                       : AppLocalizations.of(context).collapse,
                   onPressed: onToggle,
                 ),
-                const SizedBox(width: 4),
+                AppSpacing.h4,
               ],
               _CategoryGlyph(category: node.category, coverUrl: coverUrl),
-              const SizedBox(width: 10),
+              AppSpacing.h10,
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -676,7 +675,7 @@ class _CategoryTile extends StatelessWidget {
                             overflow: TextOverflow.ellipsis,
                           ),
                         ),
-                        const SizedBox(width: 6),
+                        AppSpacing.h6,
                         Container(
                           padding: const EdgeInsets.symmetric(
                             horizontal: 7,
@@ -705,7 +704,7 @@ class _CategoryTile extends StatelessWidget {
                         ),
                       ],
                     ),
-                    const SizedBox(height: 4),
+                    AppSpacing.v4,
                     Text(
                       AppLocalizations.of(context).str(
                         node.category.type.isEmpty
@@ -715,9 +714,8 @@ class _CategoryTile extends StatelessWidget {
                             ? AppLocalizations.of(context).store
                             : AppLocalizations.of(context).global,
                         node.children.isNotEmpty
-                            ? AppLocalizations.of(
-                                context,
-                              ).sub('${node.descendantCount}')
+                            ? AppLocalizations.of(context)
+                                  .sub('${node.descendantCount}')
                             : '',
                       ),
                       style: TextStyle(
@@ -730,12 +728,12 @@ class _CategoryTile extends StatelessWidget {
                       overflow: TextOverflow.ellipsis,
                     ),
                     if (pathLabel.isNotEmpty) ...[
-                      const SizedBox(height: 2),
+                      AppSpacing.v2,
                       Text(
                         AppLocalizations.of(context).under(pathLabel),
                         style: const TextStyle(
                           fontSize: 11,
-                          color: Colors.grey,
+                          color: AppColors.grey,
                           fontStyle: FontStyle.italic,
                         ),
                         maxLines: 1,
@@ -747,13 +745,13 @@ class _CategoryTile extends StatelessWidget {
               ),
             ],
           ),
-          const SizedBox(height: 8),
+          AppSpacing.v8,
           Divider(
             height: 1,
             thickness: 0.5,
             color: theme.dividerColor.withValues(alpha: 0.15),
           ),
-          const SizedBox(height: 8),
+          AppSpacing.v8,
           Row(
             children: [
               Expanded(
@@ -785,7 +783,7 @@ class _CategoryTile extends StatelessWidget {
                     iconSize: 20,
                     icon: const Icon(
                       Icons.delete_outline,
-                      color: Colors.redAccent,
+                      color: AppColors.redAccent,
                     ),
                     tooltip: AppLocalizations.of(context).deleteCategory,
                     onPressed: onDelete,
@@ -822,10 +820,10 @@ class _CategoryTile extends StatelessWidget {
               onPressed: onToggle,
             )
           else
-            const SizedBox(width: 40),
-          const SizedBox(width: 4),
+            AppSpacing.h40,
+          AppSpacing.h4,
           _CategoryGlyph(category: node.category, coverUrl: coverUrl, size: 64),
-          const SizedBox(width: 16),
+          AppSpacing.h16,
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -843,7 +841,7 @@ class _CategoryTile extends StatelessWidget {
                         overflow: TextOverflow.ellipsis,
                       ),
                     ),
-                    const SizedBox(width: 8),
+                    AppSpacing.h8,
                     Container(
                       padding: const EdgeInsets.symmetric(
                         horizontal: 8,
@@ -872,7 +870,7 @@ class _CategoryTile extends StatelessWidget {
                     ),
                   ],
                 ),
-                const SizedBox(height: 3),
+                AppSpacing.v3,
                 Text(
                   AppLocalizations.of(context).str(
                     node.category.type.isEmpty
@@ -882,9 +880,8 @@ class _CategoryTile extends StatelessWidget {
                         ? AppLocalizations.of(context).store
                         : AppLocalizations.of(context).global,
                     node.children.isNotEmpty
-                        ? AppLocalizations.of(
-                            context,
-                          ).sub('${node.descendantCount}')
+                        ? AppLocalizations.of(context)
+                              .sub('${node.descendantCount}')
                         : '',
                   ),
                   style: TextStyle(
@@ -893,7 +890,7 @@ class _CategoryTile extends StatelessWidget {
                   ),
                 ),
                 if (node.category.details.trim().isNotEmpty) ...[
-                  const SizedBox(height: 4),
+                  AppSpacing.v4,
                   Text(
                     node.category.details.trim(),
                     maxLines: 1,
@@ -907,17 +904,17 @@ class _CategoryTile extends StatelessWidget {
                   ),
                 ],
                 if (pathLabel.isNotEmpty) ...[
-                  const SizedBox(height: 2),
+                  AppSpacing.v2,
                   Text(
                     AppLocalizations.of(context).under(pathLabel),
                     style: TextStyle(
                       fontSize: 12.5,
-                      color: Colors.grey.shade600,
+                      color: AppColors.grey.shade600,
                       fontStyle: FontStyle.italic,
                     ),
                   ),
                 ],
-                const SizedBox(height: 6),
+                AppSpacing.v6,
                 CopyableIdBadge(
                   key: Key('category-id-${node.id}'),
                   id: node.id,
@@ -926,7 +923,7 @@ class _CategoryTile extends StatelessWidget {
               ],
             ),
           ),
-          const SizedBox(width: 14),
+          AppSpacing.h14,
           IconButton(
             icon: const Icon(Icons.qr_code_2_rounded, size: 22),
             tooltip: 'QR Code & Share Link',
@@ -941,7 +938,7 @@ class _CategoryTile extends StatelessWidget {
             icon: const Icon(
               Icons.delete_outline,
               size: 22,
-              color: Colors.redAccent,
+              color: AppColors.redAccent,
             ),
             tooltip: AppLocalizations.of(context).deleteCategory,
             onPressed: onDelete,
@@ -973,9 +970,9 @@ class _CategoryGlyph extends StatelessWidget {
         width: size,
         height: size,
         decoration: BoxDecoration(
-          color: Colors.grey.shade100,
+          color: AppColors.grey.shade100,
           borderRadius: BorderRadius.circular(radius),
-          border: Border.all(color: Colors.grey.shade200, width: 1),
+          border: Border.all(color: AppColors.grey.shade200, width: 1),
         ),
         child: ClipRRect(
           borderRadius: BorderRadius.circular(radius - 1),
@@ -993,12 +990,12 @@ class _CategoryGlyph extends StatelessWidget {
               );
             },
             errorBuilder: (_, _, _) => Container(
-              color: Colors.grey.shade100,
+              color: AppColors.grey.shade100,
               child: Center(
                 child: Icon(
                   Icons.category_outlined,
                   size: size * 0.48,
-                  color: Colors.grey,
+                  color: AppColors.grey,
                 ),
               ),
             ),
@@ -1038,21 +1035,20 @@ class _EmptyCategories extends StatelessWidget {
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          const Icon(Icons.category_outlined, size: 64, color: Colors.grey),
-          const SizedBox(height: 16),
+          const Icon(Icons.category_outlined, size: 64, color: AppColors.grey),
+          AppSpacing.v16,
           Text(
             AppLocalizations.of(context).noCategoriesFound,
             style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
           ),
-          const SizedBox(height: 8),
+          AppSpacing.v8,
           Text(
-            AppLocalizations.of(
-              context,
-            ).createYourFirstCategoryAndAssignProductsToOrganizeYourStore,
-            style: const TextStyle(color: Colors.grey),
+            AppLocalizations.of(context)
+                .createYourFirstCategoryAndAssignProductsToOrganizeYourStore,
+            style: const TextStyle(color: AppColors.grey),
             textAlign: TextAlign.center,
           ),
-          const SizedBox(height: 16),
+          AppSpacing.v16,
           FilledButton.icon(
             icon: const Icon(Icons.add),
             label: Text(AppLocalizations.of(context).addCategory),
@@ -1138,14 +1134,13 @@ class _CategoryReorderView extends StatelessWidget {
                   icon: const Icon(Icons.arrow_upward, size: 16),
                   label: Text(AppLocalizations.of(context).up),
                 ),
-              const SizedBox(width: 8),
+              AppSpacing.h8,
               Expanded(
                 child: Text(
                   parentId.isEmpty
                       ? AppLocalizations.of(context).reorderingTopLevel
-                      : AppLocalizations.of(
-                          context,
-                        ).reorderingInside(parentName),
+                      : AppLocalizations.of(context)
+                            .reorderingInside(parentName),
                   key: const Key('reorder-level-label'),
                   style: TextStyle(
                     fontSize: 12.5,
@@ -1164,7 +1159,7 @@ class _CategoryReorderView extends StatelessWidget {
             style: const TextStyle(
               fontSize: 11.5,
               fontStyle: FontStyle.italic,
-              color: Colors.grey,
+              color: AppColors.grey,
             ),
           ),
         ),
@@ -1186,7 +1181,7 @@ class _CategoryReorderView extends StatelessWidget {
                   proxyDecorator: (child, index, animation) {
                     return Material(
                       elevation: 8,
-                      shadowColor: Colors.black26,
+                      shadowColor: AppColors.black26,
                       borderRadius: BorderRadius.circular(14),
                       color: theme.colorScheme.surface,
                       child: child,
@@ -1213,9 +1208,8 @@ class _CategoryReorderView extends StatelessWidget {
                               // No Tooltip here: a tooltip's overlay cannot follow a
                               // row that jumps position in a ReorderableListView.
                               child: Semantics(
-                                label: AppLocalizations.of(
-                                  context,
-                                ).dragToReorder,
+                                label: AppLocalizations.of(context)
+                                    .dragToReorder,
                                 child: MouseRegion(
                                   cursor: SystemMouseCursors.grab,
                                   child: Container(
@@ -1251,13 +1245,13 @@ class _CategoryReorderView extends StatelessWidget {
                                 ),
                               ),
                             ),
-                            const SizedBox(width: 8),
+                            AppSpacing.h8,
                             _CategoryGlyph(
                               category: cat,
                               coverUrl: coverFor(cat),
                               size: 52,
                             ),
-                            const SizedBox(width: 10),
+                            AppSpacing.h10,
                             Expanded(
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -1270,7 +1264,7 @@ class _CategoryReorderView extends StatelessWidget {
                                     ),
                                     overflow: TextOverflow.ellipsis,
                                   ),
-                                  const SizedBox(height: 2),
+                                  AppSpacing.v2,
                                   Text(
                                     _plural(
                                       node.children.isEmpty

@@ -1,9 +1,11 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_database/firebase_database.dart' show FirebaseDatabase;
-import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:myshop/core/constants/app_colors.dart';
+import 'package:myshop/core/constants/app_spacing.dart';
 import 'package:myshop/core/widgets/app_toast.dart';
 
 import '../../app/l10n/app_localizations.dart';
@@ -106,8 +108,8 @@ class _CompanyOnboardingScreenState extends State<CompanyOnboardingScreen> {
     final wide = AuthPageShell.isWide(context);
     return Scaffold(
       appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        surfaceTintColor: Colors.transparent,
+        backgroundColor: AppColors.transparent,
+        surfaceTintColor: AppColors.transparent,
         elevation: 0,
         leading: IconButton(
           tooltip: l10n.authChangeRole,
@@ -144,7 +146,7 @@ class _CompanyOnboardingScreenState extends State<CompanyOnboardingScreen> {
                       color: scheme.onSurfaceVariant,
                     ),
                   ),
-                  const SizedBox(height: 14),
+                  AppSpacing.v14,
                   AuthStepBar(
                     current: _step,
                     labels: [
@@ -153,9 +155,9 @@ class _CompanyOnboardingScreenState extends State<CompanyOnboardingScreen> {
                       l10n.onboardingStepSetup,
                     ],
                   ),
-                  const SizedBox(height: 16),
+                  AppSpacing.v16,
                   Expanded(child: _stepBody(context, l10n)),
-                  const SizedBox(height: 12),
+                  AppSpacing.v12,
                   Row(
                     children: [
                       if (_step > 0)
@@ -168,7 +170,7 @@ class _CompanyOnboardingScreenState extends State<CompanyOnboardingScreen> {
                             child: Text(l10n.back),
                           ),
                         ),
-                      if (_step > 0) const SizedBox(width: 12),
+                      if (_step > 0) AppSpacing.h12,
                       Expanded(
                         flex: 2,
                         child: ElevatedButton(
@@ -223,7 +225,7 @@ class _CompanyOnboardingScreenState extends State<CompanyOnboardingScreen> {
                 errorText: _nameError,
               ),
             ),
-            const SizedBox(height: 16),
+            AppSpacing.v16,
             TextField(
               key: const Key('store_category_field'),
               controller: _categoryCtrl,
@@ -234,14 +236,13 @@ class _CompanyOnboardingScreenState extends State<CompanyOnboardingScreen> {
               },
               decoration: InputDecoration(
                 labelText: '${AppLocalizations.of(context).storeCategory} *',
-                hintText: AppLocalizations.of(
-                  context,
-                ).eGGroceryStaplesSupermarketElectronics,
+                hintText: AppLocalizations.of(context)
+                    .eGGroceryStaplesSupermarketElectronics,
                 prefixIcon: const Icon(Icons.category_outlined),
                 errorText: _categoryError,
               ),
             ),
-            const SizedBox(height: 16),
+            AppSpacing.v16,
             TextField(
               key: const Key('app_subtitle_field'),
               controller: _detailsCtrl,
@@ -251,14 +252,13 @@ class _CompanyOnboardingScreenState extends State<CompanyOnboardingScreen> {
               },
               decoration: InputDecoration(
                 labelText: '${l10n.appSubtitle} *',
-                hintText: AppLocalizations.of(
-                  context,
-                ).eGFreshOrganicGroceriesDeliveredDaily,
+                hintText: AppLocalizations.of(context)
+                    .eGFreshOrganicGroceriesDeliveredDaily,
                 prefixIcon: const Icon(Icons.description_outlined),
                 errorText: _detailsError,
               ),
             ),
-            const SizedBox(height: 16),
+            AppSpacing.v16,
             TextField(
               key: const Key('store_address_field'),
               controller: _addressCtrl,
@@ -267,9 +267,8 @@ class _CompanyOnboardingScreenState extends State<CompanyOnboardingScreen> {
               },
               decoration: InputDecoration(
                 labelText: '${l10n.address} *',
-                hintText: AppLocalizations.of(
-                  context,
-                ).eG12MarketStreetAhmedabad,
+                hintText: AppLocalizations.of(context)
+                    .eG12MarketStreetAhmedabad,
                 prefixIcon: const Icon(Icons.location_on_outlined),
                 errorText: _addressError,
               ),
@@ -280,7 +279,7 @@ class _CompanyOnboardingScreenState extends State<CompanyOnboardingScreen> {
         return ListView(
           children: [
             Text(l10n.openNow, style: Theme.of(context).textTheme.titleMedium),
-            const SizedBox(height: 12),
+            AppSpacing.v12,
             for (var i = 0; i < _hours.length; i++)
               Padding(
                 padding: const EdgeInsets.only(bottom: 8),
@@ -320,7 +319,7 @@ class _CompanyOnboardingScreenState extends State<CompanyOnboardingScreen> {
                                 }),
                               ),
                             ),
-                            const SizedBox(width: 8),
+                            AppSpacing.h8,
                             Expanded(
                               child: TextField(
                                 controller: TextEditingController(
@@ -355,7 +354,7 @@ class _CompanyOnboardingScreenState extends State<CompanyOnboardingScreen> {
               icon: Icons.tune,
               children: [
                 Text(AppLocalizations.of(context).currency),
-                const SizedBox(height: 8),
+                AppSpacing.v8,
                 SegmentedButton<String>(
                   segments: [
                     ButtonSegment(
@@ -371,9 +370,9 @@ class _CompanyOnboardingScreenState extends State<CompanyOnboardingScreen> {
                   onSelectionChanged: (s) =>
                       setState(() => _currency = s.first),
                 ),
-                const SizedBox(height: 24),
+                AppSpacing.v24,
                 Text(AppLocalizations.of(context).deliveryTypes),
-                const SizedBox(height: 8),
+                AppSpacing.v8,
                 CheckboxListTile(
                   key: const Key('delivery_self_pickup_tile'),
                   value: _deliveryTypes.contains('self_pickup'),
@@ -387,7 +386,7 @@ class _CompanyOnboardingScreenState extends State<CompanyOnboardingScreen> {
                   title: Text(AppLocalizations.of(context).homeDelivery),
                 ),
                 if (_deliveryTypes.contains('home_delivery')) ...[
-                  const SizedBox(height: 12),
+                  AppSpacing.v12,
                   TextField(
                     key: const Key('min_order_field'),
                     controller: _minOrderCtrl,
@@ -402,7 +401,7 @@ class _CompanyOnboardingScreenState extends State<CompanyOnboardingScreen> {
                     ),
                   ),
                 ],
-                const SizedBox(height: 24),
+                AppSpacing.v24,
                 AuthPasswordField(
                   key: const Key('company_password_field'),
                   controller: _passwordCtrl,
@@ -432,9 +431,8 @@ class _CompanyOnboardingScreenState extends State<CompanyOnboardingScreen> {
                   decoration: InputDecoration(
                     labelText:
                         '${AppLocalizations.of(context).companyLogoUrl} *',
-                    hintText: AppLocalizations.of(
-                      context,
-                    ).httpsExampleComLogoPng,
+                    hintText: AppLocalizations.of(context)
+                        .httpsExampleComLogoPng,
                     prefixIcon: const Icon(
                       Icons.photo_size_select_actual_outlined,
                     ),
@@ -442,7 +440,7 @@ class _CompanyOnboardingScreenState extends State<CompanyOnboardingScreen> {
                   ),
                 ),
                 _imagePickerRow(StorageType.shopLogo, _logoUrlCtrl),
-                const SizedBox(height: 6),
+                AppSpacing.v6,
                 TextField(
                   key: const Key('company_banner_url_field'),
                   controller: _bannerUrlCtrl,
@@ -455,15 +453,14 @@ class _CompanyOnboardingScreenState extends State<CompanyOnboardingScreen> {
                   decoration: InputDecoration(
                     labelText:
                         '${AppLocalizations.of(context).companyBannerUrl} *',
-                    hintText: AppLocalizations.of(
-                      context,
-                    ).httpsExampleComStoreBannerJpg,
+                    hintText: AppLocalizations.of(context)
+                        .httpsExampleComStoreBannerJpg,
                     prefixIcon: const Icon(Icons.panorama_outlined),
                     errorText: _bannerUrlError,
                   ),
                 ),
                 _imagePickerRow(StorageType.shopBanner, _bannerUrlCtrl),
-                const SizedBox(height: 6),
+                AppSpacing.v6,
                 TextField(
                   key: const Key('company_profile_image_url_field'),
                   controller: _profileImageUrlCtrl,
@@ -476,9 +473,8 @@ class _CompanyOnboardingScreenState extends State<CompanyOnboardingScreen> {
                   decoration: InputDecoration(
                     labelText:
                         '${AppLocalizations.of(context).companyStorefrontProfileImageUrl} *',
-                    hintText: AppLocalizations.of(
-                      context,
-                    ).httpsExampleComStorefrontPhotoJpg,
+                    hintText: AppLocalizations.of(context)
+                        .httpsExampleComStorefrontPhotoJpg,
                     prefixIcon: const Icon(Icons.storefront_outlined),
                     errorText: _profileImageUrlError,
                   ),
@@ -504,7 +500,7 @@ class _CompanyOnboardingScreenState extends State<CompanyOnboardingScreen> {
                     errorText: _adminNameError,
                   ),
                 ),
-                const SizedBox(height: 12),
+                AppSpacing.v12,
                 TextField(
                   key: const Key('admin_email_field'),
                   controller: _adminEmailCtrl,
@@ -520,7 +516,7 @@ class _CompanyOnboardingScreenState extends State<CompanyOnboardingScreen> {
                     errorText: _adminEmailError,
                   ),
                 ),
-                const SizedBox(height: 12),
+                AppSpacing.v12,
                 TextField(
                   key: const Key('admin_mobile_field'),
                   controller: _adminMobileCtrl,
@@ -537,7 +533,7 @@ class _CompanyOnboardingScreenState extends State<CompanyOnboardingScreen> {
                     errorText: _adminMobileError,
                   ),
                 ),
-                const SizedBox(height: 12),
+                AppSpacing.v12,
                 AuthPasswordField(
                   key: const Key('admin_password_field'),
                   controller: _adminPassCtrl,
@@ -549,7 +545,7 @@ class _CompanyOnboardingScreenState extends State<CompanyOnboardingScreen> {
                     }
                   },
                 ),
-                const SizedBox(height: 12),
+                AppSpacing.v12,
                 AuthPasswordField(
                   key: const Key('admin_password_confirm_field'),
                   controller: _adminPassConfirmCtrl,
@@ -647,7 +643,7 @@ class _CompanyOnboardingScreenState extends State<CompanyOnboardingScreen> {
               isCamera: false,
             ),
           ),
-          const SizedBox(width: 8),
+          AppSpacing.h8,
           OutlinedButton.icon(
             icon: const Icon(Icons.camera_alt_outlined, size: 16),
             label: const Text('Camera', style: TextStyle(fontSize: 12)),
@@ -701,7 +697,7 @@ class _CompanyOnboardingScreenState extends State<CompanyOnboardingScreen> {
         ScaffoldMessenger.of(context).showAppToast(
           SnackBar(
             content: Text(e.toString().replaceAll('Exception: ', '')),
-            backgroundColor: Colors.red.shade700,
+            backgroundColor: AppColors.red.shade700,
           ),
         );
       }
@@ -1008,17 +1004,15 @@ class _CompanyOnboardingScreenState extends State<CompanyOnboardingScreen> {
         userMsg = l10n.tooManyAttemptsPleaseWaitAMomentAndTryAgain;
       }
       if (mounted) {
-        ScaffoldMessenger.of(
-          context,
-        ).showAppToast(SnackBar(content: Text(userMsg)));
+        ScaffoldMessenger.of(context)
+            .showAppToast(SnackBar(content: Text(userMsg)));
       }
     } catch (e, st) {
       debugPrint('Unexpected error during onboarding: $e');
       debugPrint('Stack: $st');
       if (mounted) {
-        ScaffoldMessenger.of(
-          context,
-        ).showAppToast(SnackBar(content: Text(l10n.error(e.toString()))));
+        ScaffoldMessenger.of(context)
+            .showAppToast(SnackBar(content: Text(l10n.error(e.toString()))));
       }
     } finally {
       if (mounted) setState(() => _busy = false);

@@ -38,9 +38,11 @@ void main() {
     'productRatingsAndReviews',
   ];
 
-  Set<String> placeholders(String text) => RegExp(
-    r'\{(\w+)(?:,|\})',
-  ).allMatches(text).map((m) => m.group(1)!).toSet();
+  Set<String> placeholders(String text) =>
+      RegExp(r'\{(\w+)(?:,|\})')
+          .allMatches(text)
+          .map((m) => m.group(1)!)
+          .toSet();
 
   for (final entry in {'Hindi': hi, 'Gujarati': gu}.entries) {
     final arb = entry.value;

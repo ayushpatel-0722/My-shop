@@ -1,5 +1,5 @@
 {
-  "appTitle": "Bazaar",
+  "appTitle": "Bynora",
   "appSubtitle": "Multi-tenant commerce platform",
   "continueAs": "Continue as...",
   "selectRole": "Choose how you want to continue",
@@ -535,7 +535,7 @@
   "weight500g1kg2kg5kg": "Weight (500g, 1kg, 2kg, 5kg)",
   "weight50g100g250g500g": "Weight (50g, 100g, 250g, 500g)",
   "weight50mg100mg250mg500mg": "Weight (50mg, 100mg, 250mg, 500mg)",
-  "welcomeToBazaar": "Welcome to Bazaar",
+  "welcomeToBazaar": "Welcome to Bynora",
   "wordDocx": "Word (.docx)",
   "writeAShortMessage": "Write a short message",
   "writeToUs": "Write to Us",

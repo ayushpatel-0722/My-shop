@@ -1,4 +1,6 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:myshop/core/constants/app_colors.dart';
+import 'package:myshop/core/constants/app_spacing.dart';
 
 import '../../app/l10n/app_localizations.dart';
 import '../../app/theme/app_theme.dart';
@@ -7,6 +9,7 @@ import '../services/image_picker_service.dart';
 import 'app_product_image.dart';
 import 'app_toast.dart';
 import 'full_screen_image_viewer.dart';
+import 'image_manager_helpers.dart';
 
 /// Represents a media item in the product gallery:
 /// either an already uploaded network URL or a newly picked local image pending upload.
@@ -58,6 +61,7 @@ class _ProductImageManagerState extends State<ProductImageManager> {
   final List<ProductMediaItem> _items = [];
   final TextEditingController _urlCtrl = TextEditingController();
   bool _showUrlInput = false;
+  bool _isPicking = false;
 
   @override
   void initState() {
@@ -92,6 +96,8 @@ class _ProductImageManagerState extends State<ProductImageManager> {
   }
 
   Future<void> _pickFromGallery() async {
+    if (_isPicking) return;
+    setState(() => _isPicking = true);
     try {
       final picked = await ImagePickerService.instance.pickMultipleFromGallery(
         maxSizeInBytes: EnvironmentConfig.productMaxImageSize,
@@ -105,18 +111,15 @@ class _ProductImageManagerState extends State<ProductImageManager> {
       });
       _notifyChanged();
     } catch (e) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showAppToast(
-          SnackBar(
-            content: Text(e.toString().replaceAll('Exception: ', '')),
-            backgroundColor: Colors.red.shade700,
-          ),
-        );
-      }
+      if (mounted) showImagePickError(context, e);
+    } finally {
+      if (mounted) setState(() => _isPicking = false);
     }
   }
 
   Future<void> _captureFromCamera() async {
+    if (_isPicking) return;
+    setState(() => _isPicking = true);
     try {
       final picked = await ImagePickerService.instance.captureFromCamera(
         maxSizeInBytes: EnvironmentConfig.productMaxImageSize,
@@ -128,14 +131,9 @@ class _ProductImageManagerState extends State<ProductImageManager> {
       });
       _notifyChanged();
     } catch (e) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showAppToast(
-          SnackBar(
-            content: Text(e.toString().replaceAll('Exception: ', '')),
-            backgroundColor: Colors.red.shade700,
-          ),
-        );
-      }
+      if (mounted) showImagePickError(context, e);
+    } finally {
+      if (mounted) setState(() => _isPicking = false);
     }
   }
 
@@ -159,7 +157,7 @@ class _ProductImageManagerState extends State<ProductImageManager> {
           content: Text(
             AppLocalizations.of(context).pleaseEnterAValidHttpOrHttpsImageUrl,
           ),
-          backgroundColor: Colors.orange.shade800,
+          backgroundColor: AppColors.orange.shade800,
         ),
       );
       return;
@@ -215,52 +213,33 @@ class _ProductImageManagerState extends State<ProductImageManager> {
         initialIndex: targetIndex >= 0 ? targetIndex : 0,
       );
     } else if (item.isLocal && item.pickedImage != null) {
-      showDialog<void>(
-        context: context,
-        builder: (ctx) => Dialog(
-          backgroundColor: Colors.transparent,
-          insetPadding: const EdgeInsets.all(16),
-          child: Stack(
-            alignment: Alignment.center,
-            children: [
-              ClipRRect(
-                borderRadius: BorderRadius.circular(16),
-                child: Image.memory(
-                  item.pickedImage!.bytes,
-                  fit: BoxFit.contain,
-                ),
-              ),
-              Positioned(
-                top: 12,
-                right: 12,
-                child: IconButton.filled(
-                  style: IconButton.styleFrom(backgroundColor: Colors.black54),
-                  icon: const Icon(Icons.close, color: Colors.white),
-                  onPressed: () => Navigator.of(ctx).pop(),
-                ),
-              ),
-              Positioned(
-                bottom: 12,
-                child: Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 14,
-                    vertical: 6,
-                  ),
-                  decoration: BoxDecoration(
-                    color: Colors.black87,
-                    borderRadius: BorderRadius.circular(20),
-                  ),
-                  child: Text(
-                    '${item.pickedImage!.name} (${item.pickedImage!.formattedSize})',
-                    style: const TextStyle(color: Colors.white, fontSize: 12),
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-      );
+      showLocalImagePreview(context, item.pickedImage!, showCaption: true);
     }
+  }
+
+  Widget _loadingTile(
+    bool isDark, {
+    required double height,
+    required double width,
+  }) {
+    return Container(
+      width: width,
+      height: height,
+      decoration: BoxDecoration(
+        color: isDark ? AppTheme.surfaceDark : AppTheme.surfaceLight,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(
+          color: isDark ? AppTheme.borderDark : AppTheme.borderLight,
+        ),
+      ),
+      child: const Center(
+        child: SizedBox(
+          width: 28,
+          height: 28,
+          child: CircularProgressIndicator(strokeWidth: 3),
+        ),
+      ),
+    );
   }
 
   @override
@@ -299,7 +278,7 @@ class _ProductImageManagerState extends State<ProductImageManager> {
             ),
           ],
         ),
-        const SizedBox(height: 6),
+        AppSpacing.v6,
         Text(
           AppLocalizations.of(
             context,
@@ -310,7 +289,7 @@ class _ProductImageManagerState extends State<ProductImageManager> {
                 : AppTheme.textSecondaryLight,
           ),
         ),
-        const SizedBox(height: 16),
+        AppSpacing.v16,
 
         // Action Buttons Row (Gallery, Camera, Manual URL)
         Wrap(
@@ -319,13 +298,17 @@ class _ProductImageManagerState extends State<ProductImageManager> {
           children: [
             FilledButton.tonalIcon(
               key: const Key('btn-pick-gallery'),
-              onPressed: widget.isUploading ? null : _pickFromGallery,
+              onPressed: (widget.isUploading || _isPicking)
+                  ? null
+                  : _pickFromGallery,
               icon: const Icon(Icons.photo_library_outlined, size: 18),
               label: const Text('Add from Gallery'),
             ),
             FilledButton.tonalIcon(
               key: const Key('btn-pick-camera'),
-              onPressed: widget.isUploading ? null : _captureFromCamera,
+              onPressed: (widget.isUploading || _isPicking)
+                  ? null
+                  : _captureFromCamera,
               icon: const Icon(Icons.camera_alt_outlined, size: 18),
               label: const Text('Take Photo'),
             ),
@@ -342,7 +325,7 @@ class _ProductImageManagerState extends State<ProductImageManager> {
 
         // Optional Manual URL Input Row
         if (_showUrlInput) ...[
-          const SizedBox(height: 12),
+          AppSpacing.v12,
           Row(
             children: [
               Expanded(
@@ -350,9 +333,8 @@ class _ProductImageManagerState extends State<ProductImageManager> {
                   controller: _urlCtrl,
                   decoration: InputDecoration(
                     labelText: AppLocalizations.of(context).imageUrl,
-                    hintText: AppLocalizations.of(
-                      context,
-                    ).httpsImagesUnsplashCom,
+                    hintText: AppLocalizations.of(context)
+                        .httpsImagesUnsplashCom,
                     prefixIcon: const Icon(Icons.link),
                     contentPadding: const EdgeInsets.symmetric(
                       horizontal: 14,
@@ -362,7 +344,7 @@ class _ProductImageManagerState extends State<ProductImageManager> {
                   onFieldSubmitted: (_) => _addManualUrl(),
                 ),
               ),
-              const SizedBox(width: 8),
+              AppSpacing.h8,
               FilledButton.icon(
                 key: const Key('btn-add-manual-url'),
                 onPressed: _addManualUrl,
@@ -375,7 +357,7 @@ class _ProductImageManagerState extends State<ProductImageManager> {
 
         // Upload progress bar if active
         if (widget.isUploading) ...[
-          const SizedBox(height: 16),
+          AppSpacing.v16,
           Container(
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
@@ -398,7 +380,7 @@ class _ProductImageManagerState extends State<ProductImageManager> {
                         value: widget.uploadProgress,
                       ),
                     ),
-                    const SizedBox(width: 10),
+                    AppSpacing.h10,
                     Expanded(
                       child: Text(
                         widget.uploadStatusText ??
@@ -418,7 +400,7 @@ class _ProductImageManagerState extends State<ProductImageManager> {
                   ],
                 ),
                 if (widget.uploadProgress != null) ...[
-                  const SizedBox(height: 8),
+                  AppSpacing.v8,
                   ClipRRect(
                     borderRadius: BorderRadius.circular(4),
                     child: LinearProgressIndicator(
@@ -433,10 +415,12 @@ class _ProductImageManagerState extends State<ProductImageManager> {
         ],
 
         // Empty state vs Image Gallery previews
-        const SizedBox(height: 16),
-        if (_items.isEmpty)
+        AppSpacing.v16,
+        if (_items.isEmpty && _isPicking)
+          _loadingTile(isDark, height: 130, width: double.infinity)
+        else if (_items.isEmpty)
           GestureDetector(
-            onTap: widget.isUploading ? null : _pickFromGallery,
+            onTap: (widget.isUploading || _isPicking) ? null : _pickFromGallery,
             child: Container(
               width: double.infinity,
               padding: const EdgeInsets.symmetric(vertical: 28, horizontal: 16),
@@ -456,14 +440,14 @@ class _ProductImageManagerState extends State<ProductImageManager> {
                     size: 40,
                     color: theme.colorScheme.primary.withValues(alpha: 0.7),
                   ),
-                  const SizedBox(height: 10),
+                  AppSpacing.v10,
                   Text(
                     'No product images added yet',
                     style: theme.textTheme.titleSmall?.copyWith(
                       fontWeight: FontWeight.w600,
                     ),
                   ),
-                  const SizedBox(height: 4),
+                  AppSpacing.v4,
                   Text(
                     'Tap to choose photos from gallery, take a picture, or add image URLs.\nMax file size: 3MB (JPG, PNG, WebP)',
                     textAlign: TextAlign.center,
@@ -482,9 +466,12 @@ class _ProductImageManagerState extends State<ProductImageManager> {
             height: 130,
             child: ListView.separated(
               scrollDirection: Axis.horizontal,
-              itemCount: _items.length,
-              separatorBuilder: (context, index) => const SizedBox(width: 12),
+              itemCount: _items.length + (_isPicking ? 1 : 0),
+              separatorBuilder: (context, index) => AppSpacing.h12,
               itemBuilder: (context, idx) {
+                if (idx >= _items.length) {
+                  return _loadingTile(isDark, height: 130, width: 120);
+                }
                 final item = _items[idx];
                 final isHero = idx == 0;
 
@@ -522,6 +509,14 @@ class _ProductImageManagerState extends State<ProductImageManager> {
                                       width: 120,
                                       height: 130,
                                       fit: BoxFit.cover,
+                                      frameBuilder: (c, child, frame, sync) =>
+                                          (sync || frame != null)
+                                          ? child
+                                          : _loadingTile(
+                                              isDark,
+                                              height: 130,
+                                              width: 120,
+                                            ),
                                     )
                                   : AppProductImage(
                                       url: item.url,
@@ -533,11 +528,11 @@ class _ProductImageManagerState extends State<ProductImageManager> {
                                         width: 120,
                                         height: 130,
                                         color: isDark
-                                            ? Colors.grey.shade800
-                                            : Colors.grey.shade200,
+                                            ? AppColors.grey.shade800
+                                            : AppColors.grey.shade200,
                                         child: const Icon(
                                           Icons.broken_image,
-                                          color: Colors.grey,
+                                          color: AppColors.grey,
                                           size: 28,
                                         ),
                                       ),
@@ -561,30 +556,30 @@ class _ProductImageManagerState extends State<ProductImageManager> {
                                   child: Container(
                                     padding: const EdgeInsets.all(3),
                                     decoration: const BoxDecoration(
-                                      color: Colors.black54,
+                                      color: AppColors.black54,
                                       shape: BoxShape.circle,
                                     ),
                                     child: const Icon(
                                       Icons.chevron_left,
                                       size: 14,
-                                      color: Colors.white,
+                                      color: AppColors.white,
                                     ),
                                   ),
                                 ),
                               if (idx < _items.length - 1) ...[
-                                const SizedBox(width: 2),
+                                AppSpacing.h2,
                                 InkWell(
                                   onTap: () => _moveItem(idx, idx + 1),
                                   child: Container(
                                     padding: const EdgeInsets.all(3),
                                     decoration: const BoxDecoration(
-                                      color: Colors.black54,
+                                      color: AppColors.black54,
                                       shape: BoxShape.circle,
                                     ),
                                     child: const Icon(
                                       Icons.chevron_right,
                                       size: 14,
-                                      color: Colors.white,
+                                      color: AppColors.white,
                                     ),
                                   ),
                                 ),
@@ -602,13 +597,13 @@ class _ProductImageManagerState extends State<ProductImageManager> {
                           child: Container(
                             padding: const EdgeInsets.all(4),
                             decoration: const BoxDecoration(
-                              color: Colors.black54,
+                              color: AppColors.black54,
                               shape: BoxShape.circle,
                             ),
                             child: const Icon(
                               Icons.close,
                               size: 14,
-                              color: Colors.white,
+                              color: AppColors.white,
                             ),
                           ),
                         ),
@@ -624,7 +619,7 @@ class _ProductImageManagerState extends State<ProductImageManager> {
                             vertical: 1.5,
                           ),
                           decoration: BoxDecoration(
-                            color: Colors.black87,
+                            color: AppColors.black87,
                             borderRadius: BorderRadius.circular(4),
                           ),
                           child: Text(
@@ -632,7 +627,7 @@ class _ProductImageManagerState extends State<ProductImageManager> {
                                 ? '${item.pickedImage!.extension.toUpperCase()} • ${item.pickedImage!.formattedSize}'
                                 : 'CLOUD',
                             style: const TextStyle(
-                              color: Colors.white,
+                              color: AppColors.white,
                               fontSize: 9,
                               fontWeight: FontWeight.w600,
                             ),
@@ -660,13 +655,13 @@ class _ProductImageManagerState extends State<ProductImageManager> {
                                     const Icon(
                                       Icons.star,
                                       size: 10,
-                                      color: Colors.white,
+                                      color: AppColors.white,
                                     ),
-                                    const SizedBox(width: 3),
+                                    AppSpacing.h3,
                                     Text(
                                       AppLocalizations.of(context).heroMain,
                                       style: const TextStyle(
-                                        color: Colors.white,
+                                        color: AppColors.white,
                                         fontSize: 10,
                                         fontWeight: FontWeight.bold,
                                       ),
@@ -682,13 +677,13 @@ class _ProductImageManagerState extends State<ProductImageManager> {
                                     vertical: 2.5,
                                   ),
                                   decoration: BoxDecoration(
-                                    color: Colors.black54,
+                                    color: AppColors.black54,
                                     borderRadius: BorderRadius.circular(4),
                                   ),
                                   child: Text(
                                     AppLocalizations.of(context).makeHero,
                                     style: const TextStyle(
-                                      color: Colors.white,
+                                      color: AppColors.white,
                                       fontSize: 10,
                                       fontWeight: FontWeight.w500,
                                     ),

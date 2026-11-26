@@ -1,5 +1,7 @@
-import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:myshop/core/constants/app_colors.dart';
+import 'package:myshop/core/constants/app_spacing.dart';
 import 'package:myshop/core/widgets/addon_lines.dart';
 
 import '../../../../app/routes/app_router.dart';
@@ -50,7 +52,7 @@ class OrderItemsPreviewDialog extends StatelessWidget {
                       size: 20,
                     ),
                   ),
-                  const SizedBox(width: 12),
+                  AppSpacing.h12,
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -66,12 +68,12 @@ class OrderItemsPreviewDialog extends StatelessWidget {
                               ? '${order.customerName} · ${order.reference}'
                               : order.reference,
                           style: theme.textTheme.bodySmall?.copyWith(
-                            color: Colors.grey.shade600,
+                            color: AppColors.grey.shade600,
                           ),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                         ),
-                        const SizedBox(height: 4),
+                        AppSpacing.v4,
                         Wrap(
                           spacing: 4,
                           runSpacing: 4,
@@ -84,9 +86,13 @@ class OrderItemsPreviewDialog extends StatelessWidget {
                               decoration: BoxDecoration(
                                 color: order.hasPaymentMethod
                                     ? (order.isUpi
-                                          ? Colors.indigo.withValues(alpha: 0.1)
-                                          : Colors.teal.withValues(alpha: 0.1))
-                                    : Colors.grey.withValues(alpha: 0.1),
+                                          ? AppColors.indigo.withValues(
+                                              alpha: 0.1,
+                                            )
+                                          : AppColors.teal.withValues(
+                                              alpha: 0.1,
+                                            ))
+                                    : AppColors.grey.withValues(alpha: 0.1),
                                 borderRadius: BorderRadius.circular(4),
                               ),
                               child: Row(
@@ -101,11 +107,11 @@ class OrderItemsPreviewDialog extends StatelessWidget {
                                     size: 11,
                                     color: order.hasPaymentMethod
                                         ? (order.isUpi
-                                              ? Colors.indigo.shade800
-                                              : Colors.teal.shade800)
-                                        : Colors.grey.shade700,
+                                              ? AppColors.indigo.shade800
+                                              : AppColors.teal.shade800)
+                                        : AppColors.grey.shade700,
                                   ),
-                                  const SizedBox(width: 3),
+                                  AppSpacing.h3,
                                   Text(
                                     order.paymentMethodDisplay,
                                     style: TextStyle(
@@ -113,9 +119,9 @@ class OrderItemsPreviewDialog extends StatelessWidget {
                                       fontWeight: FontWeight.bold,
                                       color: order.hasPaymentMethod
                                           ? (order.isUpi
-                                                ? Colors.indigo.shade800
-                                                : Colors.teal.shade800)
-                                          : Colors.grey.shade800,
+                                                ? AppColors.indigo.shade800
+                                                : AppColors.teal.shade800)
+                                          : AppColors.grey.shade800,
                                     ),
                                   ),
                                 ],
@@ -128,10 +134,10 @@ class OrderItemsPreviewDialog extends StatelessWidget {
                               ),
                               decoration: BoxDecoration(
                                 color: order.isPaid
-                                    ? Colors.green.withValues(alpha: 0.1)
+                                    ? AppColors.green.withValues(alpha: 0.1)
                                     : (order.isPaymentFailed
-                                          ? Colors.red.withValues(alpha: 0.1)
-                                          : Colors.orange.withValues(
+                                          ? AppColors.red.withValues(alpha: 0.1)
+                                          : AppColors.orange.withValues(
                                               alpha: 0.1,
                                             )),
                                 borderRadius: BorderRadius.circular(4),
@@ -142,10 +148,10 @@ class OrderItemsPreviewDialog extends StatelessWidget {
                                   fontSize: 10,
                                   fontWeight: FontWeight.bold,
                                   color: order.isPaid
-                                      ? Colors.green.shade800
+                                      ? AppColors.green.shade800
                                       : (order.isPaymentFailed
-                                            ? Colors.red.shade800
-                                            : Colors.orange.shade900),
+                                            ? AppColors.red.shade800
+                                            : AppColors.orange.shade900),
                                 ),
                               ),
                             ),
@@ -172,7 +178,7 @@ class OrderItemsPreviewDialog extends StatelessWidget {
                       child: Center(
                         child: Text(
                           'No items recorded for this order.',
-                          style: TextStyle(color: Colors.grey),
+                          style: TextStyle(color: AppColors.grey),
                         ),
                       ),
                     )
@@ -215,7 +221,7 @@ class OrderItemsPreviewDialog extends StatelessWidget {
                       ),
                     ],
                   ),
-                  const SizedBox(height: 14),
+                  AppSpacing.v14,
                   Row(
                     children: [
                       Expanded(
@@ -224,7 +230,7 @@ class OrderItemsPreviewDialog extends StatelessWidget {
                           child: const Text('Close'),
                         ),
                       ),
-                      const SizedBox(width: 12),
+                      AppSpacing.h12,
                       Expanded(
                         child: FilledButton.icon(
                           icon: const Icon(Icons.visibility_outlined, size: 18),
@@ -278,7 +284,7 @@ class _OrderItemRow extends StatelessWidget {
                     errorBuilder: (_, _, _) => const Icon(
                       Icons.image_not_supported_outlined,
                       size: 24,
-                      color: Colors.grey,
+                      color: AppColors.grey,
                     ),
                     loadingBuilder: (ctx, child, progress) {
                       if (progress == null) return child;
@@ -294,11 +300,11 @@ class _OrderItemRow extends StatelessWidget {
                 : const Icon(
                     Icons.inventory_2_outlined,
                     size: 24,
-                    color: Colors.grey,
+                    color: AppColors.grey,
                   ),
           ),
         ),
-        const SizedBox(width: 12),
+        AppSpacing.h12,
 
         // Product details
         Expanded(
@@ -317,7 +323,7 @@ class _OrderItemRow extends StatelessWidget {
                 overflow: TextOverflow.ellipsis,
               ),
               if (variantLabel.isNotEmpty) ...[
-                const SizedBox(height: 2),
+                AppSpacing.v2,
                 Container(
                   padding: const EdgeInsets.symmetric(
                     horizontal: 6,
@@ -339,10 +345,10 @@ class _OrderItemRow extends StatelessWidget {
                   ),
                 ),
               ],
-              const SizedBox(height: 4),
+              AppSpacing.v4,
               Text(
                 '${formatCurrency(item.unitPrice)} × ${item.qty}',
-                style: TextStyle(fontSize: 12, color: Colors.grey.shade600),
+                style: TextStyle(fontSize: 12, color: AppColors.grey.shade600),
               ),
               AddOnLines(addOns: item.addOns),
             ],

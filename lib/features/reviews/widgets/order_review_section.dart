@@ -1,5 +1,7 @@
-import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:myshop/core/constants/app_colors.dart';
+import 'package:myshop/core/constants/app_spacing.dart';
 
 import '../../../app/l10n/app_localizations.dart';
 import '../../../app/routes/app_router.dart';
@@ -84,7 +86,7 @@ class _OrderReviewSectionState extends State<OrderReviewSection> {
             fontWeight: FontWeight.w700,
           ),
         ),
-        const SizedBox(height: 8),
+        AppSpacing.v8,
         FutureBuilder<Map<String, Review>>(
           future: _reviews,
           builder: (context, snap) {
@@ -121,7 +123,7 @@ class _OrderReviewSectionState extends State<OrderReviewSection> {
               child: AppProductImage(url: item.image),
             ),
           ),
-          const SizedBox(width: 12),
+          AppSpacing.h12,
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -135,14 +137,14 @@ class _OrderReviewSectionState extends State<OrderReviewSection> {
                         Icon(
                           i <= review.rating ? Icons.star : Icons.star_border,
                           size: 16,
-                          color: Colors.amber,
+                          color: AppColors.amber,
                         ),
                     ],
                   ),
               ],
             ),
           ),
-          const SizedBox(width: 8),
+          AppSpacing.h8,
           if (review == null)
             FilledButton.tonal(
               key: Key('review-write-$id'),

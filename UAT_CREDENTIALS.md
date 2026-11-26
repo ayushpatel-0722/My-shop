@@ -2,7 +2,12 @@
 
 > **Environment**: UAT (User Acceptance Testing)  
 > **Firebase Project**: `myshop-8bd4d`  
-> **Auth Domain**: `myshop-8bd4d.firebaseapp.com`  
+> **Auth Domain**: `myshop-8bd4d.
+
+Run App:
+flutter run --flavor uat -t lib/main_uat.dart
+
+firebaseapp.com`  
 > **Realtime Database**: `https://myshop-8bd4d-default-rtdb.firebaseio.com`  
 > **Supabase Storage**: `https://ulroxhcngufjxcjasqhd.supabase.co`  
 > **Web App Preview URL**: `https://myshop-8bd4d.web.app`  

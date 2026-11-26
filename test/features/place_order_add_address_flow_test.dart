@@ -1,5 +1,5 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:myshop/core/models/customer.dart';
 import 'package:myshop/core/services/location_service.dart';
 import 'package:myshop/features/account/widgets/add_edit_address_dialog.dart';
@@ -372,7 +372,10 @@ void main() {
         await tester.pumpAndSettle();
 
         expect(find.text('GPS is disabled.'), findsOneWidget);
-        expect(find.byKey(const Key('open-location-settings-btn')), findsOneWidget);
+        expect(
+          find.byKey(const Key('open-location-settings-btn')),
+          findsOneWidget,
+        );
         expect(find.text('Open GPS'), findsWidgets);
       },
     );

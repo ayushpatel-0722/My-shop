@@ -19,12 +19,9 @@ class MockData {
       category: 'Grocery & Staples',
       address: '12 Market Street, Ahmedabad',
       location: 'https://maps.google.com/?q=Ahmedabad',
-      logoUrl:
-          'https://images.unsplash.com/photo-1542838132-92c53300491e?w=200&auto=format&fit=crop&q=80',
-      bannerUrl:
-          'https://images.unsplash.com/photo-1578916171728-46686eac8d58?w=800&auto=format&fit=crop&q=80',
-      profileImageUrl:
-          'https://images.unsplash.com/photo-1604719312566-8912e9227c6a?w=600&auto=format&fit=crop&q=80',
+      logoUrl: 'https://images.unsplash.com/photo-1542838132-92c53300491e?w=200&auto=format&fit=crop&q=80',
+      bannerUrl: 'https://images.unsplash.com/photo-1578916171728-46686eac8d58?w=800&auto=format&fit=crop&q=80',
+      profileImageUrl: 'https://images.unsplash.com/photo-1604719312566-8912e9227c6a?w=600&auto=format&fit=crop&q=80',
       currency: 'INR',
       deliveryTypes: const ['self_pickup', 'home_delivery'],
       weeklyHours: Company.defaultWeek(),
@@ -43,12 +40,9 @@ class MockData {
       category: 'Electronics & Gadgets',
       address: '45 Circuit Avenue, Ahmedabad',
       location: 'https://maps.google.com/?q=Ahmedabad',
-      logoUrl:
-          'https://images.unsplash.com/photo-1550009158-9ebf69173e03?w=200&auto=format&fit=crop&q=80',
-      bannerUrl:
-          'https://images.unsplash.com/photo-1519389950473-47ba0277781c?w=800&auto=format&fit=crop&q=80',
-      profileImageUrl:
-          'https://images.unsplash.com/photo-1526738549149-8e07eca6c147?w=600&auto=format&fit=crop&q=80',
+      logoUrl: 'https://images.unsplash.com/photo-1550009158-9ebf69173e03?w=200&auto=format&fit=crop&q=80',
+      bannerUrl: 'https://images.unsplash.com/photo-1519389950473-47ba0277781c?w=800&auto=format&fit=crop&q=80',
+      profileImageUrl: 'https://images.unsplash.com/photo-1526738549149-8e07eca6c147?w=600&auto=format&fit=crop&q=80',
       currency: 'INR',
       deliveryTypes: const ['home_delivery'],
       weeklyHours: Company.defaultWeek(),

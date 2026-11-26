@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Logs route transitions with clear screen class names and paths.
 class AppRouteLogger extends NavigatorObserver {

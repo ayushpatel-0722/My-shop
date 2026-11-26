@@ -1,6 +1,8 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:myshop/core/constants/app_colors.dart';
+import 'package:myshop/core/constants/app_spacing.dart';
 import 'package:myshop/core/utils/favorite_actions.dart';
 import 'package:myshop/core/utils/product_share.dart';
 import 'package:myshop/core/widgets/quantity_input_dialog.dart';
@@ -93,6 +95,18 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
       final ownAdmin = me != null && me.isAdmin && me.companyId == p.companyId;
       if (!ownAdmin) p = null;
     }
+    final needsShopCheck =
+        widget.shopId != null && widget.shopId!.trim().isNotEmpty;
+    if (p != null && !needsShopCheck && mounted) {
+      // Nothing to verify against the store: draw the product now and let
+      // the store name arrive after, instead of waiting for both in turn.
+      final shown = p;
+      setState(() {
+        _product = shown;
+        _applyProductDefaults(shown);
+        _loading = false;
+      });
+    }
     Company? c;
     bool mismatched = false;
     if (p != null) {
@@ -112,17 +126,22 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
         _product = p;
         _company = c;
         _mismatchedShop = mismatched;
-        if (p != null) {
-          final minQ = p.minimumQuantity > 0 ? p.minimumQuantity : 1;
-          _qty = minQ;
-          if (p.variants.isNotEmpty && _selectedVariantIndex == -1) {
-            // Pre-select the product's own pack size ("1 kg" of a 1 kg
-            // product) — never an arbitrary first chip.
-            _selectedVariantIndex = p.defaultVariantIndex;
-          }
+        if (p != null && (needsShopCheck || _loading)) {
+          _applyProductDefaults(p);
         }
         _loading = false;
       });
+    }
+  }
+
+  /// Starting quantity and pre-selected pack size of a freshly loaded product.
+  void _applyProductDefaults(Product p) {
+    final minQ = p.minimumQuantity > 0 ? p.minimumQuantity : 1;
+    _qty = minQ;
+    if (p.variants.isNotEmpty && _selectedVariantIndex == -1) {
+      // Pre-select the product's own pack size ("1 kg" of a 1 kg
+      // product) — never an arbitrary first chip.
+      _selectedVariantIndex = p.defaultVariantIndex;
     }
   }
 
@@ -164,7 +183,7 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
     if (_loading) {
       return wrapWithPopScope(
         Scaffold(
-          backgroundColor: Colors.white,
+          backgroundColor: AppColors.white,
           appBar: AppBar(leading: BackButton(onPressed: handleBack)),
           body: const M3ProductDetailSkeleton(),
         ),
@@ -184,20 +203,23 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
                   const Icon(
                     Icons.store_mall_directory_outlined,
                     size: 56,
-                    color: Colors.orange,
+                    color: AppColors.orange,
                   ),
-                  const SizedBox(height: 12),
+                  AppSpacing.v12,
                   const Text(
                     'Product Not Available at this Store',
                     style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
                   ),
-                  const SizedBox(height: 8),
+                  AppSpacing.v8,
                   Text(
                     'This product belongs to another merchant catalog.',
                     textAlign: TextAlign.center,
-                    style: TextStyle(fontSize: 14, color: Colors.grey.shade600),
+                    style: TextStyle(
+                      fontSize: 14,
+                      color: AppColors.grey.shade600,
+                    ),
                   ),
-                  const SizedBox(height: 16),
+                  AppSpacing.v16,
                   ElevatedButton(
                     onPressed: handleBack,
                     child: const Text('Back to Store'),
@@ -220,8 +242,12 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  const Icon(Icons.error_outline, size: 56, color: Colors.grey),
-                  const SizedBox(height: 12),
+                  const Icon(
+                    Icons.error_outline,
+                    size: 56,
+                    color: AppColors.grey,
+                  ),
+                  AppSpacing.v12,
                   Text(
                     AppLocalizations.of(context).productNotFound,
                     style: const TextStyle(
@@ -229,17 +255,17 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
                       fontWeight: FontWeight.bold,
                     ),
                   ),
-                  const SizedBox(height: 8),
+                  AppSpacing.v8,
                   Text(
                     'This product is no longer available.',
                     key: const Key('product-unavailable-message'),
                     textAlign: TextAlign.center,
                     style: TextStyle(
                       fontSize: 14,
-                      color: Colors.grey.shade600,
+                      color: AppColors.grey.shade600,
                     ),
                   ),
-                  const SizedBox(height: 8),
+                  AppSpacing.v8,
                   TextButton(
                     onPressed: handleBack,
                     child: Text(AppLocalizations.of(context).goBack),
@@ -271,7 +297,7 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
               )
             : AppBar(
                 leading: BackButton(onPressed: handleBack),
-                backgroundColor: Colors.white,
+                backgroundColor: AppColors.white,
                 elevation: 0,
                 actions: [
                   _shareButton(p),
@@ -291,7 +317,7 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
                   children: [
                     // Breadcrumbs
                     _buildBreadcrumbs(context, p),
-                    const SizedBox(height: 18),
+                    AppSpacing.v18,
 
                     // 2-Column Responsive Layout
                     Row(
@@ -299,7 +325,7 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
                       children: [
                         // Left Column: Product Gallery
                         Expanded(flex: 5, child: _desktopGallery(p)),
-                        const SizedBox(width: 36),
+                        AppSpacing.h36,
 
                         // Right Column: Product Information & Purchase Box
                         Expanded(
@@ -307,20 +333,6 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              if (_company != null &&
-                                  _company!.name.isNotEmpty) ...[
-                                Text(
-                                  _company!.name.toUpperCase(),
-                                  style: const TextStyle(
-                                    color: Color(0xFF3D38D9),
-                                    fontWeight: FontWeight.w700,
-                                    fontSize: 12,
-                                    letterSpacing: 0.8,
-                                  ),
-                                ),
-                                const SizedBox(height: 6),
-                              ],
-
                               // 2. Name
                               Text(
                                 p.name,
@@ -330,22 +342,28 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
                                       letterSpacing: -0.3,
                                     ),
                               ),
-                              if (_company != null && _company!.name.isNotEmpty) ...[
-                                const SizedBox(height: 4),
+                              if (_company != null &&
+                                  _company!.name.isNotEmpty) ...[
+                                AppSpacing.v4,
                                 Text(
                                   'Sold by: ${_company!.name}',
-                                  key: const Key('product-sold-by-company-desktop'),
-                                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                                    color: Theme.of(context).colorScheme.primary,
-                                    fontWeight: FontWeight.w600,
+                                  key: const Key(
+                                    'product-sold-by-company-desktop',
                                   ),
+                                  style: Theme.of(context).textTheme.bodyMedium
+                                      ?.copyWith(
+                                        color: Theme.of(context)
+                                            .colorScheme
+                                            .primary,
+                                        fontWeight: FontWeight.w600,
+                                      ),
                                 ),
                               ],
-                              const SizedBox(height: 8),
+                              AppSpacing.v8,
 
                               // Rating and Reviews
                               _buildRatingRow(context, p),
-                              const SizedBox(height: 14),
+                              AppSpacing.v14,
 
                               // 3. Price
                               _PriceRow(
@@ -355,7 +373,7 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
                               ),
                               if (unitText.isNotEmpty ||
                                   skuText.isNotEmpty) ...[
-                                const SizedBox(height: 6),
+                                AppSpacing.v6,
                                 Row(
                                   children: [
                                     if (unitText.isNotEmpty)
@@ -366,7 +384,7 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
                                           style: TextStyle(
                                             fontSize: 14,
                                             fontWeight: FontWeight.w600,
-                                            color: Colors.grey.shade700,
+                                            color: AppColors.grey.shade700,
                                           ),
                                         ),
                                       ),
@@ -379,7 +397,7 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
                                         child: Text(
                                           '•',
                                           style: TextStyle(
-                                            color: Colors.grey.shade400,
+                                            color: AppColors.grey.shade400,
                                             fontSize: 14,
                                           ),
                                         ),
@@ -388,11 +406,10 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
                                       KeyedSubtree(
                                         key: const Key('product-sku'),
                                         child: Text(
-                                          AppLocalizations.of(
-                                            context,
-                                          ).sku3(skuText),
+                                          AppLocalizations.of(context)
+                                              .sku3(skuText),
                                           style: TextStyle(
-                                            color: Colors.grey.shade600,
+                                            color: AppColors.grey.shade600,
                                             fontSize: 13,
                                             fontFamily: 'monospace',
                                             fontWeight: FontWeight.w500,
@@ -402,7 +419,7 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
                                   ],
                                 ),
                               ],
-                              const SizedBox(height: 12),
+                              AppSpacing.v12,
 
                               // 4. Stock label
                               _StockLabel(
@@ -425,7 +442,7 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
 
                               // 5. Select Variant
                               if (p.variants.isNotEmpty) ...[
-                                const SizedBox(height: 18),
+                                AppSpacing.v18,
                                 _VariantPicker(
                                   product: p,
                                   symbol: symbol,
@@ -436,22 +453,22 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
                               ],
 
                               // Desktop Buy Box Card
-                              const SizedBox(height: 20),
+                              AppSpacing.v20,
                               Card(
                                 elevation: 0,
                                 color:
                                     Theme.of(context).brightness ==
                                         Brightness.dark
-                                    ? const Color(0xFF1E293B)
-                                    : const Color(0xFFF8FAFC),
+                                    ? AppColors.slate800
+                                    : AppColors.slate50,
                                 shape: RoundedRectangleBorder(
                                   borderRadius: BorderRadius.circular(14),
                                   side: BorderSide(
                                     color:
                                         Theme.of(context).brightness ==
                                             Brightness.dark
-                                        ? const Color(0xFF334155)
-                                        : const Color(0xFFE2E8F0),
+                                        ? AppColors.slate700
+                                        : AppColors.slate200,
                                   ),
                                 ),
                                 child: Padding(
@@ -463,11 +480,7 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
                                   ),
                                 ),
                               ),
-                              const SizedBox(height: 18),
-
-                              // Delivery and Trust Perks
-                              _buildTrustPerks(context),
-                              const SizedBox(height: 22),
+                              AppSpacing.v18,
 
                               // 6. Highlights (collapsible)
                               ..._highlightsBlocks(p),
@@ -492,6 +505,7 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
                 children: [
                   Expanded(
                     child: ListView(
+                      scrollCacheExtent: const ScrollCacheExtent.pixels(1000),
                       children: [
                         _gallery(p),
                         Padding(
@@ -505,18 +519,24 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
                                 style: Theme.of(context).textTheme.headlineSmall
                                     ?.copyWith(fontWeight: FontWeight.bold),
                               ),
-                              if (_company != null && _company!.name.isNotEmpty) ...[
-                                const SizedBox(height: 4),
+                              if (_company != null &&
+                                  _company!.name.isNotEmpty) ...[
+                                AppSpacing.v4,
                                 Text(
                                   'Sold by: ${_company!.name}',
-                                  key: const Key('product-sold-by-company-mobile'),
-                                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                                    color: Theme.of(context).colorScheme.primary,
-                                    fontWeight: FontWeight.w600,
+                                  key: const Key(
+                                    'product-sold-by-company-mobile',
                                   ),
+                                  style: Theme.of(context).textTheme.bodyMedium
+                                      ?.copyWith(
+                                        color: Theme.of(context)
+                                            .colorScheme
+                                            .primary,
+                                        fontWeight: FontWeight.w600,
+                                      ),
                                 ),
                               ],
-                              const SizedBox(height: 10),
+                              AppSpacing.v10,
 
                               // ----------------------------------------------- 3. Price
                               _PriceRow(
@@ -526,7 +546,7 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
                               ),
                               if (unitText.isNotEmpty ||
                                   skuText.isNotEmpty) ...[
-                                const SizedBox(height: 6),
+                                AppSpacing.v6,
                                 Row(
                                   children: [
                                     if (unitText.isNotEmpty)
@@ -537,7 +557,7 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
                                           style: TextStyle(
                                             fontSize: 13.5,
                                             fontWeight: FontWeight.w600,
-                                            color: Colors.grey.shade700,
+                                            color: AppColors.grey.shade700,
                                           ),
                                         ),
                                       ),
@@ -550,7 +570,7 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
                                         child: Text(
                                           '•',
                                           style: TextStyle(
-                                            color: Colors.grey.shade400,
+                                            color: AppColors.grey.shade400,
                                             fontSize: 14,
                                           ),
                                         ),
@@ -559,11 +579,10 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
                                       KeyedSubtree(
                                         key: const Key('product-sku'),
                                         child: Text(
-                                          AppLocalizations.of(
-                                            context,
-                                          ).sku3(skuText),
+                                          AppLocalizations.of(context)
+                                              .sku3(skuText),
                                           style: TextStyle(
-                                            color: Colors.grey.shade600,
+                                            color: AppColors.grey.shade600,
                                             fontSize: 12.5,
                                             fontFamily: 'monospace',
                                             fontWeight: FontWeight.w500,
@@ -573,7 +592,7 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
                                   ],
                                 ),
                               ],
-                              const SizedBox(height: 10),
+                              AppSpacing.v10,
 
                               // ------------------------------------------ 4. Stock label
                               _StockLabel(
@@ -596,7 +615,7 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
 
                               // ------------------------------------- 5. Select Variant
                               if (p.variants.isNotEmpty) ...[
-                                const SizedBox(height: 18),
+                                AppSpacing.v18,
                                 _VariantPicker(
                                   product: p,
                                   symbol: symbol,
@@ -617,23 +636,23 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
                               ..._specAndPolicyBlocks(p),
 
                               // What other customers said about this product.
-                              const SizedBox(height: 8),
+                              AppSpacing.v8,
                               Text(
                                 'Customer reviews',
                                 style: Theme.of(context).textTheme.titleMedium
                                     ?.copyWith(fontWeight: FontWeight.w700),
                               ),
-                              const SizedBox(height: 8),
+                              AppSpacing.v8,
                               ProductReviewsList(
                                 key: ValueKey('reviews-${p.id}'),
                                 productId: p.id,
                                 companyId: p.companyId,
                               ),
-                              const SizedBox(height: 16),
+                              AppSpacing.v16,
 
                               // Related Products (Mobile)
                               _buildRelatedProductsSection(p),
-                              const SizedBox(height: 24),
+                              AppSpacing.v24,
                             ],
                           ),
                         ),
@@ -713,11 +732,11 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
                           style: TextStyle(
                             fontSize: 13,
                             fontWeight: FontWeight.w500,
-                            color: Colors.grey.shade600,
+                            color: AppColors.grey.shade600,
                           ),
                         ),
                       ),
-                      const SizedBox(width: 12),
+                      AppSpacing.h12,
                       Expanded(
                         flex: 3,
                         child: Text(
@@ -735,7 +754,7 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
           );
 
     return [
-      const SizedBox(height: 8),
+      AppSpacing.v8,
       CollapsibleSection(
         title: AppLocalizations.of(context).highlights,
         child: content,
@@ -759,7 +778,7 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
     if (sections.isEmpty) return const [];
 
     return [
-      const SizedBox(height: 4),
+      AppSpacing.v4,
       for (final section in sections) ...[
         CollapsibleSection(
           title: section.title.isEmpty
@@ -783,7 +802,7 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
 
     if (p.specifications.isNotEmpty) {
       blocks
-        ..add(const SizedBox(height: 4))
+        ..add(AppSpacing.v4)
         ..add(
           CollapsibleSection(
             title: AppLocalizations.of(context).specifications,
@@ -799,7 +818,7 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
 
     if (p.policy.trim().isNotEmpty) {
       blocks
-        ..add(const SizedBox(height: 4))
+        ..add(AppSpacing.v4)
         ..add(
           CollapsibleSection(
             title: AppLocalizations.of(context).deliveryPolicies,
@@ -811,7 +830,7 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
                   size: 18,
                   color: Theme.of(context).colorScheme.primary,
                 ),
-                const SizedBox(width: 10),
+                AppSpacing.h10,
                 Expanded(
                   child: Text(
                     p.policy,
@@ -829,7 +848,9 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
 
   // ---------------------------------------------------------------- Gallery --
 
-  Widget _gallery(Product p) {
+  Widget _gallery(Product p) => RepaintBoundary(child: _galleryBody(p));
+
+  Widget _galleryBody(Product p) {
     final scheme = Theme.of(context).colorScheme;
     final images = p.images.isEmpty ? [''] : p.images;
     final isMultiple = images.length > 1;
@@ -852,7 +873,7 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
                 ),
                 boxShadow: [
                   BoxShadow(
-                    color: Colors.black.withValues(alpha: 0.04),
+                    color: AppColors.black.withValues(alpha: 0.04),
                     blurRadius: 10,
                     offset: const Offset(0, 4),
                   ),
@@ -914,13 +935,13 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
                               vertical: 5,
                             ),
                             decoration: BoxDecoration(
-                              color: Colors.black.withValues(alpha: 0.55),
+                              color: AppColors.black.withValues(alpha: 0.55),
                               borderRadius: BorderRadius.circular(20),
                             ),
                             child: Text(
                               '${_selectedImageIndex + 1}/${images.length}',
                               style: const TextStyle(
-                                color: Colors.white,
+                                color: AppColors.white,
                                 fontSize: 12,
                                 fontWeight: FontWeight.w600,
                               ),
@@ -936,13 +957,13 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
 
           // Thumbnail List underneath
           if (isMultiple) ...[
-            const SizedBox(height: 10),
+            AppSpacing.v10,
             SizedBox(
               height: 58,
               child: ListView.separated(
                 scrollDirection: Axis.horizontal,
                 itemCount: images.length,
-                separatorBuilder: (context, index) => const SizedBox(width: 8),
+                separatorBuilder: (context, index) => AppSpacing.h8,
                 itemBuilder: (context, i) {
                   final url = images[i].trim();
                   final isSelected = _selectedImageIndex == i;
@@ -980,7 +1001,7 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
                       child: url.isEmpty
                           ? const Icon(
                               Icons.image_outlined,
-                              color: Colors.grey,
+                              color: AppColors.grey,
                               size: 20,
                             )
                           : AppProductImage(
@@ -990,7 +1011,7 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
                               fallback: const Icon(
                                 Icons.broken_image,
                                 size: 18,
-                                color: Colors.grey,
+                                color: AppColors.grey,
                               ),
                             ),
                     ),
@@ -1021,7 +1042,7 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
         color: Theme.of(context).colorScheme.surface,
         boxShadow: const [
           BoxShadow(
-            color: Colors.black12,
+            color: AppColors.black12,
             blurRadius: 8,
             offset: Offset(0, -2),
           ),
@@ -1031,7 +1052,7 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
         child: Row(
           children: [
             _qtyPicker(enabled: canPurchase),
-            const SizedBox(width: 12),
+            AppSpacing.h12,
             Expanded(
               child: OutlinedButton(
                 onPressed: canPurchase
@@ -1075,7 +1096,7 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
                 child: Text(!canPurchase ? l10n.outOfStock2 : l10n.addToCart),
               ),
             ),
-            const SizedBox(width: 8),
+            AppSpacing.h8,
             Expanded(
               child: FilledButton(
                 onPressed: canPurchase
@@ -1128,10 +1149,12 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
     final minQty = p != null && p.minimumQuantity > 0 ? p.minimumQuantity : 1;
     final maxStock = p != null && !p.isUnlimitedStock ? p.stock : null;
 
-    final borderColor = enabled ? Colors.grey.shade300 : Colors.grey.shade200;
-    final bgColor = enabled ? null : Colors.grey.shade100;
-    final iconColor = enabled ? null : Colors.grey.shade400;
-    final textColor = enabled ? Colors.black87 : Colors.grey.shade400;
+    final borderColor = enabled
+        ? AppColors.grey.shade300
+        : AppColors.grey.shade200;
+    final bgColor = enabled ? null : AppColors.grey.shade100;
+    final iconColor = enabled ? null : AppColors.grey.shade400;
+    final textColor = enabled ? AppColors.black87 : AppColors.grey.shade400;
 
     return Container(
       decoration: BoxDecoration(
@@ -1237,7 +1260,7 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
         // Primary Image Card
         Container(
           decoration: BoxDecoration(
-            color: Colors.white,
+            color: AppColors.white,
             borderRadius: BorderRadius.circular(20),
             border: Border.all(
               color: scheme.outlineVariant.withValues(alpha: 0.5),
@@ -1303,7 +1326,7 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
                   top: 14,
                   right: 14,
                   child: Material(
-                    color: Colors.white.withValues(alpha: 0.92),
+                    color: AppColors.white.withValues(alpha: 0.92),
                     shape: const CircleBorder(),
                     elevation: 3,
                     child: InkWell(
@@ -1318,8 +1341,8 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
                               ? Icons.favorite_rounded
                               : Icons.favorite_border_rounded,
                           color: inWishlist
-                              ? const Color(0xFFFF5247)
-                              : const Color(0xFF64748B),
+                              ? AppColors.primary
+                              : AppColors.slate500,
                           size: 20,
                         ),
                       ),
@@ -1331,7 +1354,7 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
                 if (soldOut)
                   Positioned.fill(
                     child: Container(
-                      color: Colors.white.withValues(alpha: 0.7),
+                      color: AppColors.white.withValues(alpha: 0.7),
                       alignment: Alignment.center,
                       child: Container(
                         padding: const EdgeInsets.symmetric(
@@ -1339,7 +1362,7 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
                           vertical: 7,
                         ),
                         decoration: BoxDecoration(
-                          color: const Color(0xFFB3261E),
+                          color: AppColors.errorDeep,
                           borderRadius: BorderRadius.circular(8),
                         ),
                         child: const Text(
@@ -1347,7 +1370,7 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
                           style: TextStyle(
                             fontSize: 13,
                             fontWeight: FontWeight.w800,
-                            color: Colors.white,
+                            color: AppColors.white,
                             letterSpacing: 0.5,
                           ),
                         ),
@@ -1361,13 +1384,13 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
 
         // Thumbnails Strip underneath
         if (isMultiple) ...[
-          const SizedBox(height: 14),
+          AppSpacing.v14,
           SizedBox(
             height: 72,
             child: ListView.separated(
               scrollDirection: Axis.horizontal,
               itemCount: images.length,
-              separatorBuilder: (context, index) => const SizedBox(width: 10),
+              separatorBuilder: (context, index) => AppSpacing.h10,
               itemBuilder: (context, i) {
                 final url = images[i].trim();
                 final isSelected = _selectedImageIndex == i;
@@ -1388,18 +1411,18 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
                       decoration: BoxDecoration(
                         border: Border.all(
                           color: isSelected
-                              ? const Color(0xFFFF5247)
+                              ? AppColors.primary
                               : scheme.outlineVariant.withValues(alpha: 0.4),
                           width: isSelected ? 2.5 : 1,
                         ),
                         borderRadius: BorderRadius.circular(12),
-                        color: Colors.white,
+                        color: AppColors.white,
                         boxShadow: isSelected
                             ? [
                                 BoxShadow(
-                                  color: const Color(
-                                    0xFFFF5247,
-                                  ).withValues(alpha: 0.25),
+                                  color: AppColors.primary.withValues(
+                                    alpha: 0.25,
+                                  ),
                                   blurRadius: 8,
                                   offset: const Offset(0, 2),
                                 ),
@@ -1412,7 +1435,7 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
                               child: Icon(
                                 Icons.image_outlined,
                                 size: 24,
-                                color: Colors.grey,
+                                color: AppColors.grey,
                               ),
                             )
                           : AppProductImage(
@@ -1422,7 +1445,7 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
                                 child: Icon(
                                   Icons.broken_image,
                                   size: 24,
-                                  color: Colors.grey,
+                                  color: AppColors.grey,
                                 ),
                               ),
                             ),
@@ -1459,7 +1482,7 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
     return Row(
       children: [
         _qtyPicker(enabled: canPurchase),
-        const SizedBox(width: 14),
+        AppSpacing.h14,
         Expanded(
           child: OutlinedButton(
             key: const Key('desktop-add-to-cart-btn'),
@@ -1510,7 +1533,7 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
             child: Text(!canPurchase ? l10n.outOfStock2 : l10n.addToCart),
           ),
         ),
-        const SizedBox(width: 10),
+        AppSpacing.h10,
         Expanded(
           child: FilledButton.icon(
             key: const Key('desktop-buy-now-btn'),
@@ -1547,8 +1570,8 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
                   }
                 : null,
             style: FilledButton.styleFrom(
-              backgroundColor: const Color(0xFF1E293B),
-              foregroundColor: Colors.white,
+              backgroundColor: AppColors.slate800,
+              foregroundColor: AppColors.white,
               padding: const EdgeInsets.symmetric(vertical: 16),
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(10),
@@ -1561,14 +1584,14 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
             ),
           ),
         ),
-        const SizedBox(width: 10),
+        AppSpacing.h10,
         IconButton.filledTonal(
           onPressed: () {
             FavoriteActions.toggle(context, p);
           },
           icon: Icon(
             inWishlist ? Icons.favorite_rounded : Icons.favorite_border_rounded,
-            color: inWishlist ? const Color(0xFFFF5247) : Colors.grey.shade700,
+            color: inWishlist ? AppColors.primary : AppColors.grey.shade700,
           ),
           style: IconButton.styleFrom(
             padding: const EdgeInsets.all(14),
@@ -1610,14 +1633,14 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
               Icon(
                 Icons.arrow_back_rounded,
                 size: 16,
-                color: Color(0xFF64748B),
+                color: AppColors.slate500,
               ),
-              SizedBox(width: 4),
+              AppSpacing.h4,
               Text(
                 'Back',
                 style: TextStyle(
                   fontSize: 13,
-                  color: Color(0xFF64748B),
+                  color: AppColors.slate500,
                   fontWeight: FontWeight.w600,
                 ),
               ),
@@ -1626,7 +1649,7 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
         ),
         const Padding(
           padding: EdgeInsets.symmetric(horizontal: 10),
-          child: Text('•', style: TextStyle(color: Color(0xFFCBD5E1))),
+          child: Text('•', style: TextStyle(color: AppColors.slate300)),
         ),
         InkWell(
           onTap: () => context.go(AppRoutes.home),
@@ -1634,7 +1657,7 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
             'Home',
             style: TextStyle(
               fontSize: 13,
-              color: Color(0xFF64748B),
+              color: AppColors.slate500,
               fontWeight: FontWeight.w500,
             ),
           ),
@@ -1645,7 +1668,7 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
             child: Icon(
               Icons.chevron_right,
               size: 16,
-              color: Color(0xFF94A3B8),
+              color: AppColors.slate400,
             ),
           ),
           InkWell(
@@ -1660,7 +1683,7 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
               _company!.name,
               style: const TextStyle(
                 fontSize: 13,
-                color: Color(0xFF64748B),
+                color: AppColors.slate500,
                 fontWeight: FontWeight.w500,
               ),
             ),
@@ -1668,13 +1691,13 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
         ],
         const Padding(
           padding: EdgeInsets.symmetric(horizontal: 6),
-          child: Icon(Icons.chevron_right, size: 16, color: Color(0xFF94A3B8)),
+          child: Icon(Icons.chevron_right, size: 16, color: AppColors.slate400),
         ),
         const Text(
           'Details',
           style: TextStyle(
             fontSize: 13,
-            color: Color(0xFF1E2229),
+            color: AppColors.textPrimary,
             fontWeight: FontWeight.w600,
           ),
         ),
@@ -1687,44 +1710,6 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
   Widget _buildRatingRow(BuildContext context, Product p) =>
       _ProductRating(key: ValueKey('rating-${p.id}'), product: p);
 
-  Widget _buildTrustPerks(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-      decoration: BoxDecoration(
-        color: const Color(0xFFF8FAFC),
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
-      ),
-      child: const Row(
-        children: [
-          Expanded(
-            child: _TrustPerkItem(
-              icon: Icons.local_shipping_outlined,
-              title: 'Fast Delivery',
-              subtitle: 'Dispatch in 24 hrs',
-            ),
-          ),
-          SizedBox(width: 8),
-          Expanded(
-            child: _TrustPerkItem(
-              icon: Icons.verified_user_outlined,
-              title: '100% Genuine',
-              subtitle: 'Quality Assured',
-            ),
-          ),
-          SizedBox(width: 8),
-          Expanded(
-            child: _TrustPerkItem(
-              icon: Icons.lock_outline,
-              title: 'Secure Payment',
-              subtitle: 'Encrypted checkout',
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
   /// Under the product: more from its category, recommendations and trending
   /// (see [ProductDiscoverySections]).
   Widget _buildRelatedProductsSection(Product p) => ProductDiscoverySections(
@@ -1732,53 +1717,6 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
     product: p,
     company: _company,
   );
-}
-
-class _TrustPerkItem extends StatelessWidget {
-  final IconData icon;
-  final String title;
-  final String subtitle;
-
-  const _TrustPerkItem({
-    required this.icon,
-    required this.title,
-    required this.subtitle,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Icon(icon, size: 20, color: const Color(0xFF3D38D9)),
-        const SizedBox(width: 6),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(
-                title,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
-                  fontWeight: FontWeight.w700,
-                  fontSize: 12,
-                  color: Color(0xFF1E2229),
-                ),
-              ),
-              Text(
-                subtitle,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(fontSize: 10.5, color: Colors.grey.shade600),
-              ),
-            ],
-          ),
-        ),
-      ],
-    );
-  }
 }
 
 // ---------------------------------------------------------------------------
@@ -1810,26 +1748,26 @@ class _PriceRow extends StatelessWidget {
           style: const TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
         ),
         if (discounted) ...[
-          const SizedBox(width: 8),
+          AppSpacing.h8,
           Text(
             formatCurrency(mrp, symbol: symbol),
             style: const TextStyle(
               decoration: TextDecoration.lineThrough,
-              color: Colors.grey,
+              color: AppColors.grey,
               fontSize: 15,
             ),
           ),
-          const SizedBox(width: 8),
+          AppSpacing.h8,
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
             decoration: BoxDecoration(
-              color: Colors.green.withValues(alpha: 0.12),
+              color: AppColors.green.withValues(alpha: 0.12),
               borderRadius: BorderRadius.circular(6),
             ),
             child: Text(
               AppLocalizations.of(context).off3('${percent.round()}'),
               style: TextStyle(
-                color: Colors.green.shade800,
+                color: AppColors.green.shade800,
                 fontWeight: FontWeight.w700,
                 fontSize: 12,
               ),
@@ -1866,13 +1804,13 @@ class _StockLabel extends StatelessWidget {
     final Color color;
     if (!inStock) {
       text = AppLocalizations.of(context).outOfStock2;
-      color = Colors.red.shade700;
+      color = AppColors.red.shade700;
     } else if (!isUnlimited && stock <= _lowThreshold) {
       text = AppLocalizations.of(context).onlyLeft('$stock');
-      color = Colors.orange.shade800;
+      color = AppColors.orange.shade800;
     } else {
       text = AppLocalizations.of(context).inStock;
-      color = Colors.green.shade700;
+      color = AppColors.green.shade700;
     }
 
     final hasInsufficientStockForMin = !isUnlimited && stock < minQuantity;
@@ -1892,7 +1830,7 @@ class _StockLabel extends StatelessWidget {
               size: 17,
               color: color,
             ),
-            const SizedBox(width: 6),
+            AppSpacing.h6,
             Text(
               text,
               style: TextStyle(
@@ -1904,14 +1842,14 @@ class _StockLabel extends StatelessWidget {
           ],
         ),
         if (hasInsufficientStockForMin) ...[
-          const SizedBox(height: 6),
+          AppSpacing.v6,
           Container(
             key: const Key('stock-min-qty-unavailable-message'),
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
             decoration: BoxDecoration(
-              color: Colors.red.shade50,
+              color: AppColors.red.shade50,
               borderRadius: BorderRadius.circular(8),
-              border: Border.all(color: Colors.red.shade200),
+              border: Border.all(color: AppColors.red.shade200),
             ),
             child: Text(
               stock > 0
@@ -1919,7 +1857,7 @@ class _StockLabel extends StatelessWidget {
                   : 'Currently unavailable. Out of stock.',
               style: TextStyle(
                 fontSize: 12.5,
-                color: Colors.red.shade800,
+                color: AppColors.red.shade800,
                 fontWeight: FontWeight.w600,
               ),
             ),
@@ -1957,12 +1895,11 @@ class _VariantPicker extends StatelessWidget {
           children: [
             Text(
               AppLocalizations.of(context).selectVariant,
-              style: Theme.of(
-                context,
-              ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
+              style: Theme.of(context).textTheme.titleMedium
+                  ?.copyWith(fontWeight: FontWeight.bold),
             ),
             if (selected >= 0 && selected < product.variants.length) ...[
-              const SizedBox(width: 8),
+              AppSpacing.h8,
               Flexible(
                 child: Text(
                   '(${product.variants[selected].label})',
@@ -1977,7 +1914,7 @@ class _VariantPicker extends StatelessWidget {
             ],
           ],
         ),
-        const SizedBox(height: 8),
+        AppSpacing.v8,
         Wrap(
           spacing: 8,
           runSpacing: 8,
@@ -2040,8 +1977,8 @@ class _FullScreenGalleryState extends State<FullScreenGallery> {
   Widget build(BuildContext context) {
     final images = widget.images;
     return Scaffold(
-      backgroundColor: Colors.black,
-      appBar: AppBar(backgroundColor: Colors.black, elevation: 0),
+      backgroundColor: AppColors.black,
+      appBar: AppBar(backgroundColor: AppColors.black, elevation: 0),
       body: PageView.builder(
         controller: _controller,
         itemCount: images.length,
@@ -2053,7 +1990,7 @@ class _FullScreenGalleryState extends State<FullScreenGallery> {
                   ? const Icon(
                       Icons.image_outlined,
                       size: 120,
-                      color: Colors.white24,
+                      color: AppColors.white24,
                     )
                   : AppProductImage(
                       url: url,
@@ -2061,7 +1998,7 @@ class _FullScreenGalleryState extends State<FullScreenGallery> {
                       fallback: const Icon(
                         Icons.broken_image,
                         size: 120,
-                        color: Colors.white24,
+                        color: AppColors.white24,
                       ),
                     ),
             ),
@@ -2104,13 +2041,13 @@ class _ProductRatingState extends State<_ProductRating> {
         final reviews = snap.data ?? const <Review>[];
         if (reviews.isEmpty) {
           // Nothing to show while loading; "No reviews yet" once we know.
-          if (!snap.hasData) return const SizedBox(height: 22);
+          if (!snap.hasData) return AppSpacing.v22;
           return Text(
             l10n.productNoReviewsYet,
             key: const Key('product-no-reviews'),
             style: TextStyle(
               fontSize: 12.5,
-              color: Colors.grey.shade600,
+              color: AppColors.grey.shade600,
               fontWeight: FontWeight.w500,
             ),
           );
@@ -2134,7 +2071,7 @@ class _ProductRatingState extends State<_ProductRating> {
                     size: 14,
                     color: Color(0xFF0CA678),
                   ),
-                  const SizedBox(width: 3),
+                  AppSpacing.h3,
                   Text(
                     average.toStringAsFixed(1),
                     key: const Key('product-rating-average'),
@@ -2147,13 +2084,13 @@ class _ProductRatingState extends State<_ProductRating> {
                 ],
               ),
             ),
-            const SizedBox(width: 8),
+            AppSpacing.h8,
             Text(
               l10n.productRatingsAndReviews(reviews.length),
               key: const Key('product-rating-count'),
               style: TextStyle(
                 fontSize: 12.5,
-                color: Colors.grey.shade600,
+                color: AppColors.grey.shade600,
                 fontWeight: FontWeight.w500,
               ),
             ),

@@ -1,4 +1,5 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:myshop/core/constants/app_colors.dart';
 
 import '../../../app/l10n/app_localizations.dart';
 import '../../../core/domain/employee_roles.dart';
@@ -17,8 +18,8 @@ extension EmployeeRoleLabels on EmployeeRole {
   };
 
   MaterialColor get color => switch (this) {
-    EmployeeRole.manager => Colors.purple,
-    EmployeeRole.orderPacker => Colors.blue,
-    EmployeeRole.orderDelivery => Colors.orange,
+    EmployeeRole.manager => AppColors.purple,
+    EmployeeRole.orderPacker => AppColors.blue,
+    EmployeeRole.orderDelivery => AppColors.orange,
   };
 }

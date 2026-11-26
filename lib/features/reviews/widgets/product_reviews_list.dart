@@ -1,4 +1,6 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:myshop/core/constants/app_colors.dart';
+import 'package:myshop/core/constants/app_spacing.dart';
 
 import '../../../core/models/review.dart';
 import '../../../core/services/service_locator.dart';
@@ -38,10 +40,12 @@ class ProductReviewsList extends StatelessWidget {
   Widget build(BuildContext context) {
     if (productId.isEmpty || companyId.isEmpty) return const SizedBox.shrink();
     return StreamBuilder<List<Review>>(
-      stream: repo.reviews(companyId).timeout(
-        const Duration(seconds: 4),
-        onTimeout: (sink) => sink.add(const []),
-      ),
+      stream: repo
+          .reviews(companyId)
+          .timeout(
+            const Duration(seconds: 4),
+            onTimeout: (sink) => sink.add(const []),
+          ),
       builder: (context, snap) {
         if (snap.hasError) {
           return const Padding(
@@ -114,15 +118,12 @@ class ProductReviewsList extends StatelessWidget {
                 Icon(
                   i < r.rating ? Icons.star : Icons.star_border,
                   size: 16,
-                  color: Colors.amber,
+                  color: AppColors.amber,
                 ),
             ],
           ),
-          if (r.message.trim().isNotEmpty) ...[
-            const SizedBox(height: 6),
-            Text(r.message),
-          ],
-          const SizedBox(height: 6),
+          if (r.message.trim().isNotEmpty) ...[AppSpacing.v6, Text(r.message)],
+          AppSpacing.v6,
           Wrap(
             spacing: 10,
             children: [
@@ -136,7 +137,7 @@ class ProductReviewsList extends StatelessWidget {
                 Text(
                   'Hidden from shoppers',
                   style: theme.textTheme.bodySmall?.copyWith(
-                    color: Colors.deepOrange,
+                    color: AppColors.deepOrange,
                   ),
                 ),
             ],

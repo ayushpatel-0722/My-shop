@@ -1,8 +1,10 @@
-import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:geolocator/geolocator.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:myshop/app/l10n/app_localizations.dart';
+import 'package:myshop/core/constants/app_colors.dart';
+import 'package:myshop/core/constants/app_spacing.dart';
 import 'package:myshop/core/widgets/app_toast.dart';
 
 import '../../../core/models/customer.dart';
@@ -40,7 +42,7 @@ class AddEditAddressSheet extends StatefulWidget {
     return showModalBottomSheet<AddressEntry>(
       context: context,
       isScrollControlled: true,
-      backgroundColor: Colors.transparent,
+      backgroundColor: AppColors.transparent,
       builder: (ctx) {
         final sheet = AddEditAddressSheet(
           initialAddress: initialAddress,
@@ -214,8 +216,7 @@ class _AddEditAddressSheetState extends State<AddEditAddressSheet> {
       if (!mounted) return;
       setState(() {
         _fetchingLocation = false;
-        _locationFeedback =
-            'Unable to fetch current location. Please check your connection and try again.';
+        _locationFeedback = 'Unable to fetch current location. Please check your connection and try again.';
         _locationFeedbackIsError = true;
         _locationFailureReason = LocationFailureReason.error;
       });
@@ -258,7 +259,7 @@ class _AddEditAddressSheetState extends State<AddEditAddressSheet> {
           content: Text(
             AppLocalizations.of(context).failedToSaveAddressPleaseTryAgain,
           ),
-          backgroundColor: Colors.redAccent,
+          backgroundColor: AppColors.redAccent,
         ),
       );
     }
@@ -307,7 +308,7 @@ class _AddEditAddressSheetState extends State<AddEditAddressSheet> {
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
     return Material(
-      color: isDark ? const Color(0xFF1E2229) : Colors.white,
+      color: isDark ? AppColors.textPrimary : AppColors.white,
       borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
       child: Container(
         constraints: BoxConstraints(
@@ -326,12 +327,12 @@ class _AddEditAddressSheetState extends State<AddEditAddressSheet> {
                   width: 44,
                   height: 4,
                   decoration: BoxDecoration(
-                    color: Colors.grey.shade300,
+                    color: AppColors.grey.shade300,
                     borderRadius: BorderRadius.circular(2),
                   ),
                 ),
               ),
-              const SizedBox(height: 14),
+              AppSpacing.v14,
 
               // Header Row
               Row(
@@ -339,16 +340,16 @@ class _AddEditAddressSheetState extends State<AddEditAddressSheet> {
                   Container(
                     padding: const EdgeInsets.all(8),
                     decoration: BoxDecoration(
-                      color: const Color(0xFFFFEBEA),
+                      color: AppColors.primarySoft,
                       borderRadius: BorderRadius.circular(10),
                     ),
                     child: const Icon(
                       Icons.location_on,
-                      color: Color(0xFFFF5247),
+                      color: AppColors.primary,
                       size: 22,
                     ),
                   ),
-                  const SizedBox(width: 12),
+                  AppSpacing.h12,
                   Expanded(
                     child: Text(
                       isEditing
@@ -357,12 +358,12 @@ class _AddEditAddressSheetState extends State<AddEditAddressSheet> {
                       style: const TextStyle(
                         fontSize: 18,
                         fontWeight: FontWeight.bold,
-                        color: Color(0xFF1E2229),
+                        color: AppColors.textPrimary,
                       ),
                     ),
                   ),
                   IconButton(
-                    icon: const Icon(Icons.close, color: Colors.grey),
+                    icon: const Icon(Icons.close, color: AppColors.grey),
                     onPressed: () => Navigator.of(context).pop(),
                     tooltip: AppLocalizations.of(context).close,
                   ),
@@ -383,19 +384,18 @@ class _AddEditAddressSheetState extends State<AddEditAddressSheet> {
                         style: const TextStyle(
                           fontSize: 13,
                           fontWeight: FontWeight.bold,
-                          color: Color(0xFF6B7280),
+                          color: AppColors.gray500,
                         ),
                       ),
-                      const SizedBox(height: 10),
+                      AppSpacing.v10,
                       Row(
                         children: [
                           Expanded(
                             child: TextFormField(
                               controller: _nameCtrl,
                               decoration: InputDecoration(
-                                labelText: AppLocalizations.of(
-                                  context,
-                                ).fullName,
+                                labelText: AppLocalizations.of(context)
+                                    .fullName,
                                 prefixIcon: const Icon(
                                   Icons.person_outline,
                                   size: 20,
@@ -413,7 +413,7 @@ class _AddEditAddressSheetState extends State<AddEditAddressSheet> {
                                   : null,
                             ),
                           ),
-                          const SizedBox(width: 12),
+                          AppSpacing.h12,
                           Expanded(
                             child: TextFormField(
                               controller: _phoneCtrl,
@@ -423,9 +423,8 @@ class _AddEditAddressSheetState extends State<AddEditAddressSheet> {
                                 LengthLimitingTextInputFormatter(10),
                               ],
                               decoration: InputDecoration(
-                                labelText: AppLocalizations.of(
-                                  context,
-                                ).mobileNumber2,
+                                labelText: AppLocalizations.of(context)
+                                    .mobileNumber2,
                                 prefixIcon: const Icon(
                                   Icons.phone_outlined,
                                   size: 20,
@@ -440,14 +439,12 @@ class _AddEditAddressSheetState extends State<AddEditAddressSheet> {
                               ),
                               validator: (v) {
                                 if (v == null || v.trim().isEmpty) {
-                                  return AppLocalizations.of(
-                                    context,
-                                  ).enterPhone;
+                                  return AppLocalizations.of(context)
+                                      .enterPhone;
                                 }
                                 if (v.trim().length < 10) {
-                                  return AppLocalizations.of(
-                                    context,
-                                  ).msg10DigitsRequired;
+                                  return AppLocalizations.of(context)
+                                      .msg10DigitsRequired;
                                 }
                                 return null;
                               },
@@ -455,7 +452,7 @@ class _AddEditAddressSheetState extends State<AddEditAddressSheet> {
                           ),
                         ],
                       ),
-                      const SizedBox(height: 16),
+                      AppSpacing.v16,
 
                       // Address Info
                       Row(
@@ -467,18 +464,17 @@ class _AddEditAddressSheetState extends State<AddEditAddressSheet> {
                               fontSize: 13,
                               fontWeight: FontWeight.bold,
                               color: isDark
-                                  ? const Color(0xFF9CA3AF)
-                                  : const Color(0xFF6B7280),
+                                  ? AppColors.gray400
+                                  : AppColors.gray500,
                             ),
                           ),
                           TextButton.icon(
                             key: const Key('use-current-location-btn'),
-                            onPressed:
-                                (_fetchingLocation || _busy)
-                                    ? null
-                                    : _useCurrentLocation,
+                            onPressed: (_fetchingLocation || _busy)
+                                ? null
+                                : _useCurrentLocation,
                             style: TextButton.styleFrom(
-                              foregroundColor: const Color(0xFFFF5247),
+                              foregroundColor: AppColors.primary,
                               padding: const EdgeInsets.symmetric(
                                 horizontal: 10,
                                 vertical: 6,
@@ -486,9 +482,9 @@ class _AddEditAddressSheetState extends State<AddEditAddressSheet> {
                               shape: RoundedRectangleBorder(
                                 borderRadius: BorderRadius.circular(10),
                               ),
-                              backgroundColor: const Color(
-                                0xFFFF5247,
-                              ).withValues(alpha: 0.08),
+                              backgroundColor: AppColors.primary.withValues(
+                                alpha: 0.08,
+                              ),
                               visualDensity: VisualDensity.compact,
                             ),
                             icon: _fetchingLocation
@@ -497,7 +493,7 @@ class _AddEditAddressSheetState extends State<AddEditAddressSheet> {
                                     height: 15,
                                     child: CircularProgressIndicator(
                                       strokeWidth: 2,
-                                      color: Color(0xFFFF5247),
+                                      color: AppColors.primary,
                                     ),
                                   )
                                 : const Icon(
@@ -517,7 +513,7 @@ class _AddEditAddressSheetState extends State<AddEditAddressSheet> {
                         ],
                       ),
                       if (_locationFeedback != null) ...[
-                        const SizedBox(height: 8),
+                        AppSpacing.v8,
                         Container(
                           key: const Key('address-location-feedback'),
                           padding: const EdgeInsets.symmetric(
@@ -526,15 +522,13 @@ class _AddEditAddressSheetState extends State<AddEditAddressSheet> {
                           ),
                           decoration: BoxDecoration(
                             color: _locationFeedbackIsError
-                                ? const Color(0xFFDC2626).withValues(alpha: 0.08)
-                                : const Color(0xFF1E8F66).withValues(alpha: 0.09),
+                                ? AppColors.danger.withValues(alpha: 0.08)
+                                : AppColors.success.withValues(alpha: 0.09),
                             borderRadius: BorderRadius.circular(10),
                             border: Border.all(
                               color: _locationFeedbackIsError
-                                  ? const Color(0xFFDC2626)
-                                      .withValues(alpha: 0.3)
-                                  : const Color(0xFF1E8F66)
-                                      .withValues(alpha: 0.3),
+                                  ? AppColors.danger.withValues(alpha: 0.3)
+                                  : AppColors.success.withValues(alpha: 0.3),
                             ),
                           ),
                           child: Row(
@@ -545,10 +539,10 @@ class _AddEditAddressSheetState extends State<AddEditAddressSheet> {
                                     : Icons.check_circle_outline_rounded,
                                 size: 16,
                                 color: _locationFeedbackIsError
-                                    ? const Color(0xFFDC2626)
-                                    : const Color(0xFF1E8F66),
+                                    ? AppColors.danger
+                                    : AppColors.success,
                               ),
-                              const SizedBox(width: 8),
+                              AppSpacing.h8,
                               Expanded(
                                 child: Text(
                                   _locationFeedback!,
@@ -556,10 +550,10 @@ class _AddEditAddressSheetState extends State<AddEditAddressSheet> {
                                     fontSize: 12,
                                     fontWeight: FontWeight.w500,
                                     color: _locationFeedbackIsError
-                                        ? const Color(0xFFDC2626)
+                                        ? AppColors.danger
                                         : (isDark
-                                            ? const Color(0xFF6EE7B7)
-                                            : const Color(0xFF065F46)),
+                                              ? const Color(0xFF6EE7B7)
+                                              : const Color(0xFF065F46)),
                                   ),
                                 ),
                               ),
@@ -596,7 +590,7 @@ class _AddEditAddressSheetState extends State<AddEditAddressSheet> {
                                     style: const TextStyle(
                                       fontSize: 12,
                                       fontWeight: FontWeight.bold,
-                                      color: Color(0xFFDC2626),
+                                      color: AppColors.danger,
                                     ),
                                   ),
                                 ),
@@ -604,7 +598,7 @@ class _AddEditAddressSheetState extends State<AddEditAddressSheet> {
                           ),
                         ),
                       ],
-                      const SizedBox(height: 10),
+                      AppSpacing.v10,
                       Row(
                         children: [
                           Expanded(
@@ -632,20 +626,18 @@ class _AddEditAddressSheetState extends State<AddEditAddressSheet> {
                               ),
                               validator: (v) {
                                 if (v == null || v.trim().isEmpty) {
-                                  return AppLocalizations.of(
-                                    context,
-                                  ).enterPincode;
+                                  return AppLocalizations.of(context)
+                                      .enterPincode;
                                 }
                                 if (v.trim().length < 6) {
-                                  return AppLocalizations.of(
-                                    context,
-                                  ).msg6Digits;
+                                  return AppLocalizations.of(context)
+                                      .msg6Digits;
                                 }
                                 return null;
                               },
                             ),
                           ),
-                          const SizedBox(width: 12),
+                          AppSpacing.h12,
                           Expanded(
                             flex: 3,
                             child: TextFormField(
@@ -667,16 +659,13 @@ class _AddEditAddressSheetState extends State<AddEditAddressSheet> {
                           ),
                         ],
                       ),
-                      const SizedBox(height: 12),
+                      AppSpacing.v12,
                       TextFormField(
                         key: const Key('address-state-field'),
                         controller: _stateCtrl,
                         decoration: InputDecoration(
                           labelText: 'State',
-                          prefixIcon: const Icon(
-                            Icons.map_outlined,
-                            size: 20,
-                          ),
+                          prefixIcon: const Icon(Icons.map_outlined, size: 20),
                           border: OutlineInputBorder(
                             borderRadius: BorderRadius.circular(12),
                           ),
@@ -686,16 +675,14 @@ class _AddEditAddressSheetState extends State<AddEditAddressSheet> {
                           ),
                         ),
                       ),
-                      const SizedBox(height: 12),
+                      AppSpacing.v12,
                       TextFormField(
                         controller: _houseNoCtrl,
                         decoration: InputDecoration(
-                          labelText: AppLocalizations.of(
-                            context,
-                          ).addressLine1HouseFlatBlock,
-                          hintText: AppLocalizations.of(
-                            context,
-                          ).eGFlat402BlockA,
+                          labelText: AppLocalizations.of(context)
+                              .addressLine1HouseFlatBlock,
+                          hintText: AppLocalizations.of(context)
+                              .eGFlat402BlockA,
                           prefixIcon: const Icon(
                             Icons.home_work_outlined,
                             size: 20,
@@ -712,17 +699,15 @@ class _AddEditAddressSheetState extends State<AddEditAddressSheet> {
                             ? AppLocalizations.of(context).enterHouseFlatNumber
                             : null,
                       ),
-                      const SizedBox(height: 12),
+                      AppSpacing.v12,
                       TextFormField(
                         controller: _streetCtrl,
                         maxLines: 2,
                         decoration: InputDecoration(
-                          labelText: AppLocalizations.of(
-                            context,
-                          ).addressLine2StreetArea,
-                          hintText: AppLocalizations.of(
-                            context,
-                          ).eGVastrapurNearShivTemple,
+                          labelText: AppLocalizations.of(context)
+                              .addressLine2StreetArea,
+                          hintText: AppLocalizations.of(context)
+                              .eGVastrapurNearShivTemple,
                           prefixIcon: const Icon(
                             Icons.edit_road_outlined,
                             size: 20,
@@ -736,16 +721,14 @@ class _AddEditAddressSheetState extends State<AddEditAddressSheet> {
                           ),
                         ),
                       ),
-                      const SizedBox(height: 12),
+                      AppSpacing.v12,
                       TextFormField(
                         controller: _landmarkCtrl,
                         decoration: InputDecoration(
-                          labelText: AppLocalizations.of(
-                            context,
-                          ).landmarkOptional,
-                          hintText: AppLocalizations.of(
-                            context,
-                          ).eGOppositeCityMall,
+                          labelText: AppLocalizations.of(context)
+                              .landmarkOptional,
+                          hintText: AppLocalizations.of(context)
+                              .eGOppositeCityMall,
                           prefixIcon: const Icon(
                             Icons.location_searching,
                             size: 20,
@@ -759,7 +742,7 @@ class _AddEditAddressSheetState extends State<AddEditAddressSheet> {
                           ),
                         ),
                       ),
-                      const SizedBox(height: 16),
+                      AppSpacing.v16,
 
                       // Address Type (Home / Work / Other)
                       Text(
@@ -767,10 +750,10 @@ class _AddEditAddressSheetState extends State<AddEditAddressSheet> {
                         style: const TextStyle(
                           fontSize: 13,
                           fontWeight: FontWeight.bold,
-                          color: Color(0xFF6B7280),
+                          color: AppColors.gray500,
                         ),
                       ),
-                      const SizedBox(height: 8),
+                      AppSpacing.v8,
                       Row(
                         children:
                             [
@@ -797,14 +780,14 @@ class _AddEditAddressSheetState extends State<AddEditAddressSheet> {
                                         : Icons.location_on,
                                     size: 16,
                                     color: isSelected
-                                        ? Colors.white
-                                        : const Color(0xFF4B5563),
+                                        ? AppColors.white
+                                        : AppColors.gray600,
                                   ),
-                                  selectedColor: const Color(0xFFFF5247),
+                                  selectedColor: AppColors.primary,
                                   labelStyle: TextStyle(
                                     color: isSelected
-                                        ? Colors.white
-                                        : const Color(0xFF1E2229),
+                                        ? AppColors.white
+                                        : AppColors.textPrimary,
                                     fontWeight: isSelected
                                         ? FontWeight.bold
                                         : FontWeight.normal,
@@ -817,22 +800,21 @@ class _AddEditAddressSheetState extends State<AddEditAddressSheet> {
                               );
                             }).toList(),
                       ),
-                      const SizedBox(height: 12),
+                      AppSpacing.v12,
 
                       // Default Address Toggle
                       CheckboxListTile(
                         contentPadding: EdgeInsets.zero,
                         title: Text(
-                          AppLocalizations.of(
-                            context,
-                          ).setAsDefaultDeliveryAddress,
+                          AppLocalizations.of(context)
+                              .setAsDefaultDeliveryAddress,
                           style: const TextStyle(
                             fontSize: 14,
                             fontWeight: FontWeight.w500,
                           ),
                         ),
                         value: _isDefault,
-                        activeColor: const Color(0xFFFF5247),
+                        activeColor: AppColors.primary,
                         onChanged: (val) {
                           setState(() => _isDefault = val ?? false);
                         },
@@ -843,15 +825,15 @@ class _AddEditAddressSheetState extends State<AddEditAddressSheet> {
                 ),
               ),
 
-              const SizedBox(height: 14),
+              AppSpacing.v14,
 
               // Submit Button
               SizedBox(
                 height: 48,
                 child: ElevatedButton(
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFFFF5247),
-                    foregroundColor: Colors.white,
+                    backgroundColor: AppColors.primary,
+                    foregroundColor: AppColors.white,
                     elevation: 0,
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(12),
@@ -864,7 +846,7 @@ class _AddEditAddressSheetState extends State<AddEditAddressSheet> {
                           height: 22,
                           child: CircularProgressIndicator(
                             strokeWidth: 2,
-                            color: Colors.white,
+                            color: AppColors.white,
                           ),
                         )
                       : Text(

@@ -188,46 +188,43 @@ void main() {
   });
 
   group('backfillCategorySortOrder', () {
-    test(
-      'numbers legacy duplicates by creation time and is idempotent',
-      () async {
-        await repo.saveCategory(
-          const Category(
-            id: 'old_a',
-            companyId: 'c_organic',
-            name: 'Zulu',
-            createdAt: null,
-          ),
-        );
-        await repo.saveCategory(
-          const Category(id: 'old_b', companyId: 'c_organic', name: 'Alpha'),
-        );
-        // Simulate pre-ordering data: both claim the same position.
-        final seed = await repo.categories(companyId: 'c_organic').first;
-        for (final c in seed) {
-          await repo.saveCategory(c.copyWith(sortOrder: 0));
-        }
+    test('numbers legacy duplicates by creation time and is idempotent', () async {
+      await repo.saveCategory(
+        const Category(
+          id: 'old_a',
+          companyId: 'c_organic',
+          name: 'Zulu',
+          createdAt: null,
+        ),
+      );
+      await repo.saveCategory(
+        const Category(id: 'old_b', companyId: 'c_organic', name: 'Alpha'),
+      );
+      // Simulate pre-ordering data: both claim the same position.
+      final seed = await repo.categories(companyId: 'c_organic').first;
+      for (final c in seed) {
+        await repo.saveCategory(c.copyWith(sortOrder: 0));
+      }
 
-        await repo.backfillCategorySortOrder(companyId: 'c_organic');
+      await repo.backfillCategorySortOrder(companyId: 'c_organic');
 
-        final fixed = await repo.categories(companyId: 'c_organic').first;
-        final byId = {for (final c in fixed) c.id: c};
-        expect(byId['old_a']!.sortOrder, 0, reason: 'created first');
-        expect(byId['old_b']!.sortOrder, 1);
+      final fixed = await repo.categories(companyId: 'c_organic').first;
+      final byId = {for (final c in fixed) c.id: c};
+      expect(byId['old_a']!.sortOrder, 0, reason: 'created first');
+      expect(byId['old_b']!.sortOrder, 1);
 
-        // A second run leaves the arrangement untouched even after a manual move.
-        await repo.reorderCategories([
-          byId['old_b']!.copyWith(sortOrder: 0),
-          byId['old_a']!.copyWith(sortOrder: 1),
-        ]);
-        await repo.backfillCategorySortOrder(companyId: 'c_organic');
+      // A second run leaves the arrangement untouched even after a manual move.
+      await repo.reorderCategories([
+        byId['old_b']!.copyWith(sortOrder: 0),
+        byId['old_a']!.copyWith(sortOrder: 1),
+      ]);
+      await repo.backfillCategorySortOrder(companyId: 'c_organic');
 
-        final again = await repo.categories(companyId: 'c_organic').first;
-        final againById = {for (final c in again) c.id: c};
-        expect(againById['old_b']!.sortOrder, 0);
-        expect(againById['old_a']!.sortOrder, 1, reason: 'idempotent backfill');
-      },
-    );
+      final again = await repo.categories(companyId: 'c_organic').first;
+      final againById = {for (final c in again) c.id: c};
+      expect(againById['old_b']!.sortOrder, 0);
+      expect(againById['old_a']!.sortOrder, 1, reason: 'idempotent backfill');
+    });
   });
 
   group('saved addresses', () {

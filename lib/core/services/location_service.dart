@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
+
 import 'package:flutter/foundation.dart';
 import 'package:geocoding/geocoding.dart';
 import 'package:geolocator/geolocator.dart';
@@ -23,14 +24,12 @@ class LocationResult {
   final String? errorMessage;
 
   const LocationResult.success(this.address, {this.accuracy})
-      : failureReason = null,
-        errorMessage = null;
+    : failureReason = null,
+      errorMessage = null;
 
-  const LocationResult.failure({
-    required this.failureReason,
-    this.errorMessage,
-  })  : address = null,
-        accuracy = null;
+  const LocationResult.failure({required this.failureReason, this.errorMessage})
+    : address = null,
+      accuracy = null;
 
   bool get isSuccess => address != null;
   bool get isServiceDisabled =>
@@ -74,8 +73,7 @@ class LocationService {
       if (!serviceEnabled) {
         return const LocationResult.failure(
           failureReason: LocationFailureReason.serviceDisabled,
-          errorMessage:
-              'Location services (GPS) are disabled. Please enable GPS to detect your location.',
+          errorMessage: 'Location services (GPS) are disabled. Please enable GPS to detect your location.',
         );
       }
 
@@ -86,8 +84,7 @@ class LocationService {
         if (permission == LocationPermission.denied) {
           return const LocationResult.failure(
             failureReason: LocationFailureReason.permissionDenied,
-            errorMessage:
-                'Location permission was denied. Please allow location access to fetch your address.',
+            errorMessage: 'Location permission was denied. Please allow location access to fetch your address.',
           );
         }
       }
@@ -95,8 +92,7 @@ class LocationService {
       if (permission == LocationPermission.deniedForever) {
         return const LocationResult.failure(
           failureReason: LocationFailureReason.permissionPermanentlyDenied,
-          errorMessage:
-              'Location permission is permanently denied. Please grant location access in App Settings.',
+          errorMessage: 'Location permission is permanently denied. Please grant location access in App Settings.',
         );
       }
 
@@ -110,7 +106,9 @@ class LocationService {
           ),
         );
       } catch (e) {
-        debugPrint('[LocationService] getCurrentPosition timed out or failed: $e');
+        debugPrint(
+          '[LocationService] getCurrentPosition timed out or failed: $e',
+        );
         // Fallback to last known position if fresh GPS fix took too long.
         try {
           position = await Geolocator.getLastKnownPosition();
@@ -126,8 +124,7 @@ class LocationService {
         }
         return const LocationResult.failure(
           failureReason: LocationFailureReason.timeout,
-          errorMessage:
-              'Unable to get GPS signal. Please check your connection or enter your pincode.',
+          errorMessage: 'Unable to get GPS signal. Please check your connection or enter your pincode.',
         );
       }
 
@@ -146,7 +143,8 @@ class LocationService {
       }
       return const LocationResult.failure(
         failureReason: LocationFailureReason.error,
-        errorMessage: 'An unexpected error occurred while fetching your location.',
+        errorMessage:
+            'An unexpected error occurred while fetching your location.',
       );
     }
   }
@@ -281,40 +279,44 @@ class LocationService {
   ) async {
     try {
       if (kIsWeb) return null;
-      final client = HttpClient()..connectionTimeout = const Duration(seconds: 4);
+      final client = HttpClient()
+        ..connectionTimeout = const Duration(seconds: 4);
       final req = await client.getUrl(
         Uri.parse(
           'https://nominatim.openstreetmap.org/reverse?format=json&lat=$lat&lon=$lon&addressdetails=1',
         ),
       );
-      req.headers.set('User-Agent', 'MyShopApp/1.0');
+      req.headers.set('User-Agent', 'BynoraApp/1.0');
       final resp = await req.close();
       if (resp.statusCode == 200) {
         final body = await resp.transform(utf8.decoder).join();
         final data = jsonDecode(body) as Map<String, dynamic>;
         final addr = data['address'] as Map<String, dynamic>?;
         if (addr != null) {
-          final building = (addr['building'] ??
-                  addr['residential'] ??
-                  addr['housing_estate'] ??
-                  addr['house_name'] ??
-                  addr['amenity'] ??
-                  addr['shop'] ??
-                  addr['road'] ??
-                  '')
-              .toString();
-          final subArea = (addr['suburb'] ??
-                  addr['neighbourhood'] ??
-                  addr['quarter'] ??
-                  addr['locality'] ??
-                  '')
-              .toString();
-          final city = (addr['city'] ??
-                  addr['town'] ??
-                  addr['village'] ??
-                  addr['county'] ??
-                  'Ahmedabad')
-              .toString();
+          final building =
+              (addr['building'] ??
+                      addr['residential'] ??
+                      addr['housing_estate'] ??
+                      addr['house_name'] ??
+                      addr['amenity'] ??
+                      addr['shop'] ??
+                      addr['road'] ??
+                      '')
+                  .toString();
+          final subArea =
+              (addr['suburb'] ??
+                      addr['neighbourhood'] ??
+                      addr['quarter'] ??
+                      addr['locality'] ??
+                      '')
+                  .toString();
+          final city =
+              (addr['city'] ??
+                      addr['town'] ??
+                      addr['village'] ??
+                      addr['county'] ??
+                      'Ahmedabad')
+                  .toString();
           final state = (addr['state'] ?? 'Gujarat').toString();
           final zip = (addr['postcode'] ?? '380015').toString();
 
@@ -325,7 +327,8 @@ class LocationService {
               ? building
               : (effectiveArea != city ? effectiveArea : 'Main Market Area');
           final road = (addr['road'] ?? '').toString().trim();
-          final streetLine = (road.isNotEmpty &&
+          final streetLine =
+              (road.isNotEmpty &&
                   road.toLowerCase() != effectiveArea.toLowerCase() &&
                   road.toLowerCase() != effectiveBuilding.toLowerCase())
               ? road
@@ -355,7 +358,8 @@ class LocationService {
   static Future<AddressEntry?> _detectNetworkIpLocation() async {
     try {
       if (kIsWeb) return null;
-      final client = HttpClient()..connectionTimeout = const Duration(seconds: 4);
+      final client = HttpClient()
+        ..connectionTimeout = const Duration(seconds: 4);
       final req = await client.getUrl(
         Uri.parse(
           'http://ip-api.com/json/?fields=status,country,regionName,city,district,zip,lat,lon',

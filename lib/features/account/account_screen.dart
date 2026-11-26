@@ -1,8 +1,10 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:myshop/app/l10n/app_localizations.dart';
 import 'package:myshop/app/l10n/locale_cubit.dart';
+import 'package:myshop/core/constants/app_colors.dart';
+import 'package:myshop/core/constants/app_spacing.dart';
 
 import '../../app/routes/app_router.dart';
 import '../../app/theme/app_theme.dart';
@@ -58,7 +60,7 @@ class AccountScreen extends StatelessWidget {
             style: const TextStyle(
               fontSize: 16,
               fontWeight: FontWeight.bold,
-              color: Color(0xFF1E2229),
+              color: AppColors.textPrimary,
             ),
           ),
           if (onViewAll != null)
@@ -66,7 +68,7 @@ class AccountScreen extends StatelessWidget {
               onPressed: onViewAll,
               child: Text(
                 AppLocalizations.of(context).view,
-                style: const TextStyle(color: Color(0xFFFF5247)),
+                style: const TextStyle(color: AppColors.primary),
               ),
             ),
         ],
@@ -142,7 +144,7 @@ class AccountScreen extends StatelessWidget {
                   ),
                 ),
                 automaticallyImplyLeading: false,
-                backgroundColor: Colors.white,
+                backgroundColor: AppColors.white,
                 elevation: 0,
                 scrolledUnderElevation: 1,
                 actions: const [BackToAdminButton()],
@@ -157,7 +159,7 @@ class AccountScreen extends StatelessWidget {
             Container(
               padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(
-                color: Colors.white,
+                color: AppColors.white,
                 borderRadius: BorderRadius.circular(16),
                 border: Border.all(color: const Color(0xFFF0F2F5)),
                 boxShadow: const [
@@ -172,7 +174,7 @@ class AccountScreen extends StatelessWidget {
                 children: [
                   CircleAvatar(
                     radius: 32,
-                    backgroundColor: const Color(0xFFFFEBEA),
+                    backgroundColor: AppColors.primarySoft,
                     child: Text(
                       user != null && user.name.isNotEmpty
                           ? user.name[0].toUpperCase()
@@ -180,11 +182,11 @@ class AccountScreen extends StatelessWidget {
                       style: const TextStyle(
                         fontSize: 24,
                         fontWeight: FontWeight.bold,
-                        color: Color(0xFFFF5247),
+                        color: AppColors.primary,
                       ),
                     ),
                   ),
-                  const SizedBox(width: 14),
+                  AppSpacing.h14,
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -194,10 +196,10 @@ class AccountScreen extends StatelessWidget {
                           style: const TextStyle(
                             fontSize: 17,
                             fontWeight: FontWeight.bold,
-                            color: Color(0xFF1E2229),
+                            color: AppColors.textPrimary,
                           ),
                         ),
-                        const SizedBox(height: 4),
+                        AppSpacing.v4,
                         Text(
                           user?.email.isNotEmpty == true
                               ? user!.email
@@ -205,16 +207,16 @@ class AccountScreen extends StatelessWidget {
                                     ? user!.mobileNumber
                                     : 'Sign in to sync your cart and orders'),
                           style: const TextStyle(
-                            color: Color(0xFF6B7280),
+                            color: AppColors.gray500,
                             fontSize: 13,
                           ),
                         ),
-                        const SizedBox(height: 8),
+                        AppSpacing.v8,
                         if (user == null)
                           ElevatedButton.icon(
                             style: ElevatedButton.styleFrom(
-                              backgroundColor: const Color(0xFFFF5247),
-                              foregroundColor: Colors.white,
+                              backgroundColor: AppColors.primary,
+                              foregroundColor: AppColors.white,
                               padding: const EdgeInsets.symmetric(
                                 horizontal: 16,
                                 vertical: 8,
@@ -247,7 +249,7 @@ class AccountScreen extends StatelessWidget {
                             child: Text(
                               AppLocalizations.of(context).verifiedMember,
                               style: const TextStyle(
-                                color: Color(0xFF1E8F66),
+                                color: AppColors.success,
                                 fontSize: 11,
                                 fontWeight: FontWeight.bold,
                               ),
@@ -259,12 +261,12 @@ class AccountScreen extends StatelessWidget {
                 ],
               ),
             ),
-            const SizedBox(height: 14),
+            AppSpacing.v14,
 
             // Orders / Vouchers / Saved: live counts, each opens its screen.
             AccountStatCards(userId: user?.id),
 
-            const SizedBox(height: 16),
+            AppSpacing.v16,
 
             _sectionHeader(context, 'My Activity'),
             Card(
@@ -272,13 +274,13 @@ class AccountScreen extends StatelessWidget {
                 borderRadius: BorderRadius.circular(14),
               ),
               elevation: 0,
-              color: Colors.white,
+              color: AppColors.white,
               child: Column(
                 children: [
                   ListTile(
                     leading: const Icon(
                       Icons.receipt_long_outlined,
-                      color: Color(0xFFFF5247),
+                      color: AppColors.primary,
                     ),
                     title: Text(AppLocalizations.of(context).myOrders),
                     subtitle: Text(
@@ -300,7 +302,7 @@ class AccountScreen extends StatelessWidget {
                     key: const Key('account-liked-products'),
                     leading: const Icon(
                       Icons.favorite_border_rounded,
-                      color: Color(0xFFFF5247),
+                      color: AppColors.primary,
                     ),
                     title: Text(
                       AppLocalizations.of(context).likedProductsTitle,
@@ -315,7 +317,7 @@ class AccountScreen extends StatelessWidget {
                   ListTile(
                     leading: const Icon(
                       Icons.notifications_none,
-                      color: Color(0xFF3D38D9),
+                      color: AppColors.secondary,
                     ),
                     title: Text(
                       AppLocalizations.of(context).notificationCentre,
@@ -330,32 +332,29 @@ class AccountScreen extends StatelessWidget {
               ),
             ),
 
-
-
             if (user != null && (user.isAdmin || user.isEmployee)) ...[
-              const SizedBox(height: 14),
+              AppSpacing.v14,
               _sectionHeader(context, 'Portals & Admin'),
               Card(
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(14),
                 ),
                 elevation: 0,
-                color: Colors.white,
+                color: AppColors.white,
                 child: Column(
                   children: [
                     if (user.isAdmin)
                       ListTile(
                         leading: const Icon(
                           Icons.admin_panel_settings_outlined,
-                          color: Color(0xFFFF5247),
+                          color: AppColors.primary,
                         ),
                         title: Text(
                           AppLocalizations.of(context).adminDashboard,
                         ),
                         subtitle: Text(
-                          AppLocalizations.of(
-                            context,
-                          ).manageProductsCategoriesOrders,
+                          AppLocalizations.of(context)
+                              .manageProductsCategoriesOrders,
                         ),
                         trailing: const Icon(Icons.chevron_right),
                         onTap: () => context.go(AppRoutes.admin),
@@ -366,15 +365,14 @@ class AccountScreen extends StatelessWidget {
                       ListTile(
                         leading: const Icon(
                           Icons.badge_outlined,
-                          color: Color(0xFF3D38D9),
+                          color: AppColors.secondary,
                         ),
                         title: Text(
                           AppLocalizations.of(context).employeePortal,
                         ),
                         subtitle: Text(
-                          AppLocalizations.of(
-                            context,
-                          ).packingOrderQueueFulfillment,
+                          AppLocalizations.of(context)
+                              .packingOrderQueueFulfillment,
                         ),
                         trailing: const Icon(Icons.chevron_right),
                         onTap: () => context.go(AppRoutes.employeeLogin),
@@ -384,14 +382,14 @@ class AccountScreen extends StatelessWidget {
               ),
             ],
 
-            const SizedBox(height: 14),
+            AppSpacing.v14,
             _sectionHeader(context, 'Account Settings'),
             Card(
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(14),
               ),
               elevation: 0,
-              color: Colors.white,
+              color: AppColors.white,
               child: Column(
                 children: [
                   BlocBuilder<LocaleCubit, Locale>(
@@ -446,9 +444,8 @@ class AccountScreen extends StatelessWidget {
                             overflow: TextOverflow.ellipsis,
                           )
                         : Text(
-                            AppLocalizations.of(
-                              context,
-                            ).manageDeliveryLocations03,
+                            AppLocalizations.of(context)
+                                .manageDeliveryLocations03,
                           ),
                     trailing: const Icon(Icons.chevron_right),
                     onTap: () {
@@ -467,9 +464,8 @@ class AccountScreen extends StatelessWidget {
                     leading: const Icon(Icons.help_outline),
                     title: Text(AppLocalizations.of(context).helpSupport),
                     subtitle: Text(
-                      AppLocalizations.of(
-                        context,
-                      ).faqsCustomerHelplineQueryForm,
+                      AppLocalizations.of(context)
+                          .faqsCustomerHelplineQueryForm,
                     ),
                     trailing: const Icon(Icons.chevron_right),
                     onTap: () => context.push(AppRoutes.helpSupport),
@@ -489,12 +485,12 @@ class AccountScreen extends StatelessWidget {
               ),
             ),
 
-            const SizedBox(height: 20),
+            AppSpacing.v20,
             if (user != null)
               ElevatedButton.icon(
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xFFFFEBEA),
-                  foregroundColor: const Color(0xFFFF5247),
+                  backgroundColor: AppColors.primarySoft,
+                  foregroundColor: AppColors.primary,
                   elevation: 0,
                   padding: const EdgeInsets.symmetric(vertical: 14),
                   shape: RoundedRectangleBorder(
@@ -520,7 +516,7 @@ class AccountScreen extends StatelessWidget {
                   ),
                 ),
               ),
-            const SizedBox(height: 32),
+            AppSpacing.v32,
           ],
         ),
         bottomNavigationBar: context.isDesktop

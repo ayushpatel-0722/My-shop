@@ -1,5 +1,5 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:myshop/core/database/mock_app_repository.dart';
 import 'package:myshop/core/models/order.dart';
 import 'package:myshop/features/admin/orders/admin_orders_screen.dart';
@@ -91,146 +91,140 @@ void main() {
   });
 
   group('Repository Payment Verification Workflow', () {
-    test(
-      'Cash payment verification selects Cash, updates status, and records audit history',
-      () async {
-        // Customer places order without selecting Cash or UPI
-        final order = await repo.placeOrder(
-          Order(
-            id: '',
-            userId: 'user_1',
-            companyId: 'c_organic',
-            companyName: 'GreenLeaf Organics',
-            customerName: 'Rahul Sharma',
-            items: const [
-              OrderItem(
-                productId: 'p_1',
-                name: 'Cardamom',
-                unitPrice: 200,
-                qty: 1,
-              ),
-            ],
-            subtotal: 200,
-            deliveryCharge: 20,
-            totalAmount: 220,
-            address: '45 Road',
-            pincode: '380001',
-            paymentMethod: '', // Customer has not chosen Cash/UPI
-            paymentStatus: PaymentStatus.pending,
-            orderStatus: OrderStatus.pending,
-          ),
-        );
-
-        expect(order.isPaymentPending, isTrue);
-        expect(order.isPaid, isFalse);
-        expect(order.paymentMethod, '');
-        expect(order.paymentMethodDisplay, 'Not recorded');
-
-        // Admin verifies payment and selects Cash
-        await repo.verifyPayment(
-          orderId: order.id,
-          companyId: order.companyId,
-          paymentStatus: PaymentStatus.done,
-          paymentMethod: PaymentMethod.cash,
-          verifiedBy: 'Store Admin (Rahul)',
-          amountPaid: 220,
-        );
-
-        final updated = (await repo.order(order.id, companyId: 'c_organic'))!;
-
-        expect(updated.isPaid, isTrue);
-        expect(updated.paymentStatus, PaymentStatus.done);
-        expect(updated.paymentMethod, PaymentMethod.cash);
-        expect(updated.isCash, isTrue);
-        expect(updated.paymentMethodDisplay, 'Cash');
-        expect(updated.paidAt, isNotNull);
-        expect(updated.paymentVerifiedAt, isNotNull);
-        expect(updated.paymentVerifiedBy, 'Store Admin (Rahul)');
-        expect(updated.amountPaid, 220);
-        expect(
-          updated.orderStatus,
-          OrderStatus.pending,
-        ); // Preserves independent order status
-
-        // Audit trail in statusHistory
-        expect(
-          updated.statusHistory.any(
-            (entry) => entry.note.contains('Payment of ₹220 verified (Cash)'),
-          ),
-          isTrue,
-        );
-      },
-    );
-
-    test(
-      'UPI payment verification selects UPI, records UTR, and preserves idempotency',
-      () async {
-        // Customer places order without selecting payment method
-        final order = await repo.placeOrder(
-          Order(
-            id: '',
-            userId: 'user_2',
-            companyId: 'c_organic',
-            companyName: 'GreenLeaf Organics',
-            customerName: 'Priya Patel',
-            items: const [
-              OrderItem(
-                productId: 'p_2',
-                name: 'Turmeric',
-                unitPrice: 100,
-                qty: 2,
-              ),
-            ],
-            subtotal: 200,
-            deliveryCharge: 0,
-            totalAmount: 200,
-            address: '77 Cross',
-            pincode: '380001',
-            paymentMethod: '',
-            paymentStatus: PaymentStatus.pending,
-            orderStatus: OrderStatus.confirmed,
-          ),
-        );
-
-        // Admin confirms payment selecting UPI with UTR
-        await repo.verifyPayment(
-          orderId: order.id,
-          companyId: order.companyId,
-          paymentStatus: PaymentStatus.done,
-          paymentMethod: PaymentMethod.upi,
-          verifiedBy: 'Store Manager',
-          transactionRef: 'UPI_VERIFIED_BANK_REF_999',
-          amountPaid: 200,
-        );
-
-        final verifiedOrder = (await repo.order(
-          order.id,
+    test('Cash payment verification selects Cash, updates status, and records audit history', () async {
+      // Customer places order without selecting Cash or UPI
+      final order = await repo.placeOrder(
+        Order(
+          id: '',
+          userId: 'user_1',
           companyId: 'c_organic',
-        ))!;
+          companyName: 'GreenLeaf Organics',
+          customerName: 'Rahul Sharma',
+          items: const [
+            OrderItem(
+              productId: 'p_1',
+              name: 'Cardamom',
+              unitPrice: 200,
+              qty: 1,
+            ),
+          ],
+          subtotal: 200,
+          deliveryCharge: 20,
+          totalAmount: 220,
+          address: '45 Road',
+          pincode: '380001',
+          paymentMethod: '', // Customer has not chosen Cash/UPI
+          paymentStatus: PaymentStatus.pending,
+          orderStatus: OrderStatus.pending,
+        ),
+      );
 
-        expect(verifiedOrder.isPaid, isTrue);
-        expect(verifiedOrder.paymentMethod, PaymentMethod.upi);
-        expect(verifiedOrder.isUpi, isTrue);
-        expect(verifiedOrder.transactionRef, 'UPI_VERIFIED_BANK_REF_999');
-        expect(verifiedOrder.paymentVerifiedBy, 'Store Manager');
-        final originalVerifiedAt = verifiedOrder.paymentVerifiedAt;
+      expect(order.isPaymentPending, isTrue);
+      expect(order.isPaid, isFalse);
+      expect(order.paymentMethod, '');
+      expect(order.paymentMethodDisplay, 'Not recorded');
 
-        // Idempotency: verify again shouldn't re-execute or overwrite
-        await repo.verifyPayment(
-          orderId: order.id,
-          companyId: order.companyId,
-          paymentStatus: PaymentStatus.done,
-          paymentMethod: PaymentMethod
-              .cash, // Different method ignored on already-paid order
-          verifiedBy: 'Another Person',
-        );
+      // Admin verifies payment and selects Cash
+      await repo.verifyPayment(
+        orderId: order.id,
+        companyId: order.companyId,
+        paymentStatus: PaymentStatus.done,
+        paymentMethod: PaymentMethod.cash,
+        verifiedBy: 'Store Admin (Rahul)',
+        amountPaid: 220,
+      );
 
-        final reChecked = (await repo.order(order.id, companyId: 'c_organic'))!;
-        expect(reChecked.paymentMethod, PaymentMethod.upi);
-        expect(reChecked.paymentVerifiedBy, 'Store Manager');
-        expect(reChecked.paymentVerifiedAt, originalVerifiedAt);
-      },
-    );
+      final updated = (await repo.order(order.id, companyId: 'c_organic'))!;
+
+      expect(updated.isPaid, isTrue);
+      expect(updated.paymentStatus, PaymentStatus.done);
+      expect(updated.paymentMethod, PaymentMethod.cash);
+      expect(updated.isCash, isTrue);
+      expect(updated.paymentMethodDisplay, 'Cash');
+      expect(updated.paidAt, isNotNull);
+      expect(updated.paymentVerifiedAt, isNotNull);
+      expect(updated.paymentVerifiedBy, 'Store Admin (Rahul)');
+      expect(updated.amountPaid, 220);
+      expect(
+        updated.orderStatus,
+        OrderStatus.pending,
+      ); // Preserves independent order status
+
+      // Audit trail in statusHistory
+      expect(
+        updated.statusHistory.any(
+          (entry) => entry.note.contains('Payment of ₹220 verified (Cash)'),
+        ),
+        isTrue,
+      );
+    });
+
+    test('UPI payment verification selects UPI, records UTR, and preserves idempotency', () async {
+      // Customer places order without selecting payment method
+      final order = await repo.placeOrder(
+        Order(
+          id: '',
+          userId: 'user_2',
+          companyId: 'c_organic',
+          companyName: 'GreenLeaf Organics',
+          customerName: 'Priya Patel',
+          items: const [
+            OrderItem(
+              productId: 'p_2',
+              name: 'Turmeric',
+              unitPrice: 100,
+              qty: 2,
+            ),
+          ],
+          subtotal: 200,
+          deliveryCharge: 0,
+          totalAmount: 200,
+          address: '77 Cross',
+          pincode: '380001',
+          paymentMethod: '',
+          paymentStatus: PaymentStatus.pending,
+          orderStatus: OrderStatus.confirmed,
+        ),
+      );
+
+      // Admin confirms payment selecting UPI with UTR
+      await repo.verifyPayment(
+        orderId: order.id,
+        companyId: order.companyId,
+        paymentStatus: PaymentStatus.done,
+        paymentMethod: PaymentMethod.upi,
+        verifiedBy: 'Store Manager',
+        transactionRef: 'UPI_VERIFIED_BANK_REF_999',
+        amountPaid: 200,
+      );
+
+      final verifiedOrder = (await repo.order(
+        order.id,
+        companyId: 'c_organic',
+      ))!;
+
+      expect(verifiedOrder.isPaid, isTrue);
+      expect(verifiedOrder.paymentMethod, PaymentMethod.upi);
+      expect(verifiedOrder.isUpi, isTrue);
+      expect(verifiedOrder.transactionRef, 'UPI_VERIFIED_BANK_REF_999');
+      expect(verifiedOrder.paymentVerifiedBy, 'Store Manager');
+      final originalVerifiedAt = verifiedOrder.paymentVerifiedAt;
+
+      // Idempotency: verify again shouldn't re-execute or overwrite
+      await repo.verifyPayment(
+        orderId: order.id,
+        companyId: order.companyId,
+        paymentStatus: PaymentStatus.done,
+        paymentMethod: PaymentMethod
+            .cash, // Different method ignored on already-paid order
+        verifiedBy: 'Another Person',
+      );
+
+      final reChecked = (await repo.order(order.id, companyId: 'c_organic'))!;
+      expect(reChecked.paymentMethod, PaymentMethod.upi);
+      expect(reChecked.paymentVerifiedBy, 'Store Manager');
+      expect(reChecked.paymentVerifiedAt, originalVerifiedAt);
+    });
   });
 
   group('Admin Orders Screen UI Payment Workflow', () {

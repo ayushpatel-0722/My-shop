@@ -1,22 +1,25 @@
 import 'dart:async';
 import 'dart:math' as math;
 
-import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:myshop/core/constants/app_colors.dart';
+import 'package:myshop/core/constants/app_constants.dart';
+import 'package:myshop/core/constants/app_spacing.dart';
 
 import '../../app/routes/app_router.dart';
 import '../../core/config/environment.dart';
 import '../../core/services/app_mode_service.dart';
 import '../auth/auth_cubit.dart';
 
-/// Modern, attractive splash screen for Bazaar.
+/// Modern, attractive splash screen for Bynora.
 ///
 /// Features:
 /// - Deep multi-stop gradient background with ambient light spheres.
 /// - Floating decorative shopping elements with gentle sine-wave animation.
 /// - Branded logo entrance with scale, bounce and soft shadow glow.
-/// - Stylized "Bazaar" typography with gradient shader mask.
+/// - Stylized "Bynora" typography with gradient shader mask.
 /// - Consistent 2-second display duration.
 /// - Automatic navigation to the Shopper Home Screen (`/home`).
 /// - Graceful error and retry handling so the user is never stuck.
@@ -85,9 +88,9 @@ class _SplashScreenState extends State<SplashScreen>
 
     _entranceCtrl.forward();
 
-    final isTest = WidgetsBinding.instance.runtimeType
-        .toString()
-        .contains('TestWidgetsFlutterBinding');
+    final isTest = WidgetsBinding.instance.runtimeType.toString().contains(
+      'TestWidgetsFlutterBinding',
+    );
 
     // 2. Gentle continuous floating elements animation
     _floatingCtrl = AnimationController(
@@ -104,9 +107,9 @@ class _SplashScreenState extends State<SplashScreen>
 
   Future<void> _startInitialization() async {
     final startTime = DateTime.now();
-    final isTest = WidgetsBinding.instance.runtimeType
-        .toString()
-        .contains('TestWidgetsFlutterBinding');
+    final isTest = WidgetsBinding.instance.runtimeType.toString().contains(
+      'TestWidgetsFlutterBinding',
+    );
     try {
       // Initialize saved app mode preference in background
       await AppModeService.instance.init();
@@ -130,7 +133,9 @@ class _SplashScreenState extends State<SplashScreen>
       }
 
       // Ensure splash displays for 5 seconds in app, or zero in unit tests
-      final splashDuration = isTest ? Duration.zero : const Duration(seconds: 5);
+      final splashDuration = isTest
+          ? Duration.zero
+          : const Duration(seconds: 5);
       final elapsed = DateTime.now().difference(startTime);
       final remaining = splashDuration - elapsed;
       final delay = remaining > Duration.zero ? remaining : Duration.zero;
@@ -207,7 +212,7 @@ class _SplashScreenState extends State<SplashScreen>
             top: -60,
             right: -40,
             child: _AmbientGlowSphere(
-              color: const Color(0xFFFF5247).withValues(alpha: 0.16),
+              color: AppColors.primary.withValues(alpha: 0.16),
               size: 280,
             ),
           ),
@@ -215,7 +220,7 @@ class _SplashScreenState extends State<SplashScreen>
             bottom: -80,
             left: -50,
             child: _AmbientGlowSphere(
-              color: const Color(0xFF3D38D9).withValues(alpha: 0.18),
+              color: AppColors.secondary.withValues(alpha: 0.18),
               size: 320,
             ),
           ),
@@ -295,41 +300,29 @@ class _SplashScreenState extends State<SplashScreen>
                         height: 110,
                         decoration: BoxDecoration(
                           shape: BoxShape.circle,
-                          gradient: const LinearGradient(
-                            begin: Alignment.topLeft,
-                            end: Alignment.bottomRight,
-                            colors: [Color(0xFFFF5247), Color(0xFFC5221F)],
-                          ),
+                          color: AppColors.white,
                           boxShadow: [
                             BoxShadow(
-                              color: const Color(0xFFFF5247)
-                                  .withValues(alpha: 0.45),
-                              blurRadius: 36,
-                              spreadRadius: 4,
+                              color: AppColors.black.withValues(alpha: 0.18),
+                              blurRadius: 32,
+                              spreadRadius: 2,
                               offset: const Offset(0, 10),
                             ),
-                            BoxShadow(
-                              color: const Color(0xFF3D38D9)
-                                  .withValues(alpha: 0.25),
-                              blurRadius: 28,
-                              offset: const Offset(-4, -6),
-                            ),
                           ],
-                          border: Border.all(
-                            color: Colors.white.withValues(alpha: 0.35),
-                            width: 2.5,
-                          ),
                         ),
                         child: Center(
                           child: Image.asset(
-                            'assets/images/app_logo.png',
+                            'assets/images/app_logo_remove_bg.png',
                             width: 68,
                             height: 68,
+                            // The file is 1254 px: decode it near its
+                            // on-screen size (3x for sharp phone screens).
+                            cacheWidth: 204,
                             fit: BoxFit.contain,
                             errorBuilder: (_, _, _) => const Icon(
                               Icons.storefront_rounded,
                               size: 56,
-                              color: Colors.white,
+                              color: AppColors.white,
                             ),
                           ),
                         ),
@@ -337,7 +330,7 @@ class _SplashScreenState extends State<SplashScreen>
                     ),
                   ),
 
-                  const SizedBox(height: 28),
+                  AppSpacing.v28,
 
                   // App Title & Tagline
                   SlideTransition(
@@ -349,7 +342,7 @@ class _SplashScreenState extends State<SplashScreen>
                           ShaderMask(
                             shaderCallback: (bounds) => const LinearGradient(
                               colors: [
-                                Colors.white,
+                                AppColors.white,
                                 Color(0xFFFFF1F0),
                                 Color(0xFFFF8B82),
                               ],
@@ -357,39 +350,39 @@ class _SplashScreenState extends State<SplashScreen>
                               end: Alignment.bottomCenter,
                             ).createShader(bounds),
                             child: const Text(
-                              'Bazaar',
+                              AppConstants.appName,
                               style: TextStyle(
                                 fontSize: 36,
                                 fontWeight: FontWeight.w900,
-                                color: Colors.white,
+                                color: AppColors.white,
                                 letterSpacing: 1.2,
                               ),
                             ),
                           ),
-                          const SizedBox(height: 8),
+                          AppSpacing.v8,
                           Text(
-                            'Smart Shopping, Delivered Fresh',
+                            AppConstants.tagline,
                             style: TextStyle(
                               fontSize: 14,
                               fontWeight: FontWeight.w400,
-                              color: Colors.white.withValues(alpha: 0.72),
+                              color: AppColors.white.withValues(alpha: 0.72),
                               letterSpacing: 0.6,
                             ),
                           ),
                           if (EnvironmentConfig.isUat) ...[
-                            const SizedBox(height: 10),
+                            AppSpacing.v10,
                             Container(
                               padding: const EdgeInsets.symmetric(
                                 horizontal: 10,
                                 vertical: 3,
                               ),
                               decoration: BoxDecoration(
-                                color: Colors.amber.shade900.withValues(
+                                color: AppColors.amber.shade900.withValues(
                                   alpha: 0.3,
                                 ),
                                 borderRadius: BorderRadius.circular(12),
                                 border: Border.all(
-                                  color: Colors.amber.shade400.withValues(
+                                  color: AppColors.amber.shade400.withValues(
                                     alpha: 0.5,
                                   ),
                                   width: 1,
@@ -400,7 +393,7 @@ class _SplashScreenState extends State<SplashScreen>
                                 style: TextStyle(
                                   fontSize: 10,
                                   fontWeight: FontWeight.bold,
-                                  color: Colors.amber.shade300,
+                                  color: AppColors.amber.shade300,
                                   letterSpacing: 1.0,
                                 ),
                               ),
@@ -411,7 +404,7 @@ class _SplashScreenState extends State<SplashScreen>
                     ),
                   ),
 
-                  const SizedBox(height: 48),
+                  AppSpacing.v48,
 
                   // Loading or Error Retry Experience
                   if (_hasError)
@@ -423,10 +416,10 @@ class _SplashScreenState extends State<SplashScreen>
                           vertical: 14,
                         ),
                         decoration: BoxDecoration(
-                          color: Colors.white.withValues(alpha: 0.08),
+                          color: AppColors.white.withValues(alpha: 0.08),
                           borderRadius: BorderRadius.circular(16),
                           border: Border.all(
-                            color: Colors.white.withValues(alpha: 0.15),
+                            color: AppColors.white.withValues(alpha: 0.15),
                           ),
                         ),
                         child: Column(
@@ -434,18 +427,18 @@ class _SplashScreenState extends State<SplashScreen>
                             Text(
                               'Startup notice: ${_errorMessage.isNotEmpty ? _errorMessage : "Ready to enter."}',
                               style: TextStyle(
-                                color: Colors.white.withValues(alpha: 0.8),
+                                color: AppColors.white.withValues(alpha: 0.8),
                                 fontSize: 12,
                               ),
                               textAlign: TextAlign.center,
                             ),
-                            const SizedBox(height: 14),
+                            AppSpacing.v14,
                             Row(
                               mainAxisSize: MainAxisSize.min,
                               children: [
                                 TextButton(
                                   style: TextButton.styleFrom(
-                                    foregroundColor: Colors.white70,
+                                    foregroundColor: AppColors.white70,
                                   ),
                                   onPressed: () {
                                     setState(() {
@@ -455,11 +448,11 @@ class _SplashScreenState extends State<SplashScreen>
                                   },
                                   child: const Text('Retry'),
                                 ),
-                                const SizedBox(width: 12),
+                                AppSpacing.h12,
                                 ElevatedButton(
                                   style: ElevatedButton.styleFrom(
-                                    backgroundColor: const Color(0xFFFF5247),
-                                    foregroundColor: Colors.white,
+                                    backgroundColor: AppColors.primary,
+                                    foregroundColor: AppColors.white,
                                     shape: RoundedRectangleBorder(
                                       borderRadius: BorderRadius.circular(10),
                                     ),
@@ -484,19 +477,19 @@ class _SplashScreenState extends State<SplashScreen>
                               borderRadius: BorderRadius.circular(4),
                               child: const LinearProgressIndicator(
                                 minHeight: 3,
-                                backgroundColor: Colors.white12,
+                                backgroundColor: AppColors.white12,
                                 valueColor: AlwaysStoppedAnimation<Color>(
-                                  Color(0xFFFF5247),
+                                  AppColors.primary,
                                 ),
                               ),
                             ),
                           ),
-                          const SizedBox(height: 12),
+                          AppSpacing.v12,
                           Text(
                             'Loading shopping experience...',
                             style: TextStyle(
                               fontSize: 11,
-                              color: Colors.white.withValues(alpha: 0.45),
+                              color: AppColors.white.withValues(alpha: 0.45),
                               letterSpacing: 0.3,
                             ),
                           ),
@@ -529,17 +522,17 @@ class _SplashScreenState extends State<SplashScreen>
       child: Container(
         padding: const EdgeInsets.all(10),
         decoration: BoxDecoration(
-          color: Colors.white.withValues(alpha: 0.05),
+          color: AppColors.white.withValues(alpha: 0.05),
           shape: BoxShape.circle,
           border: Border.all(
-            color: Colors.white.withValues(alpha: 0.08),
+            color: AppColors.white.withValues(alpha: 0.08),
             width: 1,
           ),
         ),
         child: Icon(
           icon,
           size: size,
-          color: Colors.white.withValues(alpha: opacity),
+          color: AppColors.white.withValues(alpha: opacity),
         ),
       ),
     );

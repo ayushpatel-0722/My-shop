@@ -1,5 +1,6 @@
-import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:myshop/core/constants/app_spacing.dart';
 
 import '../../app/l10n/app_localizations.dart';
 import '../../app/routes/app_router.dart';
@@ -33,29 +34,29 @@ class RoleSelectionScreen extends StatelessWidget {
             label: l10n.iAmAdmin,
             onTap: () => context.go(AppRoutes.adminLogin),
           ),
-          const SizedBox(height: 12),
+          AppSpacing.v12,
           _RoleCard(
             icon: Icons.inventory_2_outlined,
             label: l10n.iAmEmployee,
             onTap: () => context.go(AppRoutes.employeeLogin),
           ),
-          const SizedBox(height: 12),
+          AppSpacing.v12,
           _RoleCard(
             icon: Icons.shopping_bag_outlined,
             label: l10n.iAmShopper,
             onTap: () => context.go(AppRoutes.home),
           ),
-          const SizedBox(height: 20),
+          AppSpacing.v20,
           Row(
             children: [
               Expanded(child: Divider(color: scheme.outlineVariant)),
-              const SizedBox(width: 12),
+              AppSpacing.h12,
               Icon(Icons.business_outlined, size: 16, color: scheme.outline),
-              const SizedBox(width: 12),
+              AppSpacing.h12,
               Expanded(child: Divider(color: scheme.outlineVariant)),
             ],
           ),
-          const SizedBox(height: 20),
+          AppSpacing.v20,
           OutlinedButton.icon(
             style: OutlinedButton.styleFrom(
               minimumSize: const Size.fromHeight(52),
@@ -67,7 +68,7 @@ class RoleSelectionScreen extends StatelessWidget {
             icon: const Icon(Icons.add_business),
             label: Text(l10n.createNewCompany),
           ),
-          const SizedBox(height: 28),
+          AppSpacing.v28,
           const Center(child: LanguageSelector()),
         ],
       ),
@@ -114,7 +115,7 @@ class _RoleCard extends StatelessWidget {
                 ),
                 child: Icon(icon, color: scheme.primary, size: 24),
               ),
-              const SizedBox(width: 16),
+              AppSpacing.h16,
               Expanded(
                 child: Text(
                   label,

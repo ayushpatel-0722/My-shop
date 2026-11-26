@@ -1,7 +1,8 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:myshop/core/constants/app_spacing.dart';
 import 'package:myshop/core/widgets/app_toast.dart';
 
 import '../../../app/l10n/app_localizations.dart';
@@ -254,7 +255,7 @@ class _BodyState extends State<_Body> {
                           stage: stage,
                           onStage: onStage,
                         ),
-                        const SizedBox(height: 14),
+                        AppSpacing.v14,
                         OrderFilterBar(
                           searchKey: const Key('employee-search'),
                           searchController: _search,
@@ -271,7 +272,7 @@ class _BodyState extends State<_Body> {
                             widget.onDateRange(null);
                           },
                         ),
-                        const SizedBox(height: 14),
+                        AppSpacing.v14,
                       ],
                     ),
                   ),
@@ -430,16 +431,15 @@ class _StatCard extends StatelessWidget {
             child: Row(
               children: [
                 Icon(icon, color: accent),
-                const SizedBox(width: 10),
+                AppSpacing.h10,
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
                         '$value',
-                        style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                          fontWeight: FontWeight.w800,
-                        ),
+                        style: Theme.of(context).textTheme.titleLarge
+                            ?.copyWith(fontWeight: FontWeight.w800),
                       ),
                       Text(
                         label,
@@ -554,11 +554,11 @@ class _OrderCardState extends State<_OrderCard> {
                   OrderStatusBadge(status: o.orderStatus),
                 ],
               ),
-              const SizedBox(height: 4),
+              AppSpacing.v4,
               Row(
                 children: [
                   const Icon(Icons.person_outline, size: 16),
-                  const SizedBox(width: 4),
+                  AppSpacing.h4,
                   Expanded(
                     child: Text(
                       o.customerName.isEmpty ? '—' : o.customerName,
@@ -569,9 +569,9 @@ class _OrderCardState extends State<_OrderCard> {
                   Text(date, style: theme.textTheme.bodySmall),
                 ],
               ),
-              const SizedBox(height: 10),
+              AppSpacing.v10,
               _ItemStrip(items: o.items, total: o.itemCount),
-              const SizedBox(height: 8),
+              AppSpacing.v8,
               Wrap(
                 spacing: 12,
                 runSpacing: 4,
@@ -585,7 +585,7 @@ class _OrderCardState extends State<_OrderCard> {
                 ],
               ),
               if (stage == PackingStage.inProgress && o.items.isNotEmpty) ...[
-                const SizedBox(height: 8),
+                AppSpacing.v8,
                 _CheckProgress(orderId: o.id, total: o.items.length),
               ],
               const Spacer(),
@@ -611,7 +611,7 @@ class _OrderCardState extends State<_OrderCard> {
                     ),
                   ),
                   if (action != null) ...[
-                    const SizedBox(width: 8),
+                    AppSpacing.h8,
                     Flexible(
                       child: FilledButton(
                         key: Key('employee-action-${o.id}'),
@@ -782,7 +782,7 @@ class _CheckProgress extends StatelessWidget {
                   minHeight: 6,
                 ),
               ),
-              const SizedBox(height: 4),
+              AppSpacing.v4,
               Text(
                 l10n.empPackedProgress(done, total),
                 style: Theme.of(context).textTheme.bodySmall,
@@ -805,7 +805,7 @@ class _Meta extends StatelessWidget {
     mainAxisSize: MainAxisSize.min,
     children: [
       Icon(icon, size: 15),
-      const SizedBox(width: 4),
+      AppSpacing.h4,
       Text(text, style: Theme.of(context).textTheme.bodySmall),
     ],
   );
@@ -830,10 +830,10 @@ class _Message extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           Icon(icon, size: 44, color: Theme.of(context).colorScheme.outline),
-          const SizedBox(height: 12),
+          AppSpacing.v12,
           Text(text, textAlign: TextAlign.center),
           if (onRetry != null) ...[
-            const SizedBox(height: 14),
+            AppSpacing.v14,
             OutlinedButton.icon(
               key: const Key('employee-retry'),
               onPressed: onRetry,

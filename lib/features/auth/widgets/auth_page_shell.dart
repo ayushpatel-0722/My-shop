@@ -1,5 +1,7 @@
-import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:myshop/core/constants/app_colors.dart';
+import 'package:myshop/core/constants/app_spacing.dart';
 
 import '../../../app/l10n/app_localizations.dart';
 import '../../../app/routes/app_router.dart';
@@ -69,7 +71,7 @@ class AuthPageShell extends StatelessWidget {
           child: Icon(icon, size: 28, color: scheme.primary),
         ),
         if (badge != null) ...[
-          const SizedBox(height: 12),
+          AppSpacing.v12,
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
             decoration: BoxDecoration(
@@ -86,7 +88,7 @@ class AuthPageShell extends StatelessWidget {
             ),
           ),
         ],
-        const SizedBox(height: 16),
+        AppSpacing.v16,
         Text(
           title,
           textAlign: wide ? TextAlign.center : TextAlign.start,
@@ -96,7 +98,7 @@ class AuthPageShell extends StatelessWidget {
           ),
         ),
         if (subtitle != null) ...[
-          const SizedBox(height: 6),
+          AppSpacing.v6,
           Text(
             subtitle!,
             textAlign: wide ? TextAlign.center : TextAlign.start,
@@ -105,7 +107,7 @@ class AuthPageShell extends StatelessWidget {
             ),
           ),
         ],
-        const SizedBox(height: 24),
+        AppSpacing.v24,
       ],
     );
 
@@ -123,8 +125,8 @@ class AuthPageShell extends StatelessWidget {
     return Scaffold(
       appBar: showBack
           ? AppBar(
-              backgroundColor: Colors.transparent,
-              surfaceTintColor: Colors.transparent,
+              backgroundColor: AppColors.transparent,
+              surfaceTintColor: AppColors.transparent,
               elevation: 0,
               leading: IconButton(
                 tooltip: AppLocalizations.of(context).authChangeRole,
@@ -170,7 +172,7 @@ class AuthPageShell extends StatelessWidget {
                     )
                   else
                     content,
-                  if (footer != null) ...[const SizedBox(height: 16), footer!],
+                  if (footer != null) ...[AppSpacing.v16, footer!],
                 ],
               ),
             ),
@@ -269,7 +271,7 @@ class AuthStepBar extends StatelessWidget {
         Row(
           children: [
             for (var i = 0; i < labels.length; i++) ...[
-              if (i > 0) const SizedBox(width: 6),
+              if (i > 0) AppSpacing.h6,
               Expanded(
                 child: AnimatedContainer(
                   duration: const Duration(milliseconds: 200),
@@ -285,14 +287,13 @@ class AuthStepBar extends StatelessWidget {
             ],
           ],
         ),
-        const SizedBox(height: 8),
+        AppSpacing.v8,
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
             Text(
-              AppLocalizations.of(
-                context,
-              ).authStepOf(current + 1, labels.length),
+              AppLocalizations.of(context)
+                  .authStepOf(current + 1, labels.length),
               style: theme.textTheme.labelMedium?.copyWith(
                 color: scheme.onSurfaceVariant,
               ),
@@ -347,7 +348,7 @@ class AuthFormSection extends StatelessWidget {
                 children: [
                   if (icon != null) ...[
                     Icon(icon, size: 20, color: scheme.primary),
-                    const SizedBox(width: 8),
+                    AppSpacing.h8,
                   ],
                   Expanded(
                     child: Text(
@@ -359,7 +360,7 @@ class AuthFormSection extends StatelessWidget {
                   ),
                 ],
               ),
-              const SizedBox(height: 14),
+              AppSpacing.v14,
               ...children,
             ],
           ),

@@ -1,5 +1,6 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:myshop/app/l10n/app_delegates.dart';
 import 'package:myshop/app/l10n/app_localizations.dart';
 import 'package:myshop/core/models/home_trending_item.dart';
 import 'package:myshop/core/models/product.dart';
@@ -40,23 +41,20 @@ void main() {
       expect(p3.images, isEmpty);
     });
 
-    test(
-      'Product.fromMap does not read legacy image keys (imageUrl, photoUrl, etc.)',
-      () {
-        final p = Product.fromMap('p_legacy', {
-          'name': 'Legacy Orange',
-          'imageUrl': 'https://example.com/orange.png',
-          'imageUrls': ['https://example.com/orange2.png'],
-          'image': 'https://example.com/orange3.png',
-          'productImage': 'https://example.com/orange4.png',
-          'photoUrl': 'https://example.com/orange5.png',
-          'thumbnailUrl': 'https://example.com/orange6.png',
-          'picture': 'https://example.com/orange7.png',
-        });
-        // Model only reads 'images'
-        expect(p.images, isEmpty);
-      },
-    );
+    test('Product.fromMap does not read legacy image keys (imageUrl, photoUrl, etc.)', () {
+      final p = Product.fromMap('p_legacy', {
+        'name': 'Legacy Orange',
+        'imageUrl': 'https://example.com/orange.png',
+        'imageUrls': ['https://example.com/orange2.png'],
+        'image': 'https://example.com/orange3.png',
+        'productImage': 'https://example.com/orange4.png',
+        'photoUrl': 'https://example.com/orange5.png',
+        'thumbnailUrl': 'https://example.com/orange6.png',
+        'picture': 'https://example.com/orange7.png',
+      });
+      // Model only reads 'images'
+      expect(p.images, isEmpty);
+    });
 
     test('Product.toMap includes ONLY images and excludes all legacy keys', () {
       const p = Product(
@@ -141,29 +139,23 @@ void main() {
       ]);
 
       // Reorder (promote index 1 to hero 0)
-      final reordered = [
-        updatedRemove.images[1],
-        updatedRemove.images[0],
-      ];
+      final reordered = [updatedRemove.images[1], updatedRemove.images[0]];
       final updatedReorder = updatedRemove.copyWith(images: reordered);
       expect(updatedReorder.images.first, 'https://example.com/img3.jpg');
     });
   });
 
   group('Product Image Migration Logic Tests (planProductImageMigration)', () {
-    test(
-      'Migrates a product that only has imageUrl into canonical images list and marks imageUrl for deletion',
-      () {
-        final plan = planProductImageMigration({
-          'companyId': 'c1',
-          'name': 'Old Legacy 1',
-          'imageUrl': 'https://example.com/legacy_single.jpg',
-        });
-        expect(plan.finalImages, ['https://example.com/legacy_single.jpg']);
-        expect(plan.legacyKeysToRemove, contains('imageUrl'));
-        expect(plan.changed, isTrue);
-      },
-    );
+    test('Migrates a product that only has imageUrl into canonical images list and marks imageUrl for deletion', () {
+      final plan = planProductImageMigration({
+        'companyId': 'c1',
+        'name': 'Old Legacy 1',
+        'imageUrl': 'https://example.com/legacy_single.jpg',
+      });
+      expect(plan.finalImages, ['https://example.com/legacy_single.jpg']);
+      expect(plan.legacyKeysToRemove, contains('imageUrl'));
+      expect(plan.changed, isTrue);
+    });
 
     test('Migrates a product that only has imageUrls list', () {
       final plan = planProductImageMigration({
@@ -182,50 +174,50 @@ void main() {
       expect(plan.changed, isTrue);
     });
 
+    test('Merges multiple legacy fields with imageUrl prioritized first without duplicates', () {
+      final plan = planProductImageMigration({
+        'companyId': 'c1',
+        'name': 'Multi Legacy',
+        'imageUrl': 'https://example.com/primary.jpg',
+        'imageUrls': [
+          'https://example.com/primary.jpg',
+          'https://example.com/secondary.jpg',
+        ],
+        'photoUrl': 'https://example.com/tertiary.jpg',
+        'thumbnailUrl': 'https://example.com/primary.jpg',
+      });
+      expect(plan.finalImages, [
+        'https://example.com/primary.jpg',
+        'https://example.com/secondary.jpg',
+        'https://example.com/tertiary.jpg',
+      ]);
+      expect(
+        plan.legacyKeysToRemove,
+        containsAll(['imageUrl', 'imageUrls', 'photoUrl', 'thumbnailUrl']),
+      );
+      expect(plan.changed, isTrue);
+    });
+
     test(
-      'Merges multiple legacy fields with imageUrl prioritized first without duplicates',
+      'Preserves existing valid images list and only cleans legacy keys',
       () {
         final plan = planProductImageMigration({
           'companyId': 'c1',
-          'name': 'Multi Legacy',
-          'imageUrl': 'https://example.com/primary.jpg',
-          'imageUrls': [
-            'https://example.com/primary.jpg',
-            'https://example.com/secondary.jpg',
+          'name': 'Hybrid Product',
+          'images': [
+            'https://example.com/valid1.jpg',
+            'https://example.com/valid2.jpg',
           ],
-          'photoUrl': 'https://example.com/tertiary.jpg',
-          'thumbnailUrl': 'https://example.com/primary.jpg',
+          'imageUrl': 'https://example.com/old_deprecated.jpg',
         });
         expect(plan.finalImages, [
-          'https://example.com/primary.jpg',
-          'https://example.com/secondary.jpg',
-          'https://example.com/tertiary.jpg',
+          'https://example.com/valid1.jpg',
+          'https://example.com/valid2.jpg',
         ]);
-        expect(
-          plan.legacyKeysToRemove,
-          containsAll(['imageUrl', 'imageUrls', 'photoUrl', 'thumbnailUrl']),
-        );
+        expect(plan.legacyKeysToRemove, ['imageUrl']);
         expect(plan.changed, isTrue);
       },
     );
-
-    test('Preserves existing valid images list and only cleans legacy keys', () {
-      final plan = planProductImageMigration({
-        'companyId': 'c1',
-        'name': 'Hybrid Product',
-        'images': [
-          'https://example.com/valid1.jpg',
-          'https://example.com/valid2.jpg',
-        ],
-        'imageUrl': 'https://example.com/old_deprecated.jpg',
-      });
-      expect(plan.finalImages, [
-        'https://example.com/valid1.jpg',
-        'https://example.com/valid2.jpg',
-      ]);
-      expect(plan.legacyKeysToRemove, ['imageUrl']);
-      expect(plan.changed, isTrue);
-    });
 
     test('Idempotent on already-migrated clean document', () {
       final plan = planProductImageMigration({
@@ -333,65 +325,67 @@ void main() {
       },
     );
 
-    testWidgets('AppProductImage.product renders fallback when images is empty', (
-      tester,
-    ) async {
-      const prod = Product(
-        id: 'p1',
-        companyId: 'c1',
-        name: 'Apple',
-        images: [],
-      );
+    testWidgets(
+      'AppProductImage.product renders fallback when images is empty',
+      (tester) async {
+        const prod = Product(
+          id: 'p1',
+          companyId: 'c1',
+          name: 'Apple',
+          images: [],
+        );
 
-      await tester.pumpWidget(
-        MaterialApp(
-          home: Scaffold(
-            body: AppProductImage.product(
-              product: prod,
-              fallback: const Text('Product Placeholder'),
-            ),
-          ),
-        ),
-      );
-
-      expect(find.text('Product Placeholder'), findsOneWidget);
-    });
-  });
-
-  group('ProductCard Image Integration Tests', () {
-    testWidgets('ProductCard displays AppProductImage with product.images.first', (
-      tester,
-    ) async {
-      const prod = Product(
-        id: 'p_test',
-        companyId: 'c1',
-        name: 'Fresh Tomatoes',
-        amount: 45,
-        images: ['https://images.unsplash.com/tomatoes.jpg'],
-      );
-
-      await tester.pumpWidget(
-        const MaterialApp(
-          supportedLocales: AppLocalizations.supportedLocales,
-          localizationsDelegates: AppLocalizations.localizationsDelegates,
-          home: Scaffold(
-            body: Center(
-              child: SizedBox(
-                width: 200,
-                height: 280,
-                child: ProductCard(product: prod),
+        await tester.pumpWidget(
+          MaterialApp(
+            home: Scaffold(
+              body: AppProductImage.product(
+                product: prod,
+                fallback: const Text('Product Placeholder'),
               ),
             ),
           ),
-        ),
-      );
+        );
 
-      expect(find.byType(AppProductImage), findsOneWidget);
-      final appImage = tester.widget<AppProductImage>(
-        find.byType(AppProductImage),
-      );
-      expect(appImage.url, 'https://images.unsplash.com/tomatoes.jpg');
-    });
+        expect(find.text('Product Placeholder'), findsOneWidget);
+      },
+    );
+  });
+
+  group('ProductCard Image Integration Tests', () {
+    testWidgets(
+      'ProductCard displays AppProductImage with product.images.first',
+      (tester) async {
+        const prod = Product(
+          id: 'p_test',
+          companyId: 'c1',
+          name: 'Fresh Tomatoes',
+          amount: 45,
+          images: ['https://images.unsplash.com/tomatoes.jpg'],
+        );
+
+        await tester.pumpWidget(
+          const MaterialApp(
+            supportedLocales: AppLocalizations.supportedLocales,
+            localizationsDelegates: appLocalizationsDelegates,
+            home: Scaffold(
+              body: Center(
+                child: SizedBox(
+                  width: 200,
+                  height: 280,
+                  child: ProductCard(product: prod),
+                ),
+              ),
+            ),
+          ),
+        );
+
+        expect(find.byType(AppProductImage), findsOneWidget);
+        final appImage = tester.widget<AppProductImage>(
+          find.byType(AppProductImage),
+        );
+        expect(appImage.url, 'https://images.unsplash.com/tomatoes.jpg');
+      },
+    );
 
     testWidgets('ProductCard handles product without images gracefully', (
       tester,
@@ -407,7 +401,7 @@ void main() {
       await tester.pumpWidget(
         const MaterialApp(
           supportedLocales: AppLocalizations.supportedLocales,
-          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          localizationsDelegates: appLocalizationsDelegates,
           home: Scaffold(
             body: Center(
               child: SizedBox(

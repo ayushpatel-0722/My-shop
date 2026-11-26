@@ -1,7 +1,9 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:myshop/app/l10n/app_localizations.dart';
+import 'package:myshop/core/constants/app_colors.dart';
+import 'package:myshop/core/constants/app_spacing.dart';
 
 import '../../app/theme/app_theme.dart';
 import '../../core/services/auth_session.dart';
@@ -33,9 +35,8 @@ class _ContactSupportScreenState extends State<ContactSupportScreen> {
   final _subjectCtrl = TextEditingController();
   final _messageCtrl = TextEditingController();
 
-  late String _selectedCategory = AppLocalizations.of(
-    context,
-  ).orderIssueTracking;
+  late String _selectedCategory = AppLocalizations.of(context)
+      .orderIssueTracking;
   bool _isSubmitting = false;
 
   late final List<String> _categories = [
@@ -136,21 +137,21 @@ class _ContactSupportScreenState extends State<ContactSupportScreen> {
               ),
               child: const Icon(
                 Icons.mark_email_read_outlined,
-                color: Color(0xFF1E8F66),
+                color: AppColors.success,
                 size: 48,
               ),
             ),
-            const SizedBox(height: 16),
+            AppSpacing.v16,
             Text(
               AppLocalizations.of(context).querySubmittedEmailSent,
               textAlign: TextAlign.center,
               style: const TextStyle(
                 fontSize: 18,
                 fontWeight: FontWeight.bold,
-                color: Color(0xFF1E2229),
+                color: AppColors.textPrimary,
               ),
             ),
-            const SizedBox(height: 8),
+            AppSpacing.v8,
             Text(
               AppLocalizations.of(
                 context,
@@ -160,17 +161,17 @@ class _ContactSupportScreenState extends State<ContactSupportScreen> {
               textAlign: TextAlign.center,
               style: const TextStyle(
                 fontSize: 13,
-                color: Color(0xFF6B7280),
+                color: AppColors.gray500,
                 height: 1.4,
               ),
             ),
-            const SizedBox(height: 16),
+            AppSpacing.v16,
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
               decoration: BoxDecoration(
                 color: const Color(0xFFF9FAFB),
                 borderRadius: BorderRadius.circular(10),
-                border: Border.all(color: const Color(0xFFE5E7EB)),
+                border: Border.all(color: AppColors.gray200),
               ),
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.center,
@@ -178,15 +179,15 @@ class _ContactSupportScreenState extends State<ContactSupportScreen> {
                   const Icon(
                     Icons.confirmation_number_outlined,
                     size: 16,
-                    color: Color(0xFF6B7280),
+                    color: AppColors.gray500,
                   ),
-                  const SizedBox(width: 8),
+                  AppSpacing.h8,
                   Text(
                     AppLocalizations.of(context).ticket(ticketId),
                     style: const TextStyle(
                       fontWeight: FontWeight.bold,
                       fontSize: 14,
-                      color: Color(0xFF1E2229),
+                      color: AppColors.textPrimary,
                     ),
                   ),
                 ],
@@ -199,8 +200,8 @@ class _ContactSupportScreenState extends State<ContactSupportScreen> {
             width: double.infinity,
             child: ElevatedButton(
               style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFFFF5247),
-                foregroundColor: Colors.white,
+                backgroundColor: AppColors.primary,
+                foregroundColor: AppColors.white,
                 padding: const EdgeInsets.symmetric(vertical: 12),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(12),
@@ -245,7 +246,7 @@ class _ContactSupportScreenState extends State<ContactSupportScreen> {
             color: Color(0xFF374151),
           ),
         ),
-        const SizedBox(height: 6),
+        AppSpacing.v6,
         TextFormField(
           controller: controller,
           keyboardType: keyboardType,
@@ -254,28 +255,28 @@ class _ContactSupportScreenState extends State<ContactSupportScreen> {
           style: const TextStyle(fontSize: 14),
           decoration: InputDecoration(
             hintText: hint,
-            hintStyle: const TextStyle(fontSize: 13, color: Color(0xFF9CA3AF)),
+            hintStyle: const TextStyle(fontSize: 13, color: AppColors.gray400),
             prefixIcon: prefixIcon != null
-                ? Icon(prefixIcon, size: 20, color: const Color(0xFF6B7280))
+                ? Icon(prefixIcon, size: 20, color: AppColors.gray500)
                 : null,
             contentPadding: const EdgeInsets.symmetric(
               horizontal: 14,
               vertical: 12,
             ),
             filled: true,
-            fillColor: Colors.white,
+            fillColor: AppColors.white,
             border: OutlineInputBorder(
               borderRadius: BorderRadius.circular(10),
-              borderSide: const BorderSide(color: Color(0xFFE5E7EB)),
+              borderSide: const BorderSide(color: AppColors.gray200),
             ),
             enabledBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(10),
-              borderSide: const BorderSide(color: Color(0xFFE5E7EB)),
+              borderSide: const BorderSide(color: AppColors.gray200),
             ),
             focusedBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(10),
               borderSide: const BorderSide(
-                color: Color(0xFFFF5247),
+                color: AppColors.primary,
                 width: 1.5,
               ),
             ),
@@ -294,11 +295,11 @@ class _ContactSupportScreenState extends State<ContactSupportScreen> {
           AppLocalizations.of(context).contactSupport,
           style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 18),
         ),
-        backgroundColor: Colors.white,
+        backgroundColor: AppColors.white,
         elevation: 0,
         scrolledUnderElevation: 1,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back, color: Color(0xFF1E2229)),
+          icon: const Icon(Icons.arrow_back, color: AppColors.textPrimary),
           onPressed: () => context.pop(),
         ),
       ),
@@ -328,33 +329,32 @@ class _ContactSupportScreenState extends State<ContactSupportScreen> {
                       ),
                       child: const Icon(
                         Icons.email_outlined,
-                        color: Color(0xFFFF5247),
+                        color: AppColors.primary,
                         size: 22,
                       ),
                     ),
-                    const SizedBox(width: 12),
+                    AppSpacing.h12,
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            AppLocalizations.of(
-                              context,
-                            ).supportHelplineAyush123GmailCom,
+                            AppLocalizations.of(context)
+                                .supportHelplineAyush123GmailCom,
                             style: const TextStyle(
                               fontSize: 14,
                               fontWeight: FontWeight.bold,
-                              color: Color(0xFF1E2229),
+                              color: AppColors.textPrimary,
                             ),
                           ),
-                          const SizedBox(height: 4),
+                          AppSpacing.v4,
                           Text(
                             AppLocalizations.of(
                               context,
                             ).submittingThisFormTriggersAnEmailToAyush123GmailComWithYourMessageAndAccountDetailsAttached,
                             style: const TextStyle(
                               fontSize: 12,
-                              color: Color(0xFF6B7280),
+                              color: AppColors.gray500,
                               height: 1.35,
                             ),
                           ),
@@ -364,7 +364,7 @@ class _ContactSupportScreenState extends State<ContactSupportScreen> {
                   ],
                 ),
               ),
-              const SizedBox(height: 20),
+              AppSpacing.v20,
 
               // Category dropdown
               Text(
@@ -375,13 +375,13 @@ class _ContactSupportScreenState extends State<ContactSupportScreen> {
                   color: Color(0xFF374151),
                 ),
               ),
-              const SizedBox(height: 6),
+              AppSpacing.v6,
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 14),
                 decoration: BoxDecoration(
-                  color: Colors.white,
+                  color: AppColors.white,
                   borderRadius: BorderRadius.circular(10),
-                  border: Border.all(color: const Color(0xFFE5E7EB)),
+                  border: Border.all(color: AppColors.gray200),
                 ),
                 child: DropdownButtonHideUnderline(
                   child: DropdownButton<String>(
@@ -389,7 +389,7 @@ class _ContactSupportScreenState extends State<ContactSupportScreen> {
                     value: _selectedCategory,
                     icon: const Icon(
                       Icons.keyboard_arrow_down_rounded,
-                      color: Color(0xFF6B7280),
+                      color: AppColors.gray500,
                     ),
                     items: _categories.map((cat) {
                       return DropdownMenuItem<String>(
@@ -398,7 +398,7 @@ class _ContactSupportScreenState extends State<ContactSupportScreen> {
                           cat,
                           style: const TextStyle(
                             fontSize: 14,
-                            color: Color(0xFF1E2229),
+                            color: AppColors.textPrimary,
                           ),
                         ),
                       );
@@ -411,7 +411,7 @@ class _ContactSupportScreenState extends State<ContactSupportScreen> {
                   ),
                 ),
               ),
-              const SizedBox(height: 16),
+              AppSpacing.v16,
 
               // Order ID (optional)
               _buildTextField(
@@ -420,7 +420,7 @@ class _ContactSupportScreenState extends State<ContactSupportScreen> {
                 hint: AppLocalizations.of(context).eGOrd10294OrPasteOrderId,
                 prefixIcon: Icons.receipt_outlined,
               ),
-              const SizedBox(height: 16),
+              AppSpacing.v16,
 
               // User details
               Row(
@@ -439,7 +439,7 @@ class _ContactSupportScreenState extends State<ContactSupportScreen> {
                       },
                     ),
                   ),
-                  const SizedBox(width: 12),
+                  AppSpacing.h12,
                   Expanded(
                     child: _buildTextField(
                       controller: _phoneCtrl,
@@ -457,7 +457,7 @@ class _ContactSupportScreenState extends State<ContactSupportScreen> {
                   ),
                 ],
               ),
-              const SizedBox(height: 16),
+              AppSpacing.v16,
 
               _buildTextField(
                 controller: _emailCtrl,
@@ -475,18 +475,17 @@ class _ContactSupportScreenState extends State<ContactSupportScreen> {
                   return null;
                 },
               ),
-              const SizedBox(height: 16),
+              AppSpacing.v16,
 
               // Address (optional / prefilled)
               _buildTextField(
                 controller: _addressCtrl,
                 label: AppLocalizations.of(context).deliveryContactAddress,
-                hint: AppLocalizations.of(
-                  context,
-                ).enterYourAddressToAttachWithQuery,
+                hint: AppLocalizations.of(context)
+                    .enterYourAddressToAttachWithQuery,
                 prefixIcon: Icons.location_on_outlined,
               ),
-              const SizedBox(height: 16),
+              AppSpacing.v16,
 
               // Subject
               _buildTextField(
@@ -501,7 +500,7 @@ class _ContactSupportScreenState extends State<ContactSupportScreen> {
                   return null;
                 },
               ),
-              const SizedBox(height: 16),
+              AppSpacing.v16,
 
               // Message
               _buildTextField(
@@ -513,14 +512,13 @@ class _ContactSupportScreenState extends State<ContactSupportScreen> {
                 maxLines: 5,
                 validator: (val) {
                   if (val == null || val.trim().length < 10) {
-                    return AppLocalizations.of(
-                      context,
-                    ).pleaseDescribeYourQueryInAtLeast10Characters;
+                    return AppLocalizations.of(context)
+                        .pleaseDescribeYourQueryInAtLeast10Characters;
                   }
                   return null;
                 },
               ),
-              const SizedBox(height: 24),
+              AppSpacing.v24,
 
               // Submit Button
               SizedBox(
@@ -528,8 +526,8 @@ class _ContactSupportScreenState extends State<ContactSupportScreen> {
                 height: 50,
                 child: ElevatedButton(
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFFFF5247),
-                    foregroundColor: Colors.white,
+                    backgroundColor: AppColors.primary,
+                    foregroundColor: AppColors.white,
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(12),
                     ),
@@ -543,7 +541,7 @@ class _ContactSupportScreenState extends State<ContactSupportScreen> {
                           child: CircularProgressIndicator(
                             strokeWidth: 2,
                             valueColor: AlwaysStoppedAnimation<Color>(
-                              Colors.white,
+                              AppColors.white,
                             ),
                           ),
                         )
@@ -551,7 +549,7 @@ class _ContactSupportScreenState extends State<ContactSupportScreen> {
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
                             const Icon(Icons.send_rounded, size: 18),
-                            const SizedBox(width: 8),
+                            AppSpacing.h8,
                             Text(
                               AppLocalizations.of(context).submitQuerySendEmail,
                               style: const TextStyle(
@@ -563,7 +561,7 @@ class _ContactSupportScreenState extends State<ContactSupportScreen> {
                         ),
                 ),
               ),
-              const SizedBox(height: 32),
+              AppSpacing.v32,
             ],
           ),
         ),

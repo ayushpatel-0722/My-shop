@@ -1,6 +1,8 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:myshop/core/constants/app_colors.dart';
+import 'package:myshop/core/constants/app_spacing.dart';
 
 import '../../../app/routes/app_router.dart';
 import '../../../core/services/app_mode_service.dart';
@@ -19,7 +21,7 @@ class RoleSelectionSheet extends StatelessWidget {
       return showDialog<AppMode>(
         context: context,
         builder: (ctx) => const Dialog(
-          backgroundColor: Colors.transparent,
+          backgroundColor: AppColors.transparent,
           insetPadding: EdgeInsets.all(24),
           child: RoleSelectionSheet(),
         ),
@@ -28,7 +30,7 @@ class RoleSelectionSheet extends StatelessWidget {
     return showModalBottomSheet<AppMode>(
       context: context,
       isScrollControlled: true,
-      backgroundColor: Colors.transparent,
+      backgroundColor: AppColors.transparent,
       builder: (ctx) => const RoleSelectionSheet(),
     );
   }
@@ -108,14 +110,21 @@ class RoleSelectionSheet extends StatelessWidget {
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
         title: const Row(
           children: [
-            Icon(Icons.lock_outline, color: Color(0xFFFF5247)),
-            SizedBox(width: 10),
-            Text('Admin Sign In Required', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+            Icon(Icons.lock_outline, color: AppColors.primary),
+            AppSpacing.h10,
+            Text(
+              'Admin Sign In Required',
+              style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+            ),
           ],
         ),
         content: const Text(
           'Access to the store management dashboard requires an authenticated Administrator account. Would you like to sign in as Admin?',
-          style: TextStyle(fontSize: 14, color: Color(0xFF475569), height: 1.4),
+          style: TextStyle(
+            fontSize: 14,
+            color: AppColors.slate600,
+            height: 1.4,
+          ),
         ),
         actions: [
           TextButton(
@@ -124,9 +133,11 @@ class RoleSelectionSheet extends StatelessWidget {
           ),
           ElevatedButton(
             style: ElevatedButton.styleFrom(
-              backgroundColor: const Color(0xFFFF5247),
-              foregroundColor: Colors.white,
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+              backgroundColor: AppColors.primary,
+              foregroundColor: AppColors.white,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(10),
+              ),
             ),
             onPressed: () {
               Navigator.of(ctx).pop();
@@ -146,14 +157,21 @@ class RoleSelectionSheet extends StatelessWidget {
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
         title: const Row(
           children: [
-            Icon(Icons.badge_outlined, color: Color(0xFF3D38D9)),
-            SizedBox(width: 10),
-            Text('Employee Sign In Required', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+            Icon(Icons.badge_outlined, color: AppColors.secondary),
+            AppSpacing.h10,
+            Text(
+              'Employee Sign In Required',
+              style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+            ),
           ],
         ),
         content: const Text(
           'Access to the order processing and packing portal requires staff credentials. Would you like to sign in as Employee?',
-          style: TextStyle(fontSize: 14, color: Color(0xFF475569), height: 1.4),
+          style: TextStyle(
+            fontSize: 14,
+            color: AppColors.slate600,
+            height: 1.4,
+          ),
         ),
         actions: [
           TextButton(
@@ -162,9 +180,11 @@ class RoleSelectionSheet extends StatelessWidget {
           ),
           ElevatedButton(
             style: ElevatedButton.styleFrom(
-              backgroundColor: const Color(0xFF3D38D9),
-              foregroundColor: Colors.white,
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+              backgroundColor: AppColors.secondary,
+              foregroundColor: AppColors.white,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(10),
+              ),
             ),
             onPressed: () {
               Navigator.of(ctx).pop();
@@ -189,14 +209,21 @@ class RoleSelectionSheet extends StatelessWidget {
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
         title: const Row(
           children: [
-            Icon(Icons.gpp_bad_outlined, color: Colors.redAccent),
-            SizedBox(width: 10),
-            Text('Access Denied', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+            Icon(Icons.gpp_bad_outlined, color: AppColors.redAccent),
+            AppSpacing.h10,
+            Text(
+              'Access Denied',
+              style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+            ),
           ],
         ),
         content: Text(
           'Your active account ($accountInfo) does not have $roleName privileges. Please switch to an authorized $roleName account to continue.',
-          style: const TextStyle(fontSize: 14, color: Color(0xFF475569), height: 1.4),
+          style: const TextStyle(
+            fontSize: 14,
+            color: AppColors.slate600,
+            height: 1.4,
+          ),
         ),
         actions: [
           TextButton(
@@ -205,8 +232,10 @@ class RoleSelectionSheet extends StatelessWidget {
           ),
           FilledButton.icon(
             style: FilledButton.styleFrom(
-              backgroundColor: const Color(0xFF1E293B),
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+              backgroundColor: AppColors.slate800,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(10),
+              ),
             ),
             onPressed: onSwitchAccount,
             icon: const Icon(Icons.swap_horiz, size: 16),
@@ -226,13 +255,13 @@ class RoleSelectionSheet extends StatelessWidget {
       child: Container(
         width: isDesktop ? 540 : double.infinity,
         decoration: BoxDecoration(
-          color: Colors.white,
+          color: AppColors.white,
           borderRadius: isDesktop
               ? BorderRadius.circular(24)
               : const BorderRadius.vertical(top: Radius.circular(28)),
           boxShadow: const [
             BoxShadow(
-              color: Colors.black12,
+              color: AppColors.black12,
               blurRadius: 24,
               offset: Offset(0, 8),
             ),
@@ -252,7 +281,7 @@ class RoleSelectionSheet extends StatelessWidget {
                     height: 4,
                     margin: const EdgeInsets.only(bottom: 16),
                     decoration: BoxDecoration(
-                      color: Colors.grey.shade300,
+                      color: AppColors.grey.shade300,
                       borderRadius: BorderRadius.circular(2),
                     ),
                   ),
@@ -264,16 +293,16 @@ class RoleSelectionSheet extends StatelessWidget {
                   Container(
                     padding: const EdgeInsets.all(10),
                     decoration: BoxDecoration(
-                      color: const Color(0xFFFF5247).withValues(alpha: 0.1),
+                      color: AppColors.primary.withValues(alpha: 0.1),
                       shape: BoxShape.circle,
                     ),
                     child: const Icon(
                       Icons.switch_account_rounded,
-                      color: Color(0xFFFF5247),
+                      color: AppColors.primary,
                       size: 22,
                     ),
                   ),
-                  const SizedBox(width: 14),
+                  AppSpacing.h14,
                   const Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -283,28 +312,28 @@ class RoleSelectionSheet extends StatelessWidget {
                           style: TextStyle(
                             fontSize: 18,
                             fontWeight: FontWeight.bold,
-                            color: Color(0xFF1E2229),
+                            color: AppColors.textPrimary,
                           ),
                         ),
-                        SizedBox(height: 2),
+                        AppSpacing.v2,
                         Text(
                           'Choose your active portal and workspace',
                           style: TextStyle(
                             fontSize: 12,
-                            color: Color(0xFF64748B),
+                            color: AppColors.slate500,
                           ),
                         ),
                       ],
                     ),
                   ),
                   IconButton(
-                    icon: const Icon(Icons.close, color: Colors.grey),
+                    icon: const Icon(Icons.close, color: AppColors.grey),
                     onPressed: () => Navigator.of(context).pop(),
                   ),
                 ],
               ),
 
-              const SizedBox(height: 20),
+              AppSpacing.v20,
 
               // 1. Shopper / User Role Card
               _AppModeTile(
@@ -320,7 +349,7 @@ class RoleSelectionSheet extends StatelessWidget {
                 onTap: () => Navigator.of(context).pop(AppMode.shopper),
               ),
 
-              const SizedBox(height: 12),
+              AppSpacing.v12,
 
               // 2. Admin Role Card
               _AppModeTile(
@@ -329,14 +358,14 @@ class RoleSelectionSheet extends StatelessWidget {
                 title: 'Admin',
                 subtitle: 'Manage catalog, inventory, categories, banners, orders, and shop settings.',
                 badgeText: 'Store Owners & Admins',
-                badgeColor: const Color(0xFFFF5247),
-                iconBgColor: const Color(0xFFFFEBEA),
-                iconColor: const Color(0xFFFF5247),
+                badgeColor: AppColors.primary,
+                iconBgColor: AppColors.primarySoft,
+                iconColor: AppColors.primary,
                 isActive: activeMode == AppMode.admin,
                 onTap: () => Navigator.of(context).pop(AppMode.admin),
               ),
 
-              const SizedBox(height: 12),
+              AppSpacing.v12,
 
               // 3. Employee Role Card
               _AppModeTile(
@@ -345,23 +374,26 @@ class RoleSelectionSheet extends StatelessWidget {
                 title: 'Employee',
                 subtitle: 'Order packing queue, status updates, fulfillment and staff workflow.',
                 badgeText: 'Store Staff',
-                badgeColor: const Color(0xFF3D38D9),
+                badgeColor: AppColors.secondary,
                 iconBgColor: const Color(0xFFEEF2FF),
-                iconColor: const Color(0xFF3D38D9),
+                iconColor: AppColors.secondary,
                 isActive: activeMode == AppMode.employee,
                 onTap: () => Navigator.of(context).pop(AppMode.employee),
               ),
 
-              const SizedBox(height: 16),
-              const Divider(height: 1, color: Color(0xFFF1F5F9)),
-              const SizedBox(height: 8),
+              AppSpacing.v16,
+              const Divider(height: 1, color: AppColors.slate100),
+              AppSpacing.v8,
 
               Center(
                 child: TextButton.icon(
                   key: const Key('open-full-role-screen-button'),
                   style: TextButton.styleFrom(
-                    foregroundColor: const Color(0xFF64748B),
-                    textStyle: const TextStyle(fontSize: 12, fontWeight: FontWeight.w500),
+                    foregroundColor: AppColors.slate500,
+                    textStyle: const TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w500,
+                    ),
                   ),
                   onPressed: () {
                     Navigator.of(context).pop();
@@ -406,11 +438,11 @@ class _AppModeTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: isActive ? iconBgColor.withValues(alpha: 0.35) : Colors.white,
+      color: isActive ? iconBgColor.withValues(alpha: 0.35) : AppColors.white,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(16),
         side: BorderSide(
-          color: isActive ? iconColor : const Color(0xFFE2E8F0),
+          color: isActive ? iconColor : AppColors.slate200,
           width: isActive ? 2 : 1,
         ),
       ),
@@ -431,7 +463,7 @@ class _AppModeTile extends StatelessWidget {
                 ),
                 child: Icon(icon, color: iconColor, size: 24),
               ),
-              const SizedBox(width: 14),
+              AppSpacing.h14,
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -446,11 +478,14 @@ class _AppModeTile extends StatelessWidget {
                           style: const TextStyle(
                             fontSize: 16,
                             fontWeight: FontWeight.bold,
-                            color: Color(0xFF1E2229),
+                            color: AppColors.textPrimary,
                           ),
                         ),
                         Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 7,
+                            vertical: 2,
+                          ),
                           decoration: BoxDecoration(
                             color: badgeColor.withValues(alpha: 0.12),
                             borderRadius: BorderRadius.circular(6),
@@ -466,19 +501,19 @@ class _AppModeTile extends StatelessWidget {
                         ),
                       ],
                     ),
-                    const SizedBox(height: 4),
+                    AppSpacing.v4,
                     Text(
                       subtitle,
                       style: const TextStyle(
                         fontSize: 12,
-                        color: Color(0xFF64748B),
+                        color: AppColors.slate500,
                         height: 1.35,
                       ),
                     ),
                   ],
                 ),
               ),
-              const SizedBox(width: 8),
+              AppSpacing.h8,
               if (isActive)
                 Container(
                   padding: const EdgeInsets.all(4),
@@ -486,10 +521,14 @@ class _AppModeTile extends StatelessWidget {
                     color: iconColor,
                     shape: BoxShape.circle,
                   ),
-                  child: const Icon(Icons.check, size: 14, color: Colors.white),
+                  child: const Icon(
+                    Icons.check,
+                    size: 14,
+                    color: AppColors.white,
+                  ),
                 )
               else
-                Icon(Icons.chevron_right, color: Colors.grey.shade400),
+                Icon(Icons.chevron_right, color: AppColors.grey.shade400),
             ],
           ),
         ),

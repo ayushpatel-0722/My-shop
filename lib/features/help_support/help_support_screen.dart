@@ -1,6 +1,8 @@
-import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:myshop/app/l10n/app_localizations.dart';
+import 'package:myshop/core/constants/app_colors.dart';
+import 'package:myshop/core/constants/app_spacing.dart';
 
 import '../../app/routes/app_router.dart';
 import '../../app/theme/app_theme.dart';
@@ -58,11 +60,11 @@ class _HelpSupportScreenState extends State<HelpSupportScreen> {
           AppLocalizations.of(context).helpSupport,
           style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 19),
         ),
-        backgroundColor: Colors.white,
+        backgroundColor: AppColors.white,
         elevation: 0,
         scrolledUnderElevation: 1,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back, color: Color(0xFF1E2229)),
+          icon: const Icon(Icons.arrow_back, color: AppColors.textPrimary),
           onPressed: () => context.pop(),
         ),
         actions: [
@@ -71,8 +73,8 @@ class _HelpSupportScreenState extends State<HelpSupportScreen> {
             padding: const EdgeInsets.only(right: 8.0),
             child: TextButton.icon(
               style: TextButton.styleFrom(
-                foregroundColor: const Color(0xFFFF5247),
-                backgroundColor: const Color(0xFFFFEBEA),
+                foregroundColor: AppColors.primary,
+                backgroundColor: AppColors.primarySoft,
                 padding: const EdgeInsets.symmetric(
                   horizontal: 12,
                   vertical: 6,
@@ -100,9 +102,9 @@ class _HelpSupportScreenState extends State<HelpSupportScreen> {
           // Search Field
           Container(
             decoration: BoxDecoration(
-              color: Colors.white,
+              color: AppColors.white,
               borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: const Color(0xFFE5E7EB)),
+              border: Border.all(color: AppColors.gray200),
               boxShadow: const [
                 BoxShadow(
                   color: Color.fromRGBO(0, 0, 0, 0.02),
@@ -114,16 +116,15 @@ class _HelpSupportScreenState extends State<HelpSupportScreen> {
             child: TextField(
               controller: _searchCtrl,
               decoration: InputDecoration(
-                hintText: AppLocalizations.of(
-                  context,
-                ).searchFaqsOrdersReturnsPayments,
+                hintText: AppLocalizations.of(context)
+                    .searchFaqsOrdersReturnsPayments,
                 hintStyle: const TextStyle(
                   fontSize: 13,
-                  color: Color(0xFF9CA3AF),
+                  color: AppColors.gray400,
                 ),
                 prefixIcon: const Icon(
                   Icons.search_rounded,
-                  color: Color(0xFF6B7280),
+                  color: AppColors.gray500,
                   size: 22,
                 ),
                 suffixIcon: _searchQuery.isNotEmpty
@@ -131,7 +132,7 @@ class _HelpSupportScreenState extends State<HelpSupportScreen> {
                         icon: const Icon(
                           Icons.clear,
                           size: 18,
-                          color: Color(0xFF9CA3AF),
+                          color: AppColors.gray400,
                         ),
                         onPressed: () => _searchCtrl.clear(),
                       )
@@ -144,7 +145,7 @@ class _HelpSupportScreenState extends State<HelpSupportScreen> {
               ),
             ),
           ),
-          const SizedBox(height: 14),
+          AppSpacing.v14,
 
           // Categories Horizontal Filter
           SingleChildScrollView(
@@ -160,9 +161,7 @@ class _HelpSupportScreenState extends State<HelpSupportScreen> {
                     avatar: Icon(
                       cat.icon,
                       size: 16,
-                      color: isSelected
-                          ? Colors.white
-                          : const Color(0xFF6B7280),
+                      color: isSelected ? AppColors.white : AppColors.gray500,
                     ),
                     label: Text(
                       faqCategoryLabel(cat),
@@ -172,12 +171,12 @@ class _HelpSupportScreenState extends State<HelpSupportScreen> {
                             ? FontWeight.bold
                             : FontWeight.w500,
                         color: isSelected
-                            ? Colors.white
+                            ? AppColors.white
                             : const Color(0xFF374151),
                       ),
                     ),
-                    backgroundColor: Colors.white,
-                    selectedColor: const Color(0xFFFF5247),
+                    backgroundColor: AppColors.white,
+                    selectedColor: AppColors.primary,
                     padding: const EdgeInsets.symmetric(
                       horizontal: 4,
                       vertical: 2,
@@ -186,8 +185,8 @@ class _HelpSupportScreenState extends State<HelpSupportScreen> {
                       borderRadius: BorderRadius.circular(20),
                       side: BorderSide(
                         color: isSelected
-                            ? const Color(0xFFFF5247)
-                            : const Color(0xFFE5E7EB),
+                            ? AppColors.primary
+                            : AppColors.gray200,
                       ),
                     ),
                     onSelected: (_) {
@@ -198,7 +197,7 @@ class _HelpSupportScreenState extends State<HelpSupportScreen> {
               }).toList(),
             ),
           ),
-          const SizedBox(height: 18),
+          AppSpacing.v18,
 
           // Quick Actions Banner
           Container(
@@ -217,16 +216,16 @@ class _HelpSupportScreenState extends State<HelpSupportScreen> {
                 Container(
                   padding: const EdgeInsets.all(10),
                   decoration: const BoxDecoration(
-                    color: Color(0xFFFF5247),
+                    color: AppColors.primary,
                     shape: BoxShape.circle,
                   ),
                   child: const Icon(
                     Icons.contact_support_rounded,
-                    color: Colors.white,
+                    color: AppColors.white,
                     size: 22,
                   ),
                 ),
-                const SizedBox(width: 12),
+                AppSpacing.h12,
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -236,17 +235,16 @@ class _HelpSupportScreenState extends State<HelpSupportScreen> {
                         style: const TextStyle(
                           fontSize: 14,
                           fontWeight: FontWeight.bold,
-                          color: Color(0xFF1E2229),
+                          color: AppColors.textPrimary,
                         ),
                       ),
-                      const SizedBox(height: 2),
+                      AppSpacing.v2,
                       Text(
-                        AppLocalizations.of(
-                          context,
-                        ).submitASupportQueryDirectlyToOurTeam,
+                        AppLocalizations.of(context)
+                            .submitASupportQueryDirectlyToOurTeam,
                         style: const TextStyle(
                           fontSize: 12,
-                          color: Color(0xFF6B7280),
+                          color: AppColors.gray500,
                         ),
                       ),
                     ],
@@ -254,8 +252,8 @@ class _HelpSupportScreenState extends State<HelpSupportScreen> {
                 ),
                 ElevatedButton(
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFFFF5247),
-                    foregroundColor: Colors.white,
+                    backgroundColor: AppColors.primary,
+                    foregroundColor: AppColors.white,
                     padding: const EdgeInsets.symmetric(
                       horizontal: 14,
                       vertical: 8,
@@ -277,7 +275,7 @@ class _HelpSupportScreenState extends State<HelpSupportScreen> {
               ],
             ),
           ),
-          const SizedBox(height: 20),
+          AppSpacing.v20,
 
           // Section Title
           Row(
@@ -287,17 +285,17 @@ class _HelpSupportScreenState extends State<HelpSupportScreen> {
                 style: const TextStyle(
                   fontSize: 16,
                   fontWeight: FontWeight.bold,
-                  color: Color(0xFF1E2229),
+                  color: AppColors.textPrimary,
                 ),
               ),
               const Spacer(),
               Text(
                 AppLocalizations.of(context).items3('${filteredList.length}'),
-                style: const TextStyle(fontSize: 12, color: Color(0xFF9CA3AF)),
+                style: const TextStyle(fontSize: 12, color: AppColors.gray400),
               ),
             ],
           ),
-          const SizedBox(height: 10),
+          AppSpacing.v10,
 
           // FAQ Accordion List
           if (filteredList.isEmpty)
@@ -305,7 +303,7 @@ class _HelpSupportScreenState extends State<HelpSupportScreen> {
               margin: const EdgeInsets.only(top: 20),
               padding: const EdgeInsets.all(28),
               decoration: BoxDecoration(
-                color: Colors.white,
+                color: AppColors.white,
                 borderRadius: BorderRadius.circular(14),
                 border: Border.all(color: const Color(0xFFF0F2F5)),
               ),
@@ -316,7 +314,7 @@ class _HelpSupportScreenState extends State<HelpSupportScreen> {
                     size: 48,
                     color: Color(0xFFD1D5DB),
                   ),
-                  const SizedBox(height: 12),
+                  AppSpacing.v12,
                   Text(
                     AppLocalizations.of(context).noMatchingFaqsFound,
                     style: const TextStyle(
@@ -325,7 +323,7 @@ class _HelpSupportScreenState extends State<HelpSupportScreen> {
                       color: Color(0xFF374151),
                     ),
                   ),
-                  const SizedBox(height: 6),
+                  AppSpacing.v6,
                   Text(
                     AppLocalizations.of(
                       context,
@@ -333,14 +331,14 @@ class _HelpSupportScreenState extends State<HelpSupportScreen> {
                     textAlign: TextAlign.center,
                     style: const TextStyle(
                       fontSize: 13,
-                      color: Color(0xFF6B7280),
+                      color: AppColors.gray500,
                     ),
                   ),
-                  const SizedBox(height: 16),
+                  AppSpacing.v16,
                   ElevatedButton.icon(
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: const Color(0xFFFF5247),
-                      foregroundColor: Colors.white,
+                      backgroundColor: AppColors.primary,
+                      foregroundColor: AppColors.white,
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(10),
                       ),
@@ -356,7 +354,7 @@ class _HelpSupportScreenState extends State<HelpSupportScreen> {
           else
             ...filteredList.map((faq) => _FaqAccordionCard(faq: faq)),
 
-          const SizedBox(height: 28),
+          AppSpacing.v28,
         ],
       ),
     );
@@ -374,7 +372,7 @@ class _FaqAccordionCard extends StatelessWidget {
     return Container(
       margin: const EdgeInsets.only(bottom: 10),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: AppColors.white,
         borderRadius: BorderRadius.circular(12),
         border: Border.all(color: const Color(0xFFF0F2F5)),
         boxShadow: const [
@@ -387,9 +385,9 @@ class _FaqAccordionCard extends StatelessWidget {
       ),
       child: Theme(
         data: Theme.of(context).copyWith(
-          dividerColor: Colors.transparent,
-          splashColor: Colors.transparent,
-          highlightColor: Colors.transparent,
+          dividerColor: AppColors.transparent,
+          splashColor: AppColors.transparent,
+          highlightColor: AppColors.transparent,
         ),
         child: ExpansionTile(
           tilePadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
@@ -400,26 +398,22 @@ class _FaqAccordionCard extends StatelessWidget {
               color: const Color(0xFFF9FAFB),
               borderRadius: BorderRadius.circular(8),
             ),
-            child: Icon(
-              faq.category.icon,
-              color: const Color(0xFFFF5247),
-              size: 20,
-            ),
+            child: Icon(faq.category.icon, color: AppColors.primary, size: 20),
           ),
           title: Text(
             faq.question,
             style: const TextStyle(
               fontSize: 14,
               fontWeight: FontWeight.w600,
-              color: Color(0xFF1E2229),
+              color: AppColors.textPrimary,
               height: 1.3,
             ),
           ),
-          iconColor: const Color(0xFFFF5247),
-          collapsedIconColor: const Color(0xFF9CA3AF),
+          iconColor: AppColors.primary,
+          collapsedIconColor: AppColors.gray400,
           children: [
             const Divider(height: 1, color: Color(0xFFF3F4F6)),
-            const SizedBox(height: 12),
+            AppSpacing.v12,
             Container(
               width: double.infinity,
               padding: const EdgeInsets.all(12),
@@ -431,7 +425,7 @@ class _FaqAccordionCard extends StatelessWidget {
                 faq.answer,
                 style: const TextStyle(
                   fontSize: 13,
-                  color: Color(0xFF4B5563),
+                  color: AppColors.gray600,
                   height: 1.5,
                 ),
               ),
