@@ -76,6 +76,7 @@ dependencies:
   path: ^1.9.1
   geolocator: ^14.0.1
   geocoding: ^5.0.1
+  http: ^1.6.0
 
 dev_dependencies:
   flutter_test:

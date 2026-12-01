@@ -1,6 +1,7 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:myshop/app/l10n/app_localizations.dart';
 import 'package:myshop/core/constants/app_colors.dart';
 import 'package:myshop/core/constants/app_spacing.dart';
 
@@ -108,19 +109,19 @@ class RoleSelectionSheet extends StatelessWidget {
       context: context,
       builder: (ctx) => AlertDialog(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
-        title: const Row(
+        title: Row(
           children: [
-            Icon(Icons.lock_outline, color: AppColors.primary),
+            const Icon(Icons.lock_outline, color: AppColors.primary),
             AppSpacing.h10,
             Text(
-              'Admin Sign In Required',
-              style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+              AppLocalizations.of(context).adminSignInRequired,
+              style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
             ),
           ],
         ),
-        content: const Text(
-          'Access to the store management dashboard requires an authenticated Administrator account. Would you like to sign in as Admin?',
-          style: TextStyle(
+        content: Text(
+          AppLocalizations.of(context).adminSignInBody,
+          style: const TextStyle(
             fontSize: 14,
             color: AppColors.slate600,
             height: 1.4,
@@ -129,7 +130,7 @@ class RoleSelectionSheet extends StatelessWidget {
         actions: [
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(),
-            child: const Text('Cancel'),
+            child: Text(AppLocalizations.of(context).cancel),
           ),
           ElevatedButton(
             style: ElevatedButton.styleFrom(
@@ -143,7 +144,7 @@ class RoleSelectionSheet extends StatelessWidget {
               Navigator.of(ctx).pop();
               context.push(AppRoutes.adminLogin);
             },
-            child: const Text('Sign In as Admin'),
+            child: Text(AppLocalizations.of(context).signInAsAdmin),
           ),
         ],
       ),
@@ -155,19 +156,19 @@ class RoleSelectionSheet extends StatelessWidget {
       context: context,
       builder: (ctx) => AlertDialog(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
-        title: const Row(
+        title: Row(
           children: [
-            Icon(Icons.badge_outlined, color: AppColors.secondary),
+            const Icon(Icons.badge_outlined, color: AppColors.secondary),
             AppSpacing.h10,
             Text(
-              'Employee Sign In Required',
-              style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+              AppLocalizations.of(context).employeeSignInRequired,
+              style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
             ),
           ],
         ),
-        content: const Text(
-          'Access to the order processing and packing portal requires staff credentials. Would you like to sign in as Employee?',
-          style: TextStyle(
+        content: Text(
+          AppLocalizations.of(context).employeeSignInBody,
+          style: const TextStyle(
             fontSize: 14,
             color: AppColors.slate600,
             height: 1.4,
@@ -176,7 +177,7 @@ class RoleSelectionSheet extends StatelessWidget {
         actions: [
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(),
-            child: const Text('Cancel'),
+            child: Text(AppLocalizations.of(context).cancel),
           ),
           ElevatedButton(
             style: ElevatedButton.styleFrom(
@@ -190,7 +191,7 @@ class RoleSelectionSheet extends StatelessWidget {
               Navigator.of(ctx).pop();
               context.push(AppRoutes.employeeLogin);
             },
-            child: const Text('Sign In as Staff'),
+            child: Text(AppLocalizations.of(context).signInAsStaff),
           ),
         ],
       ),
@@ -207,18 +208,18 @@ class RoleSelectionSheet extends StatelessWidget {
       context: context,
       builder: (ctx) => AlertDialog(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
-        title: const Row(
+        title: Row(
           children: [
-            Icon(Icons.gpp_bad_outlined, color: AppColors.redAccent),
+            const Icon(Icons.gpp_bad_outlined, color: AppColors.redAccent),
             AppSpacing.h10,
             Text(
-              'Access Denied',
-              style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+              AppLocalizations.of(context).accessDeniedTitle,
+              style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
             ),
           ],
         ),
         content: Text(
-          'Your active account ($accountInfo) does not have $roleName privileges. Please switch to an authorized $roleName account to continue.',
+          AppLocalizations.of(context).accessDeniedBody(accountInfo, roleName),
           style: const TextStyle(
             fontSize: 14,
             color: AppColors.slate600,
@@ -228,7 +229,7 @@ class RoleSelectionSheet extends StatelessWidget {
         actions: [
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(),
-            child: const Text('Cancel'),
+            child: Text(AppLocalizations.of(context).cancel),
           ),
           FilledButton.icon(
             style: FilledButton.styleFrom(
@@ -239,7 +240,7 @@ class RoleSelectionSheet extends StatelessWidget {
             ),
             onPressed: onSwitchAccount,
             icon: const Icon(Icons.swap_horiz, size: 16),
-            label: const Text('Switch Account'),
+            label: Text(AppLocalizations.of(context).switchAccount),
           ),
         ],
       ),
@@ -303,13 +304,13 @@ class RoleSelectionSheet extends StatelessWidget {
                     ),
                   ),
                   AppSpacing.h14,
-                  const Expanded(
+                  Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          'Select App Mode',
-                          style: TextStyle(
+                          AppLocalizations.of(context).selectAppMode,
+                          style: const TextStyle(
                             fontSize: 18,
                             fontWeight: FontWeight.bold,
                             color: AppColors.textPrimary,
@@ -317,8 +318,8 @@ class RoleSelectionSheet extends StatelessWidget {
                         ),
                         AppSpacing.v2,
                         Text(
-                          'Choose your active portal and workspace',
-                          style: TextStyle(
+                          AppLocalizations.of(context).chooseWorkspace,
+                          style: const TextStyle(
                             fontSize: 12,
                             color: AppColors.slate500,
                           ),
@@ -339,8 +340,8 @@ class RoleSelectionSheet extends StatelessWidget {
               _AppModeTile(
                 key: const Key('mode-tile-shopper'),
                 icon: Icons.shopping_bag_outlined,
-                title: 'Shopper / User',
-                subtitle: 'Browse products, search, add to cart, checkout, and track orders.',
+                title: AppLocalizations.of(context).roleShopperUser,
+                subtitle: AppLocalizations.of(context).roleShopperDesc,
                 badgeText: 'Default Experience',
                 badgeColor: const Color(0xFF0F766E),
                 iconBgColor: const Color(0xFFE6FFFA),
@@ -355,8 +356,8 @@ class RoleSelectionSheet extends StatelessWidget {
               _AppModeTile(
                 key: const Key('mode-tile-admin'),
                 icon: Icons.admin_panel_settings_outlined,
-                title: 'Admin',
-                subtitle: 'Manage catalog, inventory, categories, banners, orders, and shop settings.',
+                title: AppLocalizations.of(context).admin,
+                subtitle: AppLocalizations.of(context).roleAdminDesc,
                 badgeText: 'Store Owners & Admins',
                 badgeColor: AppColors.primary,
                 iconBgColor: AppColors.primarySoft,
@@ -371,8 +372,8 @@ class RoleSelectionSheet extends StatelessWidget {
               _AppModeTile(
                 key: const Key('mode-tile-employee'),
                 icon: Icons.badge_outlined,
-                title: 'Employee',
-                subtitle: 'Order packing queue, status updates, fulfillment and staff workflow.',
+                title: AppLocalizations.of(context).authRoleEmployee,
+                subtitle: AppLocalizations.of(context).roleEmployeeDesc,
                 badgeText: 'Store Staff',
                 badgeColor: AppColors.secondary,
                 iconBgColor: const Color(0xFFEEF2FF),
@@ -400,7 +401,7 @@ class RoleSelectionSheet extends StatelessWidget {
                     context.push(AppRoutes.role);
                   },
                   icon: const Icon(Icons.fullscreen_rounded, size: 16),
-                  label: const Text('Open full-screen role selector'),
+                  label: Text(AppLocalizations.of(context).openRoleSelector),
                 ),
               ),
             ],

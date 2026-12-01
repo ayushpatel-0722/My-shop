@@ -14,6 +14,7 @@ import '../../../core/utils/responsive_extensions.dart';
 import '../../../core/widgets/modern_card.dart';
 import '../../../core/widgets/modern_shimmer.dart';
 import '../admin_shell.dart';
+import 'delivery_slabs_section.dart';
 
 /// Pincode → delivery charge mapping, with full-screen CRUD and bulk CSV import.
 class AdminDeliveryChargesScreen extends StatefulWidget {
@@ -56,6 +57,14 @@ class _AdminDeliveryChargesScreenState
       ],
       child: Column(
         children: [
+          // Distance-based pricing (the newer way); the pincode list below is
+          // used for shops that have not set any distance slabs.
+          ConstrainedBox(
+            constraints: BoxConstraints(
+              maxHeight: MediaQuery.sizeOf(context).height * 0.55,
+            ),
+            child: const SingleChildScrollView(child: DeliverySlabsSection()),
+          ),
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
             child: TextField(

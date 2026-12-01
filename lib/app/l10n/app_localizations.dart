@@ -1675,13 +1675,13 @@ abstract class AppLocalizations {
   /// No description provided for @homeDelivery.
   ///
   /// In en, this message translates to:
-  /// **'Home Delivery'**
+  /// **'Delivery'**
   String get homeDelivery;
 
   /// No description provided for @homeDelivery2.
   ///
   /// In en, this message translates to:
-  /// **'Home delivery'**
+  /// **'Delivery'**
   String get homeDelivery2;
 
   /// No description provided for @houseFlatFloorNo.
@@ -2131,14 +2131,248 @@ abstract class AppLocalizations {
   /// No description provided for @noSavedAddressesYet.
   ///
   /// In en, this message translates to:
-  /// **'No saved addresses yet'**
+  /// **'No saved addresses yet. Use Add Location to save one.'**
   String get noSavedAddressesYet;
+
+  /// No description provided for @addressLimitReached.
+  ///
+  /// In en, this message translates to:
+  /// **'You can save a maximum of 3 addresses.'**
+  String get addressLimitReached;
+
+  /// No description provided for @editProfile.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit Profile'**
+  String get editProfile;
+
+  /// No description provided for @editProfileSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Name, mobile, email and photo'**
+  String get editProfileSubtitle;
+
+  /// No description provided for @profileUpdated.
+  ///
+  /// In en, this message translates to:
+  /// **'Profile updated successfully.'**
+  String get profileUpdated;
+
+  /// No description provided for @profileUpdateFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not update your profile. Please try again.'**
+  String get profileUpdateFailed;
+
+  /// No description provided for @profileNameRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Please enter your name (at least 2 characters).'**
+  String get profileNameRequired;
+
+  /// No description provided for @profilePhoneInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Please enter a valid 10-digit mobile number.'**
+  String get profilePhoneInvalid;
+
+  /// No description provided for @profileEmailInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Please enter a valid email address.'**
+  String get profileEmailInvalid;
+
+  /// No description provided for @profileLoginNumberLocked.
+  ///
+  /// In en, this message translates to:
+  /// **'This is your login number, so it can\'t be changed here.'**
+  String get profileLoginNumberLocked;
+
+  /// No description provided for @profileLoginEmailLocked.
+  ///
+  /// In en, this message translates to:
+  /// **'This is your sign-in email, so it can\'t be changed here.'**
+  String get profileLoginEmailLocked;
+
+  /// No description provided for @profileLoginRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Please log in to edit your profile.'**
+  String get profileLoginRequired;
+
+  /// No description provided for @profilePhoneRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Please enter your mobile number.'**
+  String get profilePhoneRequired;
+
+  /// No description provided for @profileEmailReadOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'Your registered email can\'t be changed.'**
+  String get profileEmailReadOnly;
 
   /// No description provided for @noShopsAvailable.
   ///
   /// In en, this message translates to:
-  /// **'No shops available'**
+  /// **'No shops are available right now. Please check back soon.'**
   String get noShopsAvailable;
+
+  /// No description provided for @voucherCodeCopiedSuccessfully.
+  ///
+  /// In en, this message translates to:
+  /// **'Voucher code copied successfully.'**
+  String get voucherCodeCopiedSuccessfully;
+
+  /// No description provided for @deliveryDistance.
+  ///
+  /// In en, this message translates to:
+  /// **'Delivery Distance'**
+  String get deliveryDistance;
+
+  /// No description provided for @deliveryCalculating.
+  ///
+  /// In en, this message translates to:
+  /// **'Calculating delivery charge…'**
+  String get deliveryCalculating;
+
+  /// No description provided for @deliveryNoShopLocation.
+  ///
+  /// In en, this message translates to:
+  /// **'This shop\'s location is not set, so the delivery charge cannot be worked out. Please choose self pickup or contact the shop.'**
+  String get deliveryNoShopLocation;
+
+  /// No description provided for @deliveryNoCustomerLocation.
+  ///
+  /// In en, this message translates to:
+  /// **'We could not find this address on the map. Please edit the address or use your current location.'**
+  String get deliveryNoCustomerLocation;
+
+  /// No description provided for @deliveryRouteUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'The road distance could not be worked out right now. Check your connection and try again.'**
+  String get deliveryRouteUnavailable;
+
+  /// No description provided for @deliveryDistanceValue.
+  ///
+  /// In en, this message translates to:
+  /// **'{km} km'**
+  String deliveryDistanceValue(String km);
+
+  /// No description provided for @deliveryOutOfRange.
+  ///
+  /// In en, this message translates to:
+  /// **'This address is {km} km away, beyond this shop\'s delivery range.'**
+  String deliveryOutOfRange(String km);
+
+  /// No description provided for @slabsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Distance-based delivery charges'**
+  String get slabsTitle;
+
+  /// No description provided for @slabsSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delivery charge by road distance from your shop to the customer.'**
+  String get slabsSubtitle;
+
+  /// No description provided for @slabsAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Add distance slab'**
+  String get slabsAdd;
+
+  /// No description provided for @slabsEditTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit distance slab'**
+  String get slabsEditTitle;
+
+  /// No description provided for @slabsDistanceLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Distance (km)'**
+  String get slabsDistanceLabel;
+
+  /// No description provided for @slabsChargeLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Delivery charge (₹)'**
+  String get slabsChargeLabel;
+
+  /// No description provided for @slabsErrDistance.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a distance above 0'**
+  String get slabsErrDistance;
+
+  /// No description provided for @slabsErrCharge.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a charge of 0 or more'**
+  String get slabsErrCharge;
+
+  /// No description provided for @slabsErrDuplicate.
+  ///
+  /// In en, this message translates to:
+  /// **'This distance already has a slab'**
+  String get slabsErrDuplicate;
+
+  /// No description provided for @slabsSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Delivery rates saved'**
+  String get slabsSaved;
+
+  /// No description provided for @slabsSaveFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not save the delivery rates. Please try again.'**
+  String get slabsSaveFailed;
+
+  /// No description provided for @slabsSaveStarter.
+  ///
+  /// In en, this message translates to:
+  /// **'Save these rates'**
+  String get slabsSaveStarter;
+
+  /// No description provided for @slabsNotSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Not saved yet: customers are still charged by pincode until you save these rates.'**
+  String get slabsNotSaved;
+
+  /// No description provided for @slabsRangeNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Between two distances the charge is worked out proportionally. Beyond the last distance, delivery is not available.'**
+  String get slabsRangeNote;
+
+  /// No description provided for @slabsDeleteTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete this slab?'**
+  String get slabsDeleteTitle;
+
+  /// No description provided for @slabsNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No distance slabs. Customers are charged by pincode.'**
+  String get slabsNone;
+
+  /// No description provided for @addLocation.
+  ///
+  /// In en, this message translates to:
+  /// **'Add Location'**
+  String get addLocation;
+
+  /// No description provided for @slabsUpTo.
+  ///
+  /// In en, this message translates to:
+  /// **'Up to {km} km'**
+  String slabsUpTo(String km);
 
   /// No description provided for @noShopsRegisteredYet.
   ///
@@ -3085,7 +3319,7 @@ abstract class AppLocalizations {
   /// No description provided for @thisShopDoesNotOfferHomeDelivery.
   ///
   /// In en, this message translates to:
-  /// **'This shop does not offer home delivery'**
+  /// **'This shop does not offer delivery'**
   String get thisShopDoesNotOfferHomeDelivery;
 
   /// No description provided for @thisStoreHasNoProductsYet.
@@ -6968,7 +7202,7 @@ abstract class AppLocalizations {
   /// No description provided for @homeDeliveryAvailableNoMinOrder.
   ///
   /// In en, this message translates to:
-  /// **'Home Delivery available • No min order'**
+  /// **'Delivery available • No min order'**
   String get homeDeliveryAvailableNoMinOrder;
 
   /// No description provided for @storefrontService.
@@ -7262,7 +7496,7 @@ abstract class AppLocalizations {
   ///
   ///
   /// In en, this message translates to:
-  /// **'Home Delivery available • Min order {minorderformatted}'**
+  /// **'Delivery available • Min order {minorderformatted}'**
   String homeDeliveryAvailableMinOrder(String minorderformatted);
 
   ///
@@ -7508,7 +7742,7 @@ abstract class AppLocalizations {
   /// No description provided for @shopHomeDelivery.
   ///
   /// In en, this message translates to:
-  /// **'Home delivery'**
+  /// **'Delivery'**
   String get shopHomeDelivery;
 
   /// No description provided for @shopChooseDeliveryOption.
@@ -7696,6 +7930,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Inactive'**
   String get shopStatusInactive;
+
+  /// No description provided for @shopStatusClose.
+  ///
+  /// In en, this message translates to:
+  /// **'Close'**
+  String get shopStatusClose;
+
+  /// No description provided for @shopStatusSwitchHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Active: the shop and its products are shown to shoppers. Close: the shop is hidden from shoppers.'**
+  String get shopStatusSwitchHint;
 
   /// No description provided for @reviewRateProductTitle.
   ///
@@ -9166,6 +9412,624 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Status'**
   String get orderFilterStatus;
+
+  ///
+  ///
+  /// In en, this message translates to:
+  /// **'Items ({count}):'**
+  String cartItemsLabel(String count);
+
+  /// No description provided for @cartDiscountLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Discount:'**
+  String get cartDiscountLabel;
+
+  ///
+  ///
+  /// In en, this message translates to:
+  /// **'{name} requires a minimum quantity of {qty}.'**
+  String cartMinQtyRequires(String name, String qty);
+
+  ///
+  ///
+  /// In en, this message translates to:
+  /// **'{name} is currently unavailable for its minimum required quantity ({qty}).'**
+  String cartMinQtyUnavailable(String name, String qty);
+
+  ///
+  ///
+  /// In en, this message translates to:
+  /// **'Minimum purchase quantity for this product is {qty}.'**
+  String minPurchaseQty(String qty);
+
+  /// No description provided for @removeItemTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove item?'**
+  String get removeItemTitle;
+
+  ///
+  ///
+  /// In en, this message translates to:
+  /// **'Remove \"{name}\" from your cart?'**
+  String removeItemConfirm(String name);
+
+  ///
+  ///
+  /// In en, this message translates to:
+  /// **'{name} removed from cart'**
+  String cartItemRemoved(String name);
+
+  ///
+  ///
+  /// In en, this message translates to:
+  /// **'{name} saved to your wishlist'**
+  String cartItemSavedWishlist(String name);
+
+  /// No description provided for @orderSummaryTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Order Summary'**
+  String get orderSummaryTitle;
+
+  /// No description provided for @payOnDeliveryPickup.
+  ///
+  /// In en, this message translates to:
+  /// **'Pay on Delivery / Pickup'**
+  String get payOnDeliveryPickup;
+
+  /// No description provided for @payOnDeliveryNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Pay via Cash or UPI when your order is delivered or at store counter. Store admin will verify and record the payment receipt upon delivery/pickup.'**
+  String get payOnDeliveryNote;
+
+  /// No description provided for @safeSecureCheckout.
+  ///
+  /// In en, this message translates to:
+  /// **'100% Safe & Secure Checkout'**
+  String get safeSecureCheckout;
+
+  /// No description provided for @trackableDelivery.
+  ///
+  /// In en, this message translates to:
+  /// **'Trackable Direct Store Delivery'**
+  String get trackableDelivery;
+
+  /// No description provided for @verifiedQualityProducts.
+  ///
+  /// In en, this message translates to:
+  /// **'Verified Quality Products'**
+  String get verifiedQualityProducts;
+
+  ///
+  ///
+  /// In en, this message translates to:
+  /// **'Minimum order value for delivery is ₹{amount}. Please add more products to continue.'**
+  String minOrderValueMsg(String amount);
+
+  ///
+  ///
+  /// In en, this message translates to:
+  /// **'({price} each)'**
+  String priceEachSuffix(String price);
+
+  /// No description provided for @reviewOrderedItemsDelivery.
+  ///
+  /// In en, this message translates to:
+  /// **'Review Ordered Items & Store Delivery'**
+  String get reviewOrderedItemsDelivery;
+
+  /// No description provided for @paymentTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Payment'**
+  String get paymentTitle;
+
+  /// No description provided for @cancelOrderTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel Order?'**
+  String get cancelOrderTitle;
+
+  /// No description provided for @cancelOrderConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Are you sure you want to cancel this order?'**
+  String get cancelOrderConfirm;
+
+  /// No description provided for @keepOrder.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep Order'**
+  String get keepOrder;
+
+  /// No description provided for @yesCancelOrder.
+  ///
+  /// In en, this message translates to:
+  /// **'Yes, Cancel Order'**
+  String get yesCancelOrder;
+
+  ///
+  ///
+  /// In en, this message translates to:
+  /// **'Order {ref} cancelled successfully.'**
+  String orderCancelledSuccess(String ref);
+
+  /// No description provided for @unableLoadOrders.
+  ///
+  /// In en, this message translates to:
+  /// **'Unable to load orders'**
+  String get unableLoadOrders;
+
+  /// No description provided for @tryAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'Try Again'**
+  String get tryAgain;
+
+  /// No description provided for @orderPlacedCaps.
+  ///
+  /// In en, this message translates to:
+  /// **'ORDER PLACED'**
+  String get orderPlacedCaps;
+
+  /// No description provided for @totalAmountCaps.
+  ///
+  /// In en, this message translates to:
+  /// **'TOTAL AMOUNT'**
+  String get totalAmountCaps;
+
+  /// No description provided for @paymentStatusCaps.
+  ///
+  /// In en, this message translates to:
+  /// **'PAYMENT STATUS'**
+  String get paymentStatusCaps;
+
+  /// No description provided for @storeCaps.
+  ///
+  /// In en, this message translates to:
+  /// **'STORE'**
+  String get storeCaps;
+
+  /// No description provided for @cancelledLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancelled'**
+  String get cancelledLabel;
+
+  ///
+  ///
+  /// In en, this message translates to:
+  /// **'Cancelled: {reason}'**
+  String cancelledWithReason(String reason);
+
+  ///
+  ///
+  /// In en, this message translates to:
+  /// **'Qty: {qty}'**
+  String qtyLabel(String qty);
+
+  /// No description provided for @cancelOrderBtn.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel Order'**
+  String get cancelOrderBtn;
+
+  /// No description provided for @inProgress.
+  ///
+  /// In en, this message translates to:
+  /// **'In Progress'**
+  String get inProgress;
+
+  /// No description provided for @rateExperienceItems.
+  ///
+  /// In en, this message translates to:
+  /// **'Rate your experience with these items'**
+  String get rateExperienceItems;
+
+  /// No description provided for @totalAmountLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Total Amount'**
+  String get totalAmountLabel;
+
+  /// No description provided for @unableReorder.
+  ///
+  /// In en, this message translates to:
+  /// **'Unable to re-order right now. Please try again.'**
+  String get unableReorder;
+
+  /// No description provided for @loginToViewOrders.
+  ///
+  /// In en, this message translates to:
+  /// **'Please log in to view your orders.'**
+  String get loginToViewOrders;
+
+  ///
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 order} other{{count} orders}}'**
+  String orderCountPlural(num count);
+
+  /// No description provided for @orderNotFoundMsg.
+  ///
+  /// In en, this message translates to:
+  /// **'We could not locate this order. It might still be synchronizing or belong to another account.'**
+  String get orderNotFoundMsg;
+
+  /// No description provided for @viewAllOrders.
+  ///
+  /// In en, this message translates to:
+  /// **'View All Orders'**
+  String get viewAllOrders;
+
+  ///
+  ///
+  /// In en, this message translates to:
+  /// **'Order #{ref}'**
+  String orderRefTitle(String ref);
+
+  /// No description provided for @storeVendor.
+  ///
+  /// In en, this message translates to:
+  /// **'Store / Vendor'**
+  String get storeVendor;
+
+  /// No description provided for @productNoLongerAvailable.
+  ///
+  /// In en, this message translates to:
+  /// **'This product is no longer available.'**
+  String get productNoLongerAvailable;
+
+  ///
+  ///
+  /// In en, this message translates to:
+  /// **'Ordered Items ({count})'**
+  String orderedItemsTitle(String count);
+
+  /// No description provided for @buyAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'Buy Again'**
+  String get buyAgain;
+
+  /// No description provided for @continueShopping.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue Shopping'**
+  String get continueShopping;
+
+  /// No description provided for @orderTimeline.
+  ///
+  /// In en, this message translates to:
+  /// **'Order Timeline'**
+  String get orderTimeline;
+
+  ///
+  ///
+  /// In en, this message translates to:
+  /// **'Reason: {reason}'**
+  String reasonLabel(String reason);
+
+  /// No description provided for @adminSignInRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Admin Sign In Required'**
+  String get adminSignInRequired;
+
+  /// No description provided for @adminSignInBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Access to the store management dashboard requires an authenticated Administrator account. Would you like to sign in as Admin?'**
+  String get adminSignInBody;
+
+  /// No description provided for @signInAsAdmin.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign In as Admin'**
+  String get signInAsAdmin;
+
+  /// No description provided for @employeeSignInRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Employee Sign In Required'**
+  String get employeeSignInRequired;
+
+  /// No description provided for @employeeSignInBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Access to the order processing and packing portal requires staff credentials. Would you like to sign in as Employee?'**
+  String get employeeSignInBody;
+
+  /// No description provided for @signInAsStaff.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign In as Staff'**
+  String get signInAsStaff;
+
+  /// No description provided for @accessDeniedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Access Denied'**
+  String get accessDeniedTitle;
+
+  ///
+  ///
+  /// In en, this message translates to:
+  /// **'Your active account ({account}) does not have {role} privileges. Please switch to an authorized {role} account to continue.'**
+  String accessDeniedBody(String account, String role);
+
+  /// No description provided for @switchAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'Switch Account'**
+  String get switchAccount;
+
+  /// No description provided for @selectAppMode.
+  ///
+  /// In en, this message translates to:
+  /// **'Select App Mode'**
+  String get selectAppMode;
+
+  /// No description provided for @chooseWorkspace.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose your active portal and workspace'**
+  String get chooseWorkspace;
+
+  /// No description provided for @openRoleSelector.
+  ///
+  /// In en, this message translates to:
+  /// **'Open full-screen role selector'**
+  String get openRoleSelector;
+
+  /// No description provided for @roleShopperUser.
+  ///
+  /// In en, this message translates to:
+  /// **'Shopper / User'**
+  String get roleShopperUser;
+
+  /// No description provided for @roleShopperDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Browse products, search, add to cart, checkout, and track orders.'**
+  String get roleShopperDesc;
+
+  /// No description provided for @roleAdminDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Manage catalog, inventory, categories, banners, orders, and shop settings.'**
+  String get roleAdminDesc;
+
+  /// No description provided for @roleEmployeeDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Order packing queue, status updates, fulfillment and staff workflow.'**
+  String get roleEmployeeDesc;
+
+  /// No description provided for @gpsOffTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'GPS is Turned Off'**
+  String get gpsOffTitle;
+
+  /// No description provided for @gpsOffBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Location services (GPS) are turned off on your device. Please turn on GPS to fetch your accurate current location.'**
+  String get gpsOffBody;
+
+  /// No description provided for @openGpsSettings.
+  ///
+  /// In en, this message translates to:
+  /// **'Open GPS Settings'**
+  String get openGpsSettings;
+
+  /// No description provided for @permissionRequiredTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Permission Required'**
+  String get permissionRequiredTitle;
+
+  /// No description provided for @locPermDeniedForever.
+  ///
+  /// In en, this message translates to:
+  /// **'Location permission is permanently denied. Please grant location access in App Settings to detect your delivery address.'**
+  String get locPermDeniedForever;
+
+  /// No description provided for @openAppSettings.
+  ///
+  /// In en, this message translates to:
+  /// **'Open App Settings'**
+  String get openAppSettings;
+
+  /// No description provided for @locPermDenied.
+  ///
+  /// In en, this message translates to:
+  /// **'Location permission was denied. Please allow location access to fetch your delivery address.'**
+  String get locPermDenied;
+
+  /// No description provided for @confirmDeliveryLocation.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm Delivery Location'**
+  String get confirmDeliveryLocation;
+
+  /// No description provided for @accurateAddressGps.
+  ///
+  /// In en, this message translates to:
+  /// **'Accurate address detected via GPS'**
+  String get accurateAddressGps;
+
+  /// No description provided for @editDetails.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit Details'**
+  String get editDetails;
+
+  /// No description provided for @allowLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow'**
+  String get allowLabel;
+
+  /// No description provided for @productNotAtStore.
+  ///
+  /// In en, this message translates to:
+  /// **'Product Not Available at this Store'**
+  String get productNotAtStore;
+
+  /// No description provided for @productOtherMerchant.
+  ///
+  /// In en, this message translates to:
+  /// **'This product belongs to another merchant catalog.'**
+  String get productOtherMerchant;
+
+  /// No description provided for @backToStore.
+  ///
+  /// In en, this message translates to:
+  /// **'Back to Store'**
+  String get backToStore;
+
+  ///
+  ///
+  /// In en, this message translates to:
+  /// **'Sold by: {name}'**
+  String soldByLabel(String name);
+
+  /// No description provided for @customerReviewsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Customer reviews'**
+  String get customerReviewsTitle;
+
+  ///
+  ///
+  /// In en, this message translates to:
+  /// **'Entered quantity exceeds available stock ({stock}).'**
+  String qtyExceedsStock(String stock);
+
+  /// No description provided for @outOfStockCaps.
+  ///
+  /// In en, this message translates to:
+  /// **'OUT OF STOCK'**
+  String get outOfStockCaps;
+
+  ///
+  ///
+  /// In en, this message translates to:
+  /// **'Searching in {store}'**
+  String searchingInStore(String store);
+
+  /// No description provided for @searchAllStores.
+  ///
+  /// In en, this message translates to:
+  /// **'Search all stores'**
+  String get searchAllStores;
+
+  /// No description provided for @couldNotLoadProducts.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load products. Please try again.'**
+  String get couldNotLoadProducts;
+
+  /// No description provided for @searchInAllStores.
+  ///
+  /// In en, this message translates to:
+  /// **'Search in all stores'**
+  String get searchInAllStores;
+
+  ///
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t open {target}'**
+  String couldntOpenTarget(String target);
+
+  ///
+  ///
+  /// In en, this message translates to:
+  /// **'Voucher \"{code}\" copied to clipboard! Apply at checkout'**
+  String voucherCopied(String code);
+
+  /// No description provided for @tapCopyToApply.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap copy to apply code at checkout'**
+  String get tapCopyToApply;
+
+  /// No description provided for @checkBackPromotions.
+  ///
+  /// In en, this message translates to:
+  /// **'Check back soon for special promotions & discounts'**
+  String get checkBackPromotions;
+
+  ///
+  ///
+  /// In en, this message translates to:
+  /// **'{discount}% OFF'**
+  String discountPercentOff(String discount);
+
+  ///
+  ///
+  /// In en, this message translates to:
+  /// **'{count} Options'**
+  String optionsCountLabel(String count);
+
+  ///
+  ///
+  /// In en, this message translates to:
+  /// **'Save {amount}'**
+  String saveAmountLabel(String amount);
+
+  /// No description provided for @addCaps.
+  ///
+  /// In en, this message translates to:
+  /// **'ADD'**
+  String get addCaps;
+
+  /// No description provided for @trendingCategoryCaps.
+  ///
+  /// In en, this message translates to:
+  /// **'TRENDING CATEGORY'**
+  String get trendingCategoryCaps;
+
+  /// No description provided for @exploreProductsLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Explore Products'**
+  String get exploreProductsLabel;
+
+  /// No description provided for @fromGallery.
+  ///
+  /// In en, this message translates to:
+  /// **'From Gallery'**
+  String get fromGallery;
+
+  /// No description provided for @takePhoto.
+  ///
+  /// In en, this message translates to:
+  /// **'Take Photo'**
+  String get takePhoto;
+
+  /// No description provided for @noImageSelected.
+  ///
+  /// In en, this message translates to:
+  /// **'No image selected'**
+  String get noImageSelected;
+
+  /// No description provided for @reviewsLoadError.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load reviews. Please try again.'**
+  String get reviewsLoadError;
+
+  /// No description provided for @loginToViewNotifications.
+  ///
+  /// In en, this message translates to:
+  /// **'Please log in to view your notifications.'**
+  String get loginToViewNotifications;
 }
 
 class _AppLocalizationsDelegate

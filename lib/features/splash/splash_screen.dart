@@ -11,6 +11,7 @@ import 'package:myshop/core/constants/app_spacing.dart';
 import '../../app/routes/app_router.dart';
 import '../../core/config/environment.dart';
 import '../../core/services/app_mode_service.dart';
+import '../../core/services/auth_session.dart';
 import '../auth/auth_cubit.dart';
 
 /// Modern, attractive splash screen for Bynora.
@@ -142,12 +143,12 @@ class _SplashScreenState extends State<SplashScreen>
 
       if (delay == Duration.zero) {
         if (mounted && !_navigated) {
-          _proceedToShopperHome();
+          _proceedToStartRoute();
         }
       } else {
         _splashTimer = Timer(delay, () {
           if (mounted && !_navigated) {
-            _proceedToShopperHome();
+            _proceedToStartRoute();
           }
         });
       }
@@ -162,6 +163,28 @@ class _SplashScreenState extends State<SplashScreen>
     }
   }
 
+  /// Where the app opens: the side that was active when it was closed (Admin,
+  /// Employee or Shopper), but only when the restored session really belongs
+  /// to that side. Anything else - no session, an expired one, a role that no
+  /// longer matches, an unknown saved value - opens the Shopper app, and the
+  /// router's own guards still decide what a protected screen may show.
+  String _startRoute() {
+    final mode = AppModeService.instance.currentMode;
+    final user = AuthSession.currentUser;
+    if (user != null && !AuthSession.isRestoring) {
+      if (mode == AppMode.admin && user.isAdmin) return AppRoutes.admin;
+      if (mode == AppMode.employee && user.isEmployee) {
+        return employeeHomeFor(user);
+      }
+    }
+    if (mode != AppMode.shopper) {
+      // The saved side is not valid for this session any more: forget it.
+      AppModeService.instance.setMode(AppMode.shopper);
+    }
+    return AppRoutes.home;
+  }
+
+  /// The "Continue to Store" button of the error state: always the shop.
   void _proceedToShopperHome() {
     if (_navigated || !mounted) return;
     _navigated = true;
@@ -170,6 +193,16 @@ class _SplashScreenState extends State<SplashScreen>
       _floatingCtrl.stop();
     } catch (_) {}
     context.go(AppRoutes.home);
+  }
+
+  void _proceedToStartRoute() {
+    if (_navigated || !mounted) return;
+    _navigated = true;
+    _splashTimer?.cancel();
+    try {
+      _floatingCtrl.stop();
+    } catch (_) {}
+    context.go(_startRoute());
   }
 
   @override

@@ -1,6 +1,5 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:geolocator/geolocator.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:myshop/app/l10n/app_localizations.dart';
 import 'package:myshop/core/constants/app_colors.dart';
@@ -48,396 +47,24 @@ class LocationPickerSheet extends StatefulWidget {
 
 class _LocationPickerSheetState extends State<LocationPickerSheet> {
   final _pincodeSearchCtrl = TextEditingController();
-  bool _detectingLocation = false;
+
+  @override
+  void initState() {
+    super.initState();
+    // The list is the account's own, read again each time the sheet opens
+    // (not only what this device remembered).
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      try {
+        context.read<AuthCubit>().refreshAddresses();
+      } catch (_) {}
+    });
+  }
 
   @override
   void dispose() {
     _pincodeSearchCtrl.dispose();
     super.dispose();
-  }
-
-  void _useCurrentLocation() async {
-    if (_detectingLocation) return;
-    setState(() => _detectingLocation = true);
-
-    final result = await LocationService.getCurrentLocationResult();
-
-    if (!mounted) return;
-    setState(() => _detectingLocation = false);
-
-    // 1. Handle Location Service (GPS) disabled
-    if (result.isServiceDisabled) {
-      if (!mounted) return;
-      showDialog(
-        context: context,
-        builder: (ctx) => AlertDialog(
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(16),
-          ),
-          title: const Row(
-            children: [
-              Icon(Icons.location_off_outlined, color: Color(0xFFD46B08)),
-              AppSpacing.h8,
-              Expanded(
-                child: Text(
-                  'GPS is Turned Off',
-                  style: TextStyle(fontSize: 16),
-                ),
-              ),
-            ],
-          ),
-          content: const Text(
-            'Location services (GPS) are turned off on your device. Please turn on GPS to fetch your accurate current location.',
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(ctx),
-              child: const Text('Cancel'),
-            ),
-            FilledButton(
-              onPressed: () {
-                Navigator.pop(ctx);
-                Geolocator.openLocationSettings();
-              },
-              child: const Text('Open GPS Settings'),
-            ),
-          ],
-        ),
-      );
-      return;
-    }
-
-    // 2. Handle Location Permission permanently denied
-    if (result.isPermissionPermanentlyDenied) {
-      if (!mounted) return;
-      showDialog(
-        context: context,
-        builder: (ctx) => AlertDialog(
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(16),
-          ),
-          title: const Row(
-            children: [
-              Icon(Icons.security_outlined, color: AppColors.danger),
-              AppSpacing.h8,
-              Expanded(
-                child: Text(
-                  'Permission Required',
-                  style: TextStyle(fontSize: 16),
-                ),
-              ),
-            ],
-          ),
-          content: const Text(
-            'Location permission is permanently denied. Please grant location access in App Settings to detect your delivery address.',
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(ctx),
-              child: const Text('Cancel'),
-            ),
-            FilledButton(
-              onPressed: () {
-                Navigator.pop(ctx);
-                Geolocator.openAppSettings();
-              },
-              child: const Text('Open App Settings'),
-            ),
-          ],
-        ),
-      );
-      return;
-    }
-
-    // 3. Handle Location Permission denied
-    if (result.isPermissionDenied) {
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showAppToast(
-        SnackBar(
-          content: const Text(
-            'Location permission was denied. Please allow location access to fetch your delivery address.',
-          ),
-          behavior: SnackBarBehavior.floating,
-          action: SnackBarAction(
-            label: 'Allow',
-            onPressed: _useCurrentLocation,
-          ),
-        ),
-      );
-      return;
-    }
-
-    // 4. Handle other errors or timeouts without a fallback address
-    if (!result.isSuccess || result.address == null) {
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showAppToast(
-        SnackBar(
-          content: Text(
-            result.errorMessage ??
-                'Unable to fetch current location. Please try again.',
-          ),
-          behavior: SnackBarBehavior.floating,
-          action: SnackBarAction(
-            label: 'Retry',
-            onPressed: _useCurrentLocation,
-          ),
-        ),
-      );
-      return;
-    }
-
-    // 5. Success: Display address confirmation sheet before saving
-    await _showAddressConfirmationDialog(result.address!);
-  }
-
-  Future<void> _showAddressConfirmationDialog(AddressEntry detected) async {
-    if (!mounted) return;
-    final confirmed = await showModalBottomSheet<AddressEntry>(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: AppColors.transparent,
-      builder: (sheetCtx) {
-        final theme = Theme.of(sheetCtx);
-        final isDark = theme.brightness == Brightness.dark;
-
-        return Container(
-          padding: EdgeInsets.fromLTRB(
-            20,
-            16,
-            20,
-            MediaQuery.of(sheetCtx).viewInsets.bottom + 24,
-          ),
-          decoration: BoxDecoration(
-            color: isDark ? AppColors.textPrimary : AppColors.white,
-            borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
-            boxShadow: const [
-              BoxShadow(
-                color: Color.fromRGBO(0, 0, 0, 0.12),
-                blurRadius: 16,
-                offset: Offset(0, -4),
-              ),
-            ],
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              // Drag handle
-              Center(
-                child: Container(
-                  width: 36,
-                  height: 4,
-                  margin: const EdgeInsets.only(bottom: 16),
-                  decoration: BoxDecoration(
-                    color: isDark ? AppColors.gray600 : const Color(0xFFD1D5DB),
-                    borderRadius: BorderRadius.circular(2),
-                  ),
-                ),
-              ),
-
-              // Title Header
-              Row(
-                children: [
-                  Container(
-                    padding: const EdgeInsets.all(10),
-                    decoration: BoxDecoration(
-                      color: AppColors.primary.withValues(alpha: 0.12),
-                      shape: BoxShape.circle,
-                    ),
-                    child: const Icon(
-                      Icons.location_on_rounded,
-                      color: AppColors.primary,
-                      size: 24,
-                    ),
-                  ),
-                  AppSpacing.h12,
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'Confirm Delivery Location',
-                          style: TextStyle(
-                            fontSize: 17,
-                            fontWeight: FontWeight.bold,
-                            color: isDark
-                                ? AppColors.white
-                                : AppColors.textPrimary,
-                          ),
-                        ),
-                        AppSpacing.v2,
-                        Text(
-                          'Accurate address detected via GPS',
-                          style: TextStyle(
-                            fontSize: 12,
-                            color: isDark
-                                ? AppColors.gray400
-                                : AppColors.gray500,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-
-              AppSpacing.v16,
-
-              // Address Preview Box
-              Container(
-                width: double.infinity,
-                padding: const EdgeInsets.all(16),
-                decoration: BoxDecoration(
-                  color: isDark
-                      ? const Color(0xFF111827)
-                      : const Color(0xFFF9FAFB),
-                  borderRadius: BorderRadius.circular(16),
-                  border: Border.all(
-                    color: isDark ? const Color(0xFF374151) : AppColors.gray200,
-                  ),
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    if (detected.houseNo.isNotEmpty) ...[
-                      Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          const Icon(
-                            Icons.apartment_rounded,
-                            size: 16,
-                            color: AppColors.gray500,
-                          ),
-                          AppSpacing.h8,
-                          Expanded(
-                            child: Text(
-                              detected.houseNo,
-                              style: TextStyle(
-                                fontSize: 15,
-                                fontWeight: FontWeight.bold,
-                                color: isDark
-                                    ? AppColors.white
-                                    : const Color(0xFF111827),
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                      AppSpacing.v6,
-                    ],
-                    Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const Icon(
-                          Icons.near_me_outlined,
-                          size: 16,
-                          color: AppColors.gray500,
-                        ),
-                        AppSpacing.h8,
-                        Expanded(
-                          child: Text(
-                            '${detected.address}, ${detected.city}',
-                            style: TextStyle(
-                              fontSize: 13.5,
-                              fontWeight: FontWeight.w600,
-                              color: isDark
-                                  ? AppColors.gray200
-                                  : const Color(0xFF374151),
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                    AppSpacing.v4,
-                    Padding(
-                      padding: const EdgeInsets.only(left: 24),
-                      child: Text(
-                        '${detected.state} - ${detected.pincode}',
-                        style: TextStyle(
-                          fontSize: 12.5,
-                          fontWeight: FontWeight.w500,
-                          color: isDark ? AppColors.gray400 : AppColors.gray500,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-
-              AppSpacing.v20,
-
-              // Action Buttons
-              Row(
-                children: [
-                  Expanded(
-                    child: OutlinedButton.icon(
-                      onPressed: () async {
-                        Navigator.pop(sheetCtx);
-                        if (!mounted) return;
-                        final edited = await AddEditAddressSheet.show(
-                          context,
-                          initialAddress: detected,
-                        );
-                        if (edited != null && mounted) {
-                          context.read<AuthCubit>().selectActiveAddress(edited);
-                          Navigator.of(context).pop(edited);
-                        }
-                      },
-                      icon: const Icon(Icons.edit_outlined, size: 16),
-                      label: const Text('Edit Details'),
-                      style: OutlinedButton.styleFrom(
-                        padding: const EdgeInsets.symmetric(vertical: 12),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                      ),
-                    ),
-                  ),
-                  AppSpacing.h12,
-                  Expanded(
-                    flex: 1,
-                    child: FilledButton.icon(
-                      key: const Key('confirm-delivery-location-btn'),
-                      onPressed: () => Navigator.pop(sheetCtx, detected),
-                      icon: const Icon(Icons.check_circle_outline, size: 16),
-                      label: const Text('Confirm'),
-                      style: FilledButton.styleFrom(
-                        backgroundColor: AppColors.primary,
-                        foregroundColor: AppColors.white,
-                        padding: const EdgeInsets.symmetric(vertical: 12),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ],
-          ),
-        );
-      },
-    );
-
-    if (confirmed != null && mounted) {
-      final l10n = AppLocalizations.of(context);
-      final scaffoldMessenger = ScaffoldMessenger.of(context);
-      context.read<AuthCubit>().selectActiveAddress(confirmed);
-      Navigator.of(context).pop(confirmed);
-      scaffoldMessenger.hideCurrentSnackBar();
-      scaffoldMessenger.showAppToast(
-        SnackBar(
-          content: Text(
-            l10n.deliveryLocationSetTo(
-              confirmed.shortLocation,
-              confirmed.pincode,
-            ),
-          ),
-          duration: const Duration(seconds: 2),
-          behavior: SnackBarBehavior.floating,
-        ),
-      );
-    }
   }
 
   void _applyPincode(String pincode) {
@@ -490,8 +117,8 @@ class _LocationPickerSheetState extends State<LocationPickerSheet> {
       ScaffoldMessenger.of(context).showAppToast(
         SnackBar(
           content: Text(
-            AppLocalizations.of(context)
-                .maximum3AddressesAllowedPleaseEditOrRemoveAnAddress,
+            key: const Key('address-limit-message'),
+            AppLocalizations.of(context).addressLimitReached,
           ),
           backgroundColor: AppColors.orange,
           behavior: SnackBarBehavior.floating,
@@ -719,30 +346,13 @@ class _LocationPickerSheetState extends State<LocationPickerSheet> {
               padding: const EdgeInsets.fromLTRB(16, 4, 16, 20),
               physics: const BouncingScrollPhysics(),
               children: [
-                // 1. Use Current Location Action
-                _buildActionCard(
-                  icon: Icons.my_location,
-                  iconColor: AppColors.primary,
-                  bgColor: AppColors.primarySoft,
-                  title: AppLocalizations.of(context).useCurrentLocation,
-                  subtitle: _detectingLocation
-                      ? AppLocalizations.of(context)
-                            .detectingYourCurrentLocation
-                      : AppLocalizations.of(context)
-                            .autoDetectViaGpsDeviceNetwork,
-                  isLoading: _detectingLocation,
-                  onTap: _detectingLocation ? null : _useCurrentLocation,
-                ),
-
-                AppSpacing.v10,
-
-                // 2. Add New Address Action
+                // Add Location: a new delivery address.
                 _buildActionCard(
                   key: const Key('location-picker-add-address'),
                   icon: Icons.add_location_alt_outlined,
                   iconColor: AppColors.secondary,
                   bgColor: const Color(0xFFECEBFF),
-                  title: AppLocalizations.of(context).addNewAddress,
+                  title: AppLocalizations.of(context).addLocation,
                   subtitle: addresses.length >= 3
                       ? AppLocalizations.of(context).maximum3AddressesSaved
                       : AppLocalizations.of(context)
@@ -753,7 +363,7 @@ class _LocationPickerSheetState extends State<LocationPickerSheet> {
                   onTap: () => _onAddNewAddress(context, addresses),
                 ),
 
-                if (addresses.isNotEmpty) ...[
+                ...[
                   AppSpacing.v20,
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -778,6 +388,18 @@ class _LocationPickerSheetState extends State<LocationPickerSheet> {
                     ],
                   ),
                   AppSpacing.v10,
+                  if (addresses.isEmpty)
+                    Padding(
+                      key: const Key('location-picker-no-saved'),
+                      padding: const EdgeInsets.symmetric(vertical: 12),
+                      child: Text(
+                        AppLocalizations.of(context).noSavedAddressesYet,
+                        style: const TextStyle(
+                          fontSize: 12.5,
+                          color: AppColors.gray500,
+                        ),
+                      ),
+                    ),
 
                   // List of saved addresses
                   ...addresses.map((addr) {

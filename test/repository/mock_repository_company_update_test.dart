@@ -15,8 +15,6 @@ void main() {
     address: 'Old address',
     category: 'Furniture',
     currency: 'INR',
-    rating: 4.5,
-    reviewCount: 12,
     isVerified: true,
     deliveryTypes: ['self_pickup'],
     minOrderAmount: 500,
@@ -63,35 +61,26 @@ void main() {
     expect(saved.minOrderAmount, 1500);
   });
 
-  test(
-    'identity, password, status and ratings can never be overwritten',
-    () async {
-      // Even if a caller passes a company with tampered protected fields...
-      final tampered = original.copyWith(
-        details: 'Edited',
-        name: 'Hijacked Name',
-        slug: 'hijacked',
-        companyPassword: 'new-password',
-        status: 'suspended',
-        currency: 'USD',
-        rating: 1.0,
-        reviewCount: 0,
-        isVerified: false,
-      );
-      await repo.updateCompanyDetails(tampered);
+  test('identity and password can never be overwritten', () async {
+    // Even if a caller passes a company with tampered protected fields...
+    final tampered = original.copyWith(
+      details: 'Edited',
+      name: 'Hijacked Name',
+      slug: 'hijacked',
+      companyPassword: 'new-password',
+      currency: 'USD',
+      isVerified: false,
+    );
+    await repo.updateCompanyDetails(tampered);
 
-      final saved = (await repo.company('c_edit'))!;
-      expect(saved.details, 'Edited', reason: 'the editable part is saved');
-      expect(saved.name, 'Woodnest Living');
-      expect(saved.slug, 'woodnest-living');
-      expect(saved.companyPassword, 'secret-pass');
-      expect(saved.status, 'active');
-      expect(saved.currency, 'INR');
-      expect(saved.rating, 4.5);
-      expect(saved.reviewCount, 12);
-      expect(saved.isVerified, isTrue);
-    },
-  );
+    final saved = (await repo.company('c_edit'))!;
+    expect(saved.details, 'Edited', reason: 'the editable part is saved');
+    expect(saved.name, 'Woodnest Living');
+    expect(saved.slug, 'woodnest-living');
+    expect(saved.companyPassword, 'secret-pass');
+    expect(saved.currency, 'INR');
+    expect(saved.isVerified, isTrue);
+  });
 
   test('the companies stream emits the update', () async {
     final emissions = <List<Company>>[];
@@ -124,7 +113,7 @@ void main() {
       'name',
       'slug',
       'companyPassword',
-      'status',
+      'plan_expired',
       'currency',
       'rating',
       'reviewCount',

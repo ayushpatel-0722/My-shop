@@ -192,7 +192,7 @@ class _SingleImageManagerState extends State<SingleImageManager> {
                   ? null
                   : _pickFromGallery,
               icon: const Icon(Icons.photo_library_outlined, size: 18),
-              label: const Text('From Gallery'),
+              label: Text(AppLocalizations.of(context).fromGallery),
             ),
             FilledButton.tonalIcon(
               key: const Key('single-image-camera-btn'),
@@ -200,7 +200,7 @@ class _SingleImageManagerState extends State<SingleImageManager> {
                   ? null
                   : _captureFromCamera,
               icon: const Icon(Icons.camera_alt_outlined, size: 18),
-              label: const Text('Take Photo'),
+              label: Text(AppLocalizations.of(context).takePhoto),
             ),
             OutlinedButton.icon(
               key: const Key('single-image-url-toggle-btn'),
@@ -218,9 +218,9 @@ class _SingleImageManagerState extends State<SingleImageManager> {
                   size: 18,
                   color: AppColors.red,
                 ),
-                label: const Text(
-                  'Remove',
-                  style: TextStyle(color: AppColors.red),
+                label: Text(
+                  AppLocalizations.of(context).remove,
+                  style: const TextStyle(color: AppColors.red),
                 ),
               ),
           ],
@@ -250,7 +250,7 @@ class _SingleImageManagerState extends State<SingleImageManager> {
               FilledButton(
                 key: const Key('single-image-apply-url-btn'),
                 onPressed: _applyManualUrl,
-                child: const Text('Apply'),
+                child: Text(AppLocalizations.of(context).apply),
               ),
             ],
           ),
@@ -297,7 +297,7 @@ class _SingleImageManagerState extends State<SingleImageManager> {
                         ),
                         AppSpacing.v8,
                         Text(
-                          'No image selected',
+                          AppLocalizations.of(context).noImageSelected,
                           style: theme.textTheme.bodySmall?.copyWith(
                             color: isDark
                                 ? AppTheme.textSecondaryDark

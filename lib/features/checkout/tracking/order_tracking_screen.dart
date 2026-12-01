@@ -105,7 +105,7 @@ class _OrderTrackingScreenState extends State<OrderTrackingScreen> {
                       ),
                       AppSpacing.v8,
                       Text(
-                        'We could not locate this order. It might still be synchronizing or belong to another account.',
+                        AppLocalizations.of(context).orderNotFoundMsg,
                         style: TextStyle(
                           color: Theme.of(context).colorScheme.onSurfaceVariant,
                           fontSize: 13,
@@ -121,7 +121,9 @@ class _OrderTrackingScreenState extends State<OrderTrackingScreen> {
                           FilledButton.icon(
                             onPressed: () => context.go(AppRoutes.orders),
                             icon: const Icon(Icons.list_alt, size: 18),
-                            label: const Text('View All Orders'),
+                            label: Text(
+                              AppLocalizations.of(context).viewAllOrders,
+                            ),
                           ),
                           OutlinedButton.icon(
                             onPressed: () => context.go(AppRoutes.home),
@@ -181,9 +183,9 @@ class _OrderTrackingScreenState extends State<OrderTrackingScreen> {
                   AppSpacing.h8,
                   InkWell(
                     onTap: () => context.go(AppRoutes.orders),
-                    child: const Text(
-                      'My Orders',
-                      style: TextStyle(
+                    child: Text(
+                      AppLocalizations.of(context).myOrders,
+                      style: const TextStyle(
                         color: AppColors.secondary,
                         fontWeight: FontWeight.w500,
                       ),
@@ -197,7 +199,7 @@ class _OrderTrackingScreenState extends State<OrderTrackingScreen> {
                   ),
                   AppSpacing.h8,
                   Text(
-                    'Order #${order.reference}',
+                    AppLocalizations.of(context).orderRefTitle(order.reference),
                     style: const TextStyle(
                       color: AppColors.grey,
                       fontWeight: FontWeight.w600,
@@ -400,7 +402,7 @@ class _OrderTrackingScreenState extends State<OrderTrackingScreen> {
       ),
       child: ListTile(
         leading: const Icon(Icons.storefront_outlined),
-        title: const Text('Store / Vendor'),
+        title: Text(AppLocalizations.of(context).storeVendor),
         subtitle: Text(
           order.companyName.isNotEmpty
               ? '${order.companyName} (${order.companyId})'
@@ -529,8 +531,8 @@ class _OrderTrackingScreenState extends State<OrderTrackingScreen> {
     final pid = item.productId.trim();
     if (pid.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('This product is no longer available.'),
+        SnackBar(
+          content: Text(AppLocalizations.of(context).productNoLongerAvailable),
           behavior: SnackBarBehavior.floating,
         ),
       );
@@ -574,7 +576,8 @@ class _OrderTrackingScreenState extends State<OrderTrackingScreen> {
                 ),
                 AppSpacing.h10,
                 Text(
-                  'Ordered Items (${order.items.length})',
+                  AppLocalizations.of(context)
+                      .orderedItemsTitle('${order.items.length}'),
                   style: const TextStyle(
                     fontWeight: FontWeight.bold,
                     fontSize: 15,
@@ -740,19 +743,19 @@ class _OrderTrackingScreenState extends State<OrderTrackingScreen> {
                                     color: AppColors.primarySoft,
                                     borderRadius: BorderRadius.circular(6),
                                   ),
-                                  child: const Row(
+                                  child: Row(
                                     mainAxisSize: MainAxisSize.min,
                                     children: [
                                       Text(
-                                        'Buy Again',
-                                        style: TextStyle(
+                                        AppLocalizations.of(context).buyAgain,
+                                        style: const TextStyle(
                                           fontSize: 11,
                                           fontWeight: FontWeight.bold,
                                           color: AppColors.errorDeep,
                                         ),
                                       ),
                                       AppSpacing.h3,
-                                      Icon(
+                                      const Icon(
                                         Icons.arrow_forward_ios_rounded,
                                         size: 9,
                                         color: AppColors.errorDeep,
@@ -850,7 +853,7 @@ class _OrderTrackingScreenState extends State<OrderTrackingScreen> {
           ),
           onPressed: () => context.go(AppRoutes.home),
           icon: const Icon(Icons.shopping_bag_outlined, size: 18),
-          label: const Text('Continue Shopping'),
+          label: Text(AppLocalizations.of(context).continueShopping),
         ),
         AppSpacing.v8,
         OutlinedButton.icon(
@@ -859,7 +862,7 @@ class _OrderTrackingScreenState extends State<OrderTrackingScreen> {
           ),
           onPressed: () => context.go(AppRoutes.orders),
           icon: const Icon(Icons.list_alt, size: 18),
-          label: const Text('View All Orders'),
+          label: Text(AppLocalizations.of(context).viewAllOrders),
         ),
       ],
     );
@@ -904,7 +907,9 @@ class _OrderTrackingScreenState extends State<OrderTrackingScreen> {
       if (!context.mounted) return;
       ScaffoldMessenger.of(context).showAppToast(
         SnackBar(
-          content: Text('Order ${order.reference} cancelled successfully.'),
+          content: Text(
+            AppLocalizations.of(context).orderCancelledSuccess(order.reference),
+          ),
           backgroundColor: AppColors.green.shade800,
         ),
       );
@@ -966,9 +971,12 @@ class _OrderTrackingScreenState extends State<OrderTrackingScreen> {
                   color: Theme.of(context).colorScheme.primary,
                 ),
                 AppSpacing.h8,
-                const Text(
-                  'Order Timeline',
-                  style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
+                Text(
+                  AppLocalizations.of(context).orderTimeline,
+                  style: const TextStyle(
+                    fontWeight: FontWeight.bold,
+                    fontSize: 14,
+                  ),
                 ),
               ],
             ),
@@ -1068,7 +1076,8 @@ class _OrderTrackingScreenState extends State<OrderTrackingScreen> {
                 order.cancellationReason!.isNotEmpty) ...[
               AppSpacing.v6,
               Text(
-                'Reason: ${order.cancellationReason}',
+                AppLocalizations.of(context)
+                    .reasonLabel('${order.cancellationReason}'),
                 style: const TextStyle(
                   color: Color(0xFF991B1B),
                   fontSize: 13,

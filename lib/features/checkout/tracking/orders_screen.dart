@@ -75,19 +75,19 @@ class _OrdersScreenState extends State<OrdersScreen> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Cancel Order?'),
-        content: const Text('Are you sure you want to cancel this order?'),
+        title: Text(AppLocalizations.of(context).cancelOrderTitle),
+        content: Text(AppLocalizations.of(context).cancelOrderConfirm),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Keep Order'),
+            child: Text(AppLocalizations.of(context).keepOrder),
           ),
           FilledButton(
             style: FilledButton.styleFrom(
               backgroundColor: Theme.of(ctx).colorScheme.error,
             ),
             onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Yes, Cancel Order'),
+            child: Text(AppLocalizations.of(context).yesCancelOrder),
           ),
         ],
       ),
@@ -107,7 +107,9 @@ class _OrdersScreenState extends State<OrdersScreen> {
       if (!context.mounted) return;
       ScaffoldMessenger.of(context).showAppToast(
         SnackBar(
-          content: Text('Order ${order.reference} cancelled successfully.'),
+          content: Text(
+            AppLocalizations.of(context).orderCancelledSuccess(order.reference),
+          ),
           backgroundColor: AppColors.green.shade800,
         ),
       );
@@ -248,9 +250,9 @@ class _OrdersScreenState extends State<OrdersScreen> {
                               color: AppColors.danger,
                             ),
                             AppSpacing.v16,
-                            const Text(
-                              'Unable to load orders',
-                              style: TextStyle(
+                            Text(
+                              AppLocalizations.of(context).unableLoadOrders,
+                              style: const TextStyle(
                                 fontWeight: FontWeight.bold,
                                 fontSize: 16,
                               ),
@@ -272,7 +274,9 @@ class _OrdersScreenState extends State<OrdersScreen> {
                               ),
                               onPressed: () => setState(() {}),
                               icon: const Icon(Icons.refresh),
-                              label: const Text('Try Again'),
+                              label: Text(
+                                AppLocalizations.of(context).tryAgain,
+                              ),
                             ),
                           ],
                         ),
@@ -363,7 +367,8 @@ class _OrdersScreenState extends State<OrdersScreen> {
                                         borderRadius: BorderRadius.circular(14),
                                       ),
                                       child: Text(
-                                        '${all.length} ${all.length == 1 ? 'order' : 'orders'}',
+                                        AppLocalizations.of(context)
+                                            .orderCountPlural(all.length),
                                         style: TextStyle(
                                           fontSize: 12.5,
                                           fontWeight: FontWeight.w600,
@@ -530,7 +535,7 @@ class _OrdersScreenState extends State<OrdersScreen> {
               ),
               onPressed: () => AuthBottomSheet.show(
                 context,
-                message: 'Please log in to view your orders.',
+                message: AppLocalizations.of(context).loginToViewOrders,
               ),
               icon: const Icon(Icons.login),
               label: Text(
@@ -705,9 +710,9 @@ class _OrdersScreenState extends State<OrdersScreen> {
               Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text(
-                    'ORDER PLACED',
-                    style: TextStyle(
+                  Text(
+                    AppLocalizations.of(context).orderPlacedCaps,
+                    style: const TextStyle(
                       fontSize: 11,
                       fontWeight: FontWeight.w600,
                       color: AppColors.slate500,
@@ -731,9 +736,9 @@ class _OrdersScreenState extends State<OrdersScreen> {
               Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text(
-                    'TOTAL AMOUNT',
-                    style: TextStyle(
+                  Text(
+                    AppLocalizations.of(context).totalAmountCaps,
+                    style: const TextStyle(
                       fontSize: 11,
                       fontWeight: FontWeight.w600,
                       color: AppColors.slate500,
@@ -757,9 +762,9 @@ class _OrdersScreenState extends State<OrdersScreen> {
               Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text(
-                    'PAYMENT STATUS',
-                    style: TextStyle(
+                  Text(
+                    AppLocalizations.of(context).paymentStatusCaps,
+                    style: const TextStyle(
                       fontSize: 11,
                       fontWeight: FontWeight.w600,
                       color: AppColors.slate500,
@@ -780,9 +785,9 @@ class _OrdersScreenState extends State<OrdersScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text(
-                      'STORE',
-                      style: TextStyle(
+                    Text(
+                      AppLocalizations.of(context).storeCaps,
+                      style: const TextStyle(
                         fontSize: 11,
                         fontWeight: FontWeight.w600,
                         color: AppColors.slate500,
@@ -879,7 +884,12 @@ class _OrdersScreenState extends State<OrdersScreen> {
                           ),
                           AppSpacing.h6,
                           Text(
-                            'Cancelled${order.cancellationReason != null ? ": ${order.cancellationReason}" : ""}',
+                            (order.cancellationReason != null
+                                ? AppLocalizations.of(context)
+                                      .cancelledWithReason(
+                                        order.cancellationReason!,
+                                      )
+                                : AppLocalizations.of(context).cancelledLabel),
                             style: const TextStyle(
                               fontSize: 12.5,
                               fontWeight: FontWeight.w600,
@@ -892,18 +902,18 @@ class _OrdersScreenState extends State<OrdersScreen> {
                   ] else if (etaText != null) ...[
                     _etaLine(order, company),
                   ] else if (order.canBeReviewed) ...[
-                    const Row(
+                    Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Icon(
+                        const Icon(
                           Icons.check_circle,
                           size: 16,
                           color: AppColors.success,
                         ),
                         AppSpacing.h6,
                         Text(
-                          'Delivered',
-                          style: TextStyle(
+                          AppLocalizations.of(context).empStageDelivered,
+                          style: const TextStyle(
                             fontSize: 13,
                             fontWeight: FontWeight.bold,
                             color: AppColors.success,
@@ -1055,7 +1065,8 @@ class _OrdersScreenState extends State<OrdersScreen> {
                             AppSpacing.h8,
                           ],
                           Text(
-                            'Qty: ${line.qty}',
+                            AppLocalizations.of(context)
+                                .qtyLabel('${line.qty}'),
                             style: TextStyle(
                               fontSize: 12.5,
                               color: isDark
@@ -1168,9 +1179,12 @@ class _OrdersScreenState extends State<OrdersScreen> {
                       child: CircularProgressIndicator(strokeWidth: 2),
                     )
                   : const Icon(Icons.cancel_outlined, size: 14),
-              label: const Text(
-                'Cancel Order',
-                style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600),
+              label: Text(
+                AppLocalizations.of(context).cancelOrderBtn,
+                style: const TextStyle(
+                  fontSize: 12.5,
+                  fontWeight: FontWeight.w600,
+                ),
               ),
               onPressed: _cancellingOrderIds.contains(order.id)
                   ? null
@@ -1195,7 +1209,7 @@ class _OrdersScreenState extends State<OrdersScreen> {
                   borderRadius: BorderRadius.circular(6),
                 ),
                 child: Text(
-                  'In Progress',
+                  AppLocalizations.of(context).inProgress,
                   style: TextStyle(
                     fontSize: 12,
                     color: Theme.of(context).colorScheme.outline,
@@ -1331,7 +1345,10 @@ class _OrdersScreenState extends State<OrdersScreen> {
                   AppSpacing.h6,
                   Expanded(
                     child: Text(
-                      'Cancelled${order.cancellationReason != null ? ": ${order.cancellationReason}" : ""}',
+                      (order.cancellationReason != null
+                          ? AppLocalizations.of(context)
+                                .cancelledWithReason(order.cancellationReason!)
+                          : AppLocalizations.of(context).cancelledLabel),
                       style: const TextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.w500,
@@ -1370,7 +1387,7 @@ class _OrdersScreenState extends State<OrdersScreen> {
                   AppSpacing.h8,
                   Expanded(
                     child: Text(
-                      'Rate your experience with these items',
+                      AppLocalizations.of(context).rateExperienceItems,
                       style: TextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.w600,
@@ -1474,9 +1491,9 @@ class _OrdersScreenState extends State<OrdersScreen> {
                               child: CircularProgressIndicator(strokeWidth: 2),
                             )
                           : const Icon(Icons.cancel_outlined, size: 14),
-                      label: const Text(
-                        'Cancel Order',
-                        style: TextStyle(
+                      label: Text(
+                        AppLocalizations.of(context).cancelOrderBtn,
+                        style: const TextStyle(
                           fontSize: 12,
                           fontWeight: FontWeight.w600,
                         ),
@@ -1507,7 +1524,7 @@ class _OrdersScreenState extends State<OrdersScreen> {
                         borderRadius: BorderRadius.circular(6),
                       ),
                       child: Text(
-                        'In Progress',
+                        AppLocalizations.of(context).inProgress,
                         style: TextStyle(
                           fontSize: 12,
                           color: Theme.of(context).colorScheme.outline,
@@ -1540,7 +1557,7 @@ class _OrdersScreenState extends State<OrdersScreen> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        'Total Amount',
+                        AppLocalizations.of(context).totalAmountLabel,
                         style: TextStyle(
                           fontSize: 11,
                           fontWeight: FontWeight.w600,
@@ -1567,7 +1584,7 @@ class _OrdersScreenState extends State<OrdersScreen> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        'Payment Status',
+                        AppLocalizations.of(context).paymentStatus,
                         style: TextStyle(
                           fontSize: 11,
                           fontWeight: FontWeight.w600,
@@ -1958,9 +1975,9 @@ class _ReorderButtonState extends State<_ReorderButton> {
       ScaffoldMessenger.of(context)
         ..hideCurrentSnackBar()
         ..showAppToast(
-          const SnackBar(
-            content: Text('Unable to re-order right now. Please try again.'),
-            duration: Duration(seconds: 2),
+          SnackBar(
+            content: Text(AppLocalizations.of(context).unableReorder),
+            duration: const Duration(seconds: 2),
             behavior: SnackBarBehavior.floating,
           ),
         );

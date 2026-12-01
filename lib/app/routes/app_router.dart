@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:go_router/go_router.dart';
 
 import '../../core/models/app_user.dart';
@@ -6,9 +8,11 @@ import '../../core/models/category.dart';
 import '../../core/models/delivery_charge.dart';
 import '../../core/models/employee.dart';
 import '../../core/models/product.dart';
+import '../../core/services/app_mode_service.dart';
 import '../../core/services/auth_session.dart';
 import '../../core/utils/app_route_logger.dart';
 import '../../features/account/account_screen.dart';
+import '../../features/account/edit_profile_screen.dart';
 import '../../features/account/liked_products_screen.dart';
 import '../../features/account/vouchers_screen.dart';
 import '../../features/admin/admins/admin_admins_screen.dart';
@@ -88,6 +92,7 @@ class AppRoutes {
   static const home = '/home';
   static const categories = '/categories';
   static const account = '/account';
+  static const editProfile = '/account/edit-profile';
   static const helpSupport = '/help-support';
   static const contactSupport = '/contact-support';
   static const companyStore = '/company/:slug';
@@ -172,18 +177,49 @@ bool _isEmployeeAdminRoute(String loc) =>
 /// Where a signed-in employee lands: the shared orders pipeline.
 String employeeHomeFor(AppUser user) => AppRoutes.adminOrders;
 
+/// Keeps the saved app mode (see [AppModeService]) equal to the side the
+/// signed-in user is actually on, whichever way they got there (role sheet,
+/// login, "Shopper App", "Back to admin", a deep link...). Entering the admin
+/// or employee area saves that mode; the Shopper home saves Shopper.
+void _trackActiveMode(String loc) {
+  final user = AuthSession.currentUser;
+  if (user == null) return;
+  final inStaffArea =
+      loc == AppRoutes.admin ||
+      loc.startsWith('${AppRoutes.admin}/') ||
+      loc == AppRoutes.employeeHome ||
+      loc.startsWith('${AppRoutes.employeeHome}/');
+  AppMode? next;
+  if (inStaffArea) {
+    if (user.isAdmin) {
+      next = AppMode.admin;
+    } else if (user.isEmployee) {
+      next = AppMode.employee;
+    }
+  } else if (loc == AppRoutes.home) {
+    next = AppMode.shopper;
+  }
+  if (next == null || next == AppModeService.instance.currentMode) return;
+  final mode = next;
+  // Not inside the redirect itself: saving notifies listeners.
+  scheduleMicrotask(() => AppModeService.instance.setMode(mode));
+}
+
 String? appRouteRedirect(String loc) {
   // While session is restoring on startup / browser reload, hold route
   if (AuthSession.isRestoring) {
     return null;
   }
+  _trackActiveMode(loc);
 
   // On app startup or browser reload:
   // 1. Initial boot / app launch at Splash route ('/') must render Splash screen.
   //    Splash screen displays branding and then navigates to Shopper Home (/home).
-  // 2. Default app startup must ALWAYS be Shopper / User.
-  // 3. Admin / Employee users who reload in their allowed workspace can stay there,
-  //    but fresh app launch at '/' starts on Splash and proceeds to /home.
+  // 2. The splash screen then opens the side that was active when the app was
+  //    closed (Admin / Employee / Shopper, see AppModeService) if the restored
+  //    session fits it, and the Shopper app otherwise (a fresh install, no or
+  //    an expired session, an unknown saved value).
+  // 3. Admin / Employee users who reload in their allowed workspace can stay there.
   if (!AuthSession.hasCompletedInitialBoot) {
     AuthSession.markBootCompleted();
 
@@ -475,6 +511,10 @@ final GoRouter appRouter = GoRouter(
     GoRoute(
       path: AppRoutes.vouchers,
       builder: (_, s) => const VouchersScreen(),
+    ),
+    GoRoute(
+      path: AppRoutes.editProfile,
+      builder: (_, s) => const EditProfileScreen(),
     ),
 
     // Admin

@@ -8,6 +8,7 @@ import '../../app/l10n/l10n_service.dart';
 import '../../core/models/admin.dart';
 import '../../core/models/app_user.dart';
 import '../../core/models/company.dart';
+import '../../core/services/app_mode_service.dart';
 import '../../core/services/auth_session.dart';
 import '../../core/services/secure_session_cache.dart';
 import '../../core/services/service_locator.dart';
@@ -91,6 +92,9 @@ class AuthCubit extends Cubit<AuthState> {
   /// Registers the device's FCM token against the signed-in account.
   void _registerPush(AppUser user) {
     ServiceLocator.instance.notificationService?.init(userId: user.id);
+    // Every way in (login, restore) also reads the user's own contact
+    // details, which an admin / employee record may not carry.
+    refreshProfile();
   }
 
   /// Attempt to restore the previous session:
@@ -151,7 +155,9 @@ class AuthCubit extends Cubit<AuthState> {
       debugPrint('_restoreSession error: $e');
     }
 
-    // Fallthrough: no valid session found.
+    // Fallthrough: no valid session found (never signed in, or it expired), so
+    // a saved Admin / Employee side no longer applies.
+    await AppModeService.instance.setMode(AppMode.shopper);
     AuthSession.set(null, restoring: false);
     emit(const AuthState(status: AuthStatus.unauthenticated, restoring: false));
   }
@@ -179,7 +185,96 @@ class AuthCubit extends Cubit<AuthState> {
       } catch (e) {
         debugPrint('Background Firebase sync: $e');
       }
+      // Whatever the cached copy said, the addresses are the account's own.
+      await refreshAddresses();
     });
+  }
+
+  /// Bumped by every local profile edit, so a read that was started before
+  /// one never overwrites it.
+  int _profileVersion = 0;
+
+  /// Reads the signed-in user's own account document (`users/{uid}`) and fills
+  /// in what the session is missing: the mobile number (and the name or email
+  /// when empty). A number is never replaced with an empty one, and nothing
+  /// is written: this only reads.
+  ///
+  /// Admin and employee sessions are built from their admin / employee
+  /// record, which does not always hold the number kept on the user document.
+  Future<void> refreshProfile() async {
+    final start = currentUser;
+    if (start == null) return;
+    final version = _profileVersion;
+    UserProfileFields? fields;
+    try {
+      fields = await _repo.userProfile(start.id);
+    } catch (_) {
+      return;
+    }
+    if (fields == null || isClosed) return;
+    final now = currentUser;
+    if (now == null || now.id != start.id || version != _profileVersion) return;
+
+    final mobile = fields.mobileNumber.isNotEmpty
+        ? fields.mobileNumber
+        : now.mobileNumber;
+    final name = now.name.trim().isEmpty && fields.name.isNotEmpty
+        ? fields.name
+        : now.name;
+    final email = now.email.trim().isEmpty && fields.email.isNotEmpty
+        ? fields.email
+        : now.email;
+    if (mobile == now.mobileNumber && name == now.name && email == now.email) {
+      return;
+    }
+    final updated = now.copyWith(
+      name: name,
+      mobileNumber: mobile,
+      email: email,
+    );
+    // Published first, then remembered: waiting on the cache between the two
+    // would let a newer edit be overtaken by this older result.
+    AuthSession.set(updated);
+    emit(AuthState(status: AuthStatus.authenticated, user: updated));
+    await _cache.save(currentUser ?? updated);
+  }
+
+  /// Bumped by every local address change, so a read that was started before
+  /// one never overwrites it with older data.
+  int _addressVersion = 0;
+
+  /// Reads the signed-in user's addresses from their account and makes them
+  /// the session's, the cache's and the screens' (the device's cached copy
+  /// can be older than what was saved on another device or before a restart).
+  /// Does nothing when they cannot be read, or when they are the same.
+  Future<void> refreshAddresses() async {
+    final start = currentUser;
+    if (start == null) return;
+    final version = _addressVersion;
+    final fresh = await _repo.userAddresses(start.id);
+    if (fresh == null || isClosed) return;
+    final now = currentUser;
+    if (now == null || now.id != start.id || version != _addressVersion) {
+      return; // signed out / changed meanwhile: the newer state wins
+    }
+    final same =
+        fresh.length == now.addresses.length &&
+        [for (final a in fresh) a.toMap().toString()].join('|') ==
+            [for (final a in now.addresses) a.toMap().toString()].join('|');
+    if (same) return;
+
+    final updated = now.copyWith(addresses: fresh);
+    AuthSession.set(updated);
+    final selected = AuthSession.activeAddress;
+    if (selected != null &&
+        selected.id.isNotEmpty &&
+        !fresh.any((a) => a.id == selected.id) &&
+        !selected.id.startsWith('pin_') &&
+        selected.id != 'current_gps') {
+      AuthSession.setActiveAddress(null);
+    }
+    emit(AuthState(status: AuthStatus.authenticated, user: updated));
+    await _cache.save(currentUser ?? updated);
   }
 
   // ---- Admin (two-step) ----
@@ -347,8 +442,41 @@ class AuthCubit extends Cubit<AuthState> {
     }
   }
 
+  /// Saves the signed-in user's profile on their account, then makes the
+  /// session, the cache and every screen show it, with no sign-out needed.
+  /// Only the fields given are changed (a null one stays as it is); the email
+  /// cannot be changed here, and addresses and the rest of the account are
+  /// not touched. Returns false when it could not be saved.
+  Future<bool> updateProfile({String? name, String? mobileNumber}) async {
+    final current = currentUser;
+    if (current == null) return false;
+    try {
+      await _repo.updateUserProfile(
+        current.id,
+        name: name,
+        mobileNumber: mobileNumber,
+      );
+      // Built on the latest user (addresses may have changed meanwhile).
+      final base = currentUser ?? current;
+      _profileVersion++;
+      final updated = base.copyWith(name: name, mobileNumber: mobileNumber);
+      AuthSession.set(updated);
+      await _cache.save(updated);
+      emit(AuthState(status: AuthStatus.authenticated, user: updated));
+      return true;
+    } catch (e) {
+      debugPrint('[AuthCubit] updateProfile error: $e');
+      return false;
+    }
+  }
+
+  /// True when the last [saveUserAddress] was refused because the account
+  /// already holds the most addresses it may (so the screen can say so).
+  bool lastSaveHitLimit = false;
+
   /// Saves a structured address for the currently authenticated user (or guest active location).
   Future<bool> saveUserAddress(AddressEntry address) async {
+    lastSaveHitLimit = false;
     final current = currentUser;
     if (current == null) {
       AuthSession.setActiveAddress(address);
@@ -365,6 +493,7 @@ class AuthCubit extends Cubit<AuthState> {
       if (!alreadyExists &&
           current.addresses.length >= AddressEntry.maxAddresses) {
         debugPrint('[AuthCubit] saveUserAddress: address limit reached');
+        lastSaveHitLimit = true;
         return false;
       }
 
@@ -384,6 +513,7 @@ class AuthCubit extends Cubit<AuthState> {
       }
 
       final updatedUser = current.copyWith(addresses: updatedList);
+      _addressVersion++;
       AuthSession.set(updatedUser);
       if (entry.isDefault) {
         AuthSession.setActiveAddress(entry);
@@ -391,6 +521,12 @@ class AuthCubit extends Cubit<AuthState> {
       await _cache.save(updatedUser);
       emit(AuthState(status: AuthStatus.authenticated, user: updatedUser));
       return true;
+    } on AddressLimitException {
+      // The account already holds the most it may (another device added some):
+      // show what it really holds.
+      lastSaveHitLimit = true;
+      await refreshAddresses();
+      return false;
     } catch (e) {
       debugPrint('[AuthCubit] saveUserAddress error: $e');
       return false;
@@ -409,6 +545,7 @@ class AuthCubit extends Cubit<AuthState> {
         updatedList[0] = updatedList[0].copyWith(isDefault: true);
       }
       final updatedUser = current.copyWith(addresses: updatedList);
+      _addressVersion++;
       AuthSession.set(updatedUser);
       if (AuthSession.activeAddress?.id == addressId) {
         AuthSession.setActiveAddress(
@@ -438,6 +575,7 @@ class AuthCubit extends Cubit<AuthState> {
         if (isDef) defaultAddr = updatedList[i];
       }
       final updatedUser = current.copyWith(addresses: updatedList);
+      _addressVersion++;
       AuthSession.set(updatedUser);
       if (defaultAddr != null) {
         AuthSession.setActiveAddress(defaultAddr);
@@ -461,6 +599,9 @@ class AuthCubit extends Cubit<AuthState> {
 
   /// Sign-in using Google directly without blocking prompts.
   /// Once authenticated, resolves or creates the shopper record and sets session.
+  /// google_sign_in v7 must be initialised exactly once per process.
+  static Future<void>? _googleSignInReady;
+
   Future<bool> signInWithGoogle([BuildContext? context]) async {
     emit(const AuthState(status: AuthStatus.authenticating));
     try {
@@ -469,17 +610,23 @@ class AuthCubit extends Cubit<AuthState> {
         final provider = fb_auth.GoogleAuthProvider();
         cred = await fb_auth.FirebaseAuth.instance.signInWithPopup(provider);
       } else {
-        // Mobile/Desktop flow using google_sign_in package
-        final gsi = GoogleSignIn();
-        final account = await gsi.signIn();
-        if (account == null) {
-          emit(const AuthState(status: AuthStatus.unauthenticated));
-          return false;
+        // Mobile/Desktop flow using google_sign_in (v7: a singleton that must
+        // be initialised once, then `authenticate()`; the Firebase credential
+        // needs only the ID token).
+        final gsi = GoogleSignIn.instance;
+        await (_googleSignInReady ??= gsi.initialize());
+        final GoogleSignInAccount account;
+        try {
+          account = await gsi.authenticate();
+        } on GoogleSignInException catch (e) {
+          if (e.code == GoogleSignInExceptionCode.canceled) {
+            emit(const AuthState(status: AuthStatus.unauthenticated));
+            return false;
+          }
+          rethrow;
         }
-        final auth = await account.authentication;
         final credential = fb_auth.GoogleAuthProvider.credential(
-          accessToken: auth.accessToken,
-          idToken: auth.idToken,
+          idToken: account.authentication.idToken,
         );
         cred = await fb_auth.FirebaseAuth.instance.signInWithCredential(
           credential,
@@ -585,6 +732,8 @@ class AuthCubit extends Cubit<AuthState> {
     }
     await _cache.clear();
     AuthSession.setActiveAddress(null);
+    // Signed out: the next start is the Shopper app, not a role without a login.
+    await AppModeService.instance.setMode(AppMode.shopper);
     AuthSession.set(null, restoring: false);
     emit(const AuthState(status: AuthStatus.unauthenticated, restoring: false));
   }

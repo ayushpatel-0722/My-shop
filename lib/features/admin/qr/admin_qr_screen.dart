@@ -475,7 +475,7 @@ class _AdminQrScreenState extends State<AdminQrScreen> {
 
   Widget _buildCategorySelector() {
     return StreamBuilder<List<Category>>(
-      stream: repo.categories(),
+      stream: repo.categories(includeHidden: true),
       builder: (context, snap) {
         final categories = (snap.data ?? const <Category>[])
             .where((c) => c.companyId.isEmpty || c.companyId == _shopId)

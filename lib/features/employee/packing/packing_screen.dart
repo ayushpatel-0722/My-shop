@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:myshop/core/cache/app_images.dart';
 import 'package:myshop/core/constants/app_colors.dart';
 import 'package:myshop/core/constants/app_spacing.dart';
 import 'package:myshop/core/widgets/addon_lines.dart';
@@ -41,6 +42,19 @@ class PackingScreen extends StatefulWidget {
 class _PackingScreenState extends State<PackingScreen> {
   final Set<int> _checked = {};
   bool _busy = false;
+
+  // Opened once per order: ticking an item rebuilds this screen, and a stream
+  // created inside build() would re-subscribe (and flicker) on every tick.
+  Stream<Order?>? _orderStream;
+  String _orderStreamCompany = '';
+
+  Stream<Order?> _orderFor(String companyId) {
+    if (_orderStream == null || _orderStreamCompany != companyId) {
+      _orderStreamCompany = companyId;
+      _orderStream = repo.watchOrder(widget.orderId, companyId: companyId);
+    }
+    return _orderStream!;
+  }
 
   @override
   void initState() {
@@ -138,7 +152,7 @@ class _PackingScreenState extends State<PackingScreen> {
     final l10n = AppLocalizations.of(context);
     final employeeId = user?.id ?? '';
     return StreamBuilder<Order?>(
-      stream: repo.watchOrder(widget.orderId, companyId: user?.companyId ?? ''),
+      stream: _orderFor(user?.companyId ?? ''),
       builder: (context, snap) {
         final order = snap.data;
         return Scaffold(
@@ -808,9 +822,12 @@ class _ItemRow extends StatelessWidget {
                   height: 60,
                   child: item.image.isEmpty
                       ? _Placeholder(scheme: scheme)
-                      : Image.network(
+                      : AppNetworkImage(
                           item.image,
+                          width: 60,
+                          height: 60,
                           fit: BoxFit.cover,
+                          placeholder: _Placeholder(scheme: scheme),
                           errorBuilder: (_, _, _) =>
                               _Placeholder(scheme: scheme),
                         ),

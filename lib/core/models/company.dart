@@ -1,7 +1,9 @@
 import 'dart:convert';
 
 import '../../app/l10n/l10n_service.dart';
+import '../domain/plan_expiry.dart';
 import '../domain/subscription_plans.dart';
+import 'delivery_slab.dart';
 
 /// Tenant / Company model (Firestore: /companies).
 class Company {
@@ -9,7 +11,10 @@ class Company {
   final String name;
   final String slug;
   final String companyPassword; // hashed in production
-  final String status; // active | suspended | inactive
+  /// Published (`active`) or closed. Stored as the boolean `status` (true =
+  /// Active / published); older text values (`active`, `suspended`,
+  /// `inactive`) are still read.
+  final String status;
   final String details;
   final String address;
   final String phone; // contact number shown on pickup cards
@@ -18,8 +23,6 @@ class Company {
   final String bannerUrl;
   final String profileImageUrl;
   final String category;
-  final double rating;
-  final int reviewCount;
   final String currency; // INR | USD
   final List<String> deliveryTypes; // self_pickup | home_delivery
   final List<WeeklyHours> weeklyHours;
@@ -48,6 +51,21 @@ class Company {
   /// product limit is [maxProducts] whatever `max_products` says.
   final SubscriptionPlan? plan;
 
+  /// The day the plan runs out (`plan_expired`, a calendar date, UTC
+  /// midnight). Read-only: set by hand in the database, never written by the
+  /// app. Null: no expiry set.
+  final DateTime? planExpiresOn;
+
+  /// Distance-based delivery pricing set by the shop's admin (ascending by
+  /// distance). Empty: the shop has not set any, so delivery follows the
+  /// older per-pincode charges.
+  final List<DeliverySlab> deliverySlabs;
+
+  /// Where the shop is (`latitude` / `longitude` on the company document),
+  /// when known. Null: worked out from the map link or the address.
+  final double? latitude;
+  final double? longitude;
+
   const Company({
     required this.id,
     required this.name,
@@ -62,8 +80,6 @@ class Company {
     this.bannerUrl = '',
     this.profileImageUrl = '',
     this.category = '',
-    this.rating = 0.0,
-    this.reviewCount = 0,
     this.currency = 'INR',
     this.deliveryTypes = const ['self_pickup', 'home_delivery'],
     this.weeklyHours = const [],
@@ -75,6 +91,10 @@ class Company {
     this.defaultMinimumQuantity = 1,
     this.maxProducts,
     this.plan,
+    this.planExpiresOn,
+    this.deliverySlabs = const [],
+    this.latitude,
+    this.longitude,
   });
 
   factory Company.fromMap(String id, Map<String, dynamic> map) => Company(
@@ -82,7 +102,7 @@ class Company {
     name: map['name'] ?? '',
     slug: map['slug'] ?? id,
     companyPassword: map['companyPassword'] ?? '',
-    status: map['status'] ?? 'active',
+    status: _statusOf(map['status']),
     details: map['details'] ?? '',
     address: map['address'] ?? '',
     phone: map['phone']?.toString() ?? '',
@@ -92,13 +112,6 @@ class Company {
     profileImageUrl:
         map['profileImageUrl'] ?? map['profileImage'] ?? map['image'] ?? '',
     category: map['category'] ?? '',
-    rating:
-        (map['rating'] as num?)?.toDouble() ??
-        (map['ratingAverage'] as num?)?.toDouble() ??
-        0.0,
-    reviewCount: _asInt(
-      map['reviewCount'] ?? map['reviewsCount'] ?? map['reviews'],
-    ),
     currency: map['currency'] ?? 'INR',
     deliveryTypes: List<String>.from(map['deliveryTypes'] ?? const []),
     weeklyHours: (map['weeklyHours'] as List? ?? const [])
@@ -122,7 +135,31 @@ class Company {
         SubscriptionPlan.fromId(map['plan'])?.maxProducts ??
         _planLimit(map['max_products']),
     plan: SubscriptionPlan.fromId(map['plan']),
+    planExpiresOn: PlanExpiry.parse(map['plan_expired']),
+    deliverySlabs: DeliverySlab.listFrom(map['deliverySlabs']),
+    latitude: _coord(map['latitude'] ?? map['lat']),
+    longitude: _coord(map['longitude'] ?? map['lng'] ?? map['lon']),
   );
+
+  /// A coordinate as stored (a number, or text from the console); null when
+  /// missing, unreadable or zero (an unset field, not a place).
+  static double? _coord(Object? raw) {
+    final n = raw is num ? raw.toDouble() : double.tryParse('${raw ?? ''}');
+    return (n == null || !n.isFinite || n == 0) ? null : n;
+  }
+
+  /// True when both coordinates of the shop are known.
+  bool get hasCoordinates => latitude != null && longitude != null;
+
+  /// `status` as stored: a boolean (true = active), or older text. Missing
+  /// means active, so shops saved before the switch existed stay visible.
+  static String _statusOf(Object? raw) {
+    if (raw is bool) return raw ? 'active' : 'inactive';
+    final s = '${raw ?? ''}'.trim().toLowerCase();
+    if (s.isEmpty || s == 'true') return 'active';
+    if (s == 'false') return 'inactive';
+    return s;
+  }
 
   /// `max_products` as stored (a number, or text from the console); anything
   /// else, or zero / negative, means no limit is set.
@@ -135,7 +172,7 @@ class Company {
     'name': name,
     'slug': slug,
     'companyPassword': companyPassword,
-    'status': status,
+    'status': isActive,
     'details': details,
     'address': address,
     'phone': phone,
@@ -144,8 +181,6 @@ class Company {
     'bannerUrl': bannerUrl,
     'profileImageUrl': profileImageUrl,
     'category': category,
-    'rating': rating,
-    'reviewCount': reviewCount,
     'currency': currency,
     'deliveryTypes': deliveryTypes,
     'weeklyHours': weeklyHours.map((e) => e.toMap()).toList(),
@@ -155,13 +190,16 @@ class Company {
     'deliveryMinutes': deliveryMinutes,
     'minOrderAmount': minOrderAmount,
     'defaultMinimumQuantity': defaultMinimumQuantity,
+    'deliverySlabs': deliverySlabs.map((e) => e.toMap()).toList(),
   };
 
   /// The only fields a shop admin may change from "Shop settings".
   ///
-  /// Identity (name, slug, password), status, rating and counters are
-  /// deliberately left out, so an edit can never overwrite them.
+  /// Identity (name, slug, password) is deliberately left out, so an edit can
+  /// never overwrite it; `plan_expired` is never written by the app. (A shop has no rating or review count
+  /// of its own: both are computed from the customers' product reviews.)
   Map<String, dynamic> toEditableMap() => {
+    'status': isActive,
     'details': details,
     'address': address,
     'phone': phone,
@@ -176,11 +214,13 @@ class Company {
     'deliveryMinutes': deliveryMinutes,
     'minOrderAmount': minOrderAmount,
     'defaultMinimumQuantity': defaultMinimumQuantity,
+    'deliverySlabs': deliverySlabs.map((e) => e.toMap()).toList(),
   };
 
   /// This company with the editable fields (see [toEditableMap]) taken from
   /// [edited]; everything else stays as it is.
   Company withEditableFieldsFrom(Company edited) => copyWith(
+    status: edited.status,
     details: edited.details,
     address: edited.address,
     phone: edited.phone,
@@ -195,6 +235,7 @@ class Company {
     deliveryMinutes: edited.deliveryMinutes,
     minOrderAmount: edited.minOrderAmount,
     defaultMinimumQuantity: edited.defaultMinimumQuantity,
+    deliverySlabs: edited.deliverySlabs,
   );
 
   Company copyWith({
@@ -211,8 +252,6 @@ class Company {
     String? bannerUrl,
     String? profileImageUrl,
     String? category,
-    double? rating,
-    int? reviewCount,
     String? currency,
     List<String>? deliveryTypes,
     List<WeeklyHours>? weeklyHours,
@@ -224,6 +263,10 @@ class Company {
     int? defaultMinimumQuantity,
     int? maxProducts,
     SubscriptionPlan? plan,
+    DateTime? planExpiresOn,
+    List<DeliverySlab>? deliverySlabs,
+    double? latitude,
+    double? longitude,
   }) => Company(
     id: id ?? this.id,
     name: name ?? this.name,
@@ -238,8 +281,6 @@ class Company {
     bannerUrl: bannerUrl ?? this.bannerUrl,
     profileImageUrl: profileImageUrl ?? this.profileImageUrl,
     category: category ?? this.category,
-    rating: rating ?? this.rating,
-    reviewCount: reviewCount ?? this.reviewCount,
     currency: currency ?? this.currency,
     deliveryTypes: deliveryTypes ?? this.deliveryTypes,
     weeklyHours: weeklyHours ?? this.weeklyHours,
@@ -252,6 +293,10 @@ class Company {
         defaultMinimumQuantity ?? this.defaultMinimumQuantity,
     maxProducts: maxProducts ?? this.maxProducts,
     plan: plan ?? this.plan,
+    planExpiresOn: planExpiresOn ?? this.planExpiresOn,
+    deliverySlabs: deliverySlabs ?? this.deliverySlabs,
+    latitude: latitude ?? this.latitude,
+    longitude: longitude ?? this.longitude,
   );
 
   /// Priority image for company card and storefront displays.
@@ -279,7 +324,16 @@ class Company {
     return parsed <= 0 ? fallback : parsed;
   }
 
+  /// The shop's Active / Close switch (`status`): true = published.
   bool get isActive => status == 'active';
+
+  /// True when the plan's `plan_expired` date is before today (India time).
+  bool isPlanExpired([DateTime? now]) =>
+      PlanExpiry.isExpired(planExpiresOn, now);
+
+  /// Whether shoppers may see this shop and its products: published and the
+  /// plan not expired. The admin side is not affected by this.
+  bool isVisibleToShoppers([DateTime? now]) => isActive && !isPlanExpired(now);
 
   String get currencySymbol => currency == 'USD' ? '\$' : '₹';
 

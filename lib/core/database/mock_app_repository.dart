@@ -26,6 +26,7 @@ import '../models/voucher.dart';
 import '../repositories/app_repository.dart';
 import '../services/auth_session.dart';
 import 'mock_data.dart';
+import 'shop_visibility.dart';
 
 /// In-memory implementation of [AppRepository].
 ///
@@ -165,7 +166,17 @@ class MockAppRepository implements AppRepository {
 
   // -------------------------------------------------------------- Push ----
 
-  void _pushCompanies() => _companiesCtrl.add(List.unmodifiable(_companies));
+  /// A shop opening, closing or expiring also changes what shoppers see of
+  /// its catalogue, so those lists are refreshed too.
+  void _pushCompanies() {
+    _companiesCtrl.add(List.unmodifiable(_companies));
+    _pushProducts();
+    _categoriesCtrl.add(List.unmodifiable(_categories));
+    _vouchersCtrl.add(List.unmodifiable(_vouchers));
+    _homeExploreCtrl.add([..._homeExploreCategories]);
+    _homeTrendingCtrl.add([..._homeTrendingItems]);
+  }
+
   void _pushCategories() => _categoriesCtrl.add(List.unmodifiable(_categories));
   void _pushProducts() => _productsCtrl.add(List.unmodifiable(_products));
   void _pushBanners() =>
@@ -201,6 +212,9 @@ class MockAppRepository implements AppRepository {
     yield* ctrl.stream.map((_) => read());
   }
 
+  /// Shops shoppers may not see (closed, or plan expired).
+  Set<String> _hiddenShopIds() => ShopVisibility.hiddenIds(_companies);
+
   List<Product> _readProducts({
     String companyId = '',
     String categoryId = '',
@@ -208,6 +222,9 @@ class MockAppRepository implements AppRepository {
     bool includeUnpublished = false,
   }) => _products.where((p) {
     if (!includeUnpublished && !p.isPublished) return false;
+    if (!includeUnpublished && _hiddenShopIds().contains(p.companyId)) {
+      return false;
+    }
     if (companyId.isNotEmpty && p.companyId != companyId) return false;
     if (categoryId.isNotEmpty && p.categoryId != categoryId) return false;
     if (search.isNotEmpty && !p.matches(search)) return false;
@@ -325,6 +342,36 @@ class MockAppRepository implements AppRepository {
   }
 
   @override
+  Future<UserProfileFields?> userProfile(String userId) async {
+    final u = _currentUser;
+    return u == null
+        ? null
+        : UserProfileFields(
+            name: u.name,
+            mobileNumber: u.mobileNumber,
+            email: u.email,
+          );
+  }
+
+  @override
+  Future<void> updateUserProfile(
+    String userId, {
+    String? name,
+    String? mobileNumber,
+  }) async {
+    if (_currentUser != null) {
+      _currentUser = _currentUser!.copyWith(
+        name: name,
+        mobileNumber: mobileNumber,
+      );
+    }
+  }
+
+  @override
+  Future<List<AddressEntry>?> userAddresses(String userId) async =>
+      _currentUser == null ? null : List.of(_currentUser!.addresses);
+
+  @override
   Future<void> saveUserAddress(String userId, AddressEntry address) async {
     if (_currentUser != null) {
       final list = List<AddressEntry>.from(_currentUser!.addresses);
@@ -343,6 +390,9 @@ class MockAppRepository implements AppRepository {
       if (existingIndex >= 0) {
         list[existingIndex] = entry;
       } else {
+        if (list.length >= AddressEntry.maxAddresses) {
+          throw const AddressLimitException();
+        }
         list.add(entry);
       }
 
@@ -394,6 +444,7 @@ class MockAppRepository implements AppRepository {
             slug: company.slug,
             logoUrl: company.logoUrl,
             details: company.details,
+            status: company.status,
           )
         : company;
     _companies.add(c);
@@ -462,16 +513,27 @@ class MockAppRepository implements AppRepository {
   }
 
   @override
-  Stream<List<Company>> companies() =>
-      _live(_companiesCtrl, () => List.unmodifiable(_companies));
+  Stream<List<Company>> companies({bool includeHidden = false}) => _live(
+    _companiesCtrl,
+    () => includeHidden
+        ? List.unmodifiable(_companies)
+        : List.unmodifiable(_companies.where((c) => c.isVisibleToShoppers())),
+  );
 
   @override
   Future<Company?> company(String id) async =>
       _companies.firstWhereOrNull((c) => c.id == id);
 
   @override
-  Stream<List<Category>> categories({String companyId = ''}) =>
-      _live(_categoriesCtrl, () => _readCategories(companyId: companyId));
+  Stream<List<Category>> categories({
+    String companyId = '',
+    bool includeHidden = false,
+  }) => _live(_categoriesCtrl, () {
+    final hidden = includeHidden ? const <String>{} : _hiddenShopIds();
+    return _readCategories(companyId: companyId)
+        .where((c) => !hidden.contains(c.companyId))
+        .toList();
+  });
 
   @override
   Future<Category?> category(String id, {String companyId = ''}) async =>
@@ -528,8 +590,15 @@ class MockAppRepository implements AppRepository {
   );
 
   @override
-  Stream<List<Voucher>> vouchers(String companyId) =>
-      _live(_vouchersCtrl, () => _readVouchers(companyId: companyId));
+  Stream<List<Voucher>> vouchers(
+    String companyId, {
+    bool includeHidden = false,
+  }) => _live(_vouchersCtrl, () {
+    final hidden = includeHidden ? const <String>{} : _hiddenShopIds();
+    return _readVouchers(companyId: companyId)
+        .where((v) => !hidden.contains(v.companyId))
+        .toList();
+  });
 
   @override
   Future<Voucher?> voucherByCode(String companyId, String code) async {
@@ -629,7 +698,10 @@ class MockAppRepository implements AppRepository {
 
   @override
   Future<List<Product>> recommendations({String companyId = ''}) async {
-    final rec = _products.where((p) => p.isRecommended).toList();
+    final hidden = _hiddenShopIds();
+    final rec = _products
+        .where((p) => p.isRecommended && !hidden.contains(p.companyId))
+        .toList();
     return companyId.isEmpty
         ? rec
         : rec.where((p) => p.companyId == companyId).toList();
@@ -719,6 +791,7 @@ class MockAppRepository implements AppRepository {
             : subtotal,
         discountAmount: order.discountAmount,
         deliveryCharge: order.deliveryCharge,
+        deliveryDistanceKm: order.deliveryDistanceKm,
         totalAmount: order.totalAmount > 0
             ? order.totalAmount
             : (order.subtotal > 0 ? order.subtotal : subtotal) -
@@ -1086,6 +1159,10 @@ class MockAppRepository implements AppRepository {
         throw StateError(
           'An order can be reviewed once it has been delivered.',
         );
+      }
+      if (review.productId.trim().isNotEmpty &&
+          !order.items.any((i) => i.productId == review.productId)) {
+        throw StateError('That product is not part of this order.');
       }
     }
     // Reviews live per shop (as in Firestore), so the same id in two shops
@@ -1599,11 +1676,12 @@ class MockAppRepository implements AppRepository {
     required String shopId,
     required bool activeOnly,
   }) {
+    final hidden = activeOnly ? _hiddenShopIds() : const <String>{};
     return _homeExploreCategories
         .where(
           (c) =>
               (shopId.isEmpty || c.shopId == shopId) &&
-              (!activeOnly || c.isActive),
+              (!activeOnly || (c.isActive && !hidden.contains(c.shopId))),
         )
         .sortedBy<num>((c) => c.displayOrder);
   }
@@ -1677,11 +1755,12 @@ class MockAppRepository implements AppRepository {
     required String shopId,
     required bool activeOnly,
   }) {
+    final hidden = activeOnly ? _hiddenShopIds() : const <String>{};
     return _homeTrendingItems
         .where(
           (t) =>
               (shopId.isEmpty || t.shopId == shopId) &&
-              (!activeOnly || t.isActive),
+              (!activeOnly || (t.isActive && !hidden.contains(t.shopId))),
         )
         .sortedBy<num>((t) => t.displayOrder);
   }

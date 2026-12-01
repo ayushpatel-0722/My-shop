@@ -38,12 +38,16 @@ class _CompanyOnboardingScreenState extends State<CompanyOnboardingScreen> {
   final _categoryCtrl = TextEditingController();
   final _detailsCtrl = TextEditingController();
   final _addressCtrl = TextEditingController();
+  final _mapLinkCtrl = TextEditingController();
   final _passwordCtrl = TextEditingController();
   final _logoUrlCtrl = TextEditingController();
   final _bannerUrlCtrl = TextEditingController();
   final _profileImageUrlCtrl = TextEditingController();
   final _minOrderCtrl = TextEditingController();
   String _currency = 'INR';
+
+  /// The Active / Close switch: true = the new shop is published.
+  bool _published = true;
   final List<WeeklyHours> _hours = Company.defaultWeek();
   final Set<String> _deliveryTypes = {'self_pickup', 'home_delivery'};
   bool _busy = false;
@@ -60,6 +64,7 @@ class _CompanyOnboardingScreenState extends State<CompanyOnboardingScreen> {
   String? _categoryError;
   String? _detailsError;
   String? _addressError;
+  String? _mapLinkError;
 
   // Validation error states - Step 2
   String? _passwordError;
@@ -87,6 +92,7 @@ class _CompanyOnboardingScreenState extends State<CompanyOnboardingScreen> {
     _categoryCtrl.dispose();
     _detailsCtrl.dispose();
     _addressCtrl.dispose();
+    _mapLinkCtrl.dispose();
     _passwordCtrl.dispose();
     _logoUrlCtrl.dispose();
     _bannerUrlCtrl.dispose();
@@ -106,102 +112,189 @@ class _CompanyOnboardingScreenState extends State<CompanyOnboardingScreen> {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     final wide = AuthPageShell.isWide(context);
+    final stepLabels = [
+      l10n.onboardingStepBusiness,
+      l10n.onboardingStepHours,
+      l10n.onboardingStepSetup,
+    ];
+    final pad = wide ? 24.0 : 16.0;
     return Scaffold(
+      backgroundColor: scheme.surfaceContainerLow,
       appBar: AppBar(
-        backgroundColor: AppColors.transparent,
+        backgroundColor: scheme.surface,
         surfaceTintColor: AppColors.transparent,
         elevation: 0,
-        leading: IconButton(
-          tooltip: l10n.authChangeRole,
-          icon: const Icon(Icons.arrow_back_rounded),
-          onPressed: () {
-            if (_step > 0) {
-              setState(() => _step--);
-            } else if (context.canPop()) {
-              context.pop();
-            } else {
-              context.go(AppRoutes.role);
-            }
-          },
+        scrolledUnderElevation: 0,
+        centerTitle: true,
+        leadingWidth: 64,
+        leading: Padding(
+          padding: const EdgeInsets.only(left: 12),
+          child: Center(
+            child: IconButton.filledTonal(
+              style: IconButton.styleFrom(
+                backgroundColor: scheme.primary.withValues(alpha: 0.1),
+                foregroundColor: scheme.primary,
+              ),
+              tooltip: l10n.authChangeRole,
+              icon: const Icon(Icons.arrow_back_rounded, size: 20),
+              onPressed: () {
+                if (_step > 0) {
+                  setState(() => _step--);
+                } else if (context.canPop()) {
+                  context.pop();
+                } else {
+                  context.go(AppRoutes.role);
+                }
+              },
+            ),
+          ),
         ),
-        title: Text(l10n.createNewCompany),
+        title: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              l10n.createNewCompany,
+              style: theme.textTheme.titleMedium?.copyWith(
+                fontWeight: FontWeight.w800,
+              ),
+            ),
+            Text(
+              l10n.authStepOf(_step + 1, stepLabels.length),
+              style: theme.textTheme.labelSmall?.copyWith(
+                color: scheme.onSurfaceVariant,
+              ),
+            ),
+          ],
+        ),
+        bottom: PreferredSize(
+          preferredSize: const Size.fromHeight(1),
+          child: Divider(
+            height: 1,
+            thickness: 1,
+            color: scheme.outlineVariant.withValues(alpha: 0.5),
+          ),
+        ),
       ),
       body: SafeArea(
-        child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 720),
-            child: Padding(
-              padding: EdgeInsets.fromLTRB(
-                wide ? 24 : 16,
-                4,
-                wide ? 24 : 16,
-                16,
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Text(
-                    l10n.onboardingSubtitle,
-                    style: theme.textTheme.bodyMedium?.copyWith(
-                      color: scheme.onSurfaceVariant,
-                    ),
-                  ),
-                  AppSpacing.v14,
-                  AuthStepBar(
-                    current: _step,
-                    labels: [
-                      l10n.onboardingStepBusiness,
-                      l10n.onboardingStepHours,
-                      l10n.onboardingStepSetup,
-                    ],
-                  ),
-                  AppSpacing.v16,
-                  Expanded(child: _stepBody(context, l10n)),
-                  AppSpacing.v12,
-                  Row(
+        child: Column(
+          children: [
+            Expanded(
+              child: Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 720),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      if (_step > 0)
-                        Expanded(
-                          child: OutlinedButton(
-                            style: OutlinedButton.styleFrom(
-                              minimumSize: const Size.fromHeight(52),
+                      Padding(
+                        padding: EdgeInsets.fromLTRB(pad, 16, pad, 4),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              l10n.onboardingSubtitle,
+                              style: theme.textTheme.bodyMedium?.copyWith(
+                                color: scheme.onSurfaceVariant,
+                              ),
                             ),
-                            onPressed: () => setState(() => _step--),
-                            child: Text(l10n.back),
-                          ),
+                            AppSpacing.v16,
+                            _OnboardingStepper(
+                              current: _step,
+                              labels: stepLabels,
+                            ),
+                          ],
                         ),
-                      if (_step > 0) AppSpacing.h12,
+                      ),
+                      AppSpacing.v8,
                       Expanded(
-                        flex: 2,
-                        child: ElevatedButton(
-                          key: Key(
-                            _step < 2
-                                ? 'onboarding_next_button'
-                                : 'onboarding_save_button',
-                          ),
-                          style: ElevatedButton.styleFrom(
-                            minimumSize: const Size.fromHeight(52),
-                          ),
-                          onPressed: _step < 2
-                              ? _next
-                              : (_busy ? null : _finish),
-                          child: _busy
-                              ? const SizedBox(
-                                  height: 20,
-                                  width: 20,
-                                  child: CircularProgressIndicator(
-                                    strokeWidth: 2.5,
-                                  ),
-                                )
-                              : Text(_step < 2 ? l10n.next : l10n.save),
+                        child: Padding(
+                          padding: EdgeInsets.symmetric(horizontal: pad),
+                          child: _stepBody(context, l10n),
                         ),
                       ),
                     ],
                   ),
-                ],
+                ),
               ),
             ),
-          ),
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.symmetric(vertical: 12),
+              decoration: BoxDecoration(
+                color: scheme.surface,
+                border: Border(
+                  top: BorderSide(
+                    color: scheme.outlineVariant.withValues(alpha: 0.5),
+                  ),
+                ),
+              ),
+              child: Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 720),
+                  child: Padding(
+                    padding: EdgeInsets.symmetric(horizontal: pad),
+                    child: Row(
+                      children: [
+                        if (_step > 0)
+                          Expanded(
+                            child: OutlinedButton(
+                              style: OutlinedButton.styleFrom(
+                                minimumSize: const Size.fromHeight(52),
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(14),
+                                ),
+                              ),
+                              onPressed: () => setState(() => _step--),
+                              child: Text(l10n.back),
+                            ),
+                          ),
+                        if (_step > 0) AppSpacing.h12,
+                        Expanded(
+                          flex: 2,
+                          child: ElevatedButton(
+                            key: Key(
+                              _step < 2
+                                  ? 'onboarding_next_button'
+                                  : 'onboarding_save_button',
+                            ),
+                            style: ElevatedButton.styleFrom(
+                              minimumSize: const Size.fromHeight(52),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(14),
+                              ),
+                            ),
+                            onPressed: _step < 2
+                                ? _next
+                                : (_busy ? null : _finish),
+                            child: _busy
+                                ? const SizedBox(
+                                    height: 20,
+                                    width: 20,
+                                    child: CircularProgressIndicator(
+                                      strokeWidth: 2.5,
+                                    ),
+                                  )
+                                : Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Text(_step < 2 ? l10n.next : l10n.save),
+                                      AppSpacing.h8,
+                                      Icon(
+                                        _step < 2
+                                            ? Icons.arrow_forward_rounded
+                                            : Icons.check_rounded,
+                                        size: 18,
+                                      ),
+                                    ],
+                                  ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ],
         ),
       ),
     );
@@ -211,143 +304,190 @@ class _CompanyOnboardingScreenState extends State<CompanyOnboardingScreen> {
     switch (_step) {
       case 0:
         return ListView(
+          padding: const EdgeInsets.only(bottom: 16),
           children: [
-            TextField(
-              key: const Key('company_name_field'),
-              controller: _nameCtrl,
-              onChanged: (v) {
-                if (_nameError != null) setState(() => _nameError = null);
-              },
-              decoration: InputDecoration(
-                labelText: '${l10n.companyName} *',
-                hintText: AppLocalizations.of(context).eGOmMartExpress,
-                prefixIcon: const Icon(Icons.business),
-                errorText: _nameError,
-              ),
-            ),
-            AppSpacing.v16,
-            TextField(
-              key: const Key('store_category_field'),
-              controller: _categoryCtrl,
-              onChanged: (v) {
-                if (_categoryError != null) {
-                  setState(() => _categoryError = null);
-                }
-              },
-              decoration: InputDecoration(
-                labelText: '${AppLocalizations.of(context).storeCategory} *',
-                hintText: AppLocalizations.of(context)
-                    .eGGroceryStaplesSupermarketElectronics,
-                prefixIcon: const Icon(Icons.category_outlined),
-                errorText: _categoryError,
-              ),
-            ),
-            AppSpacing.v16,
-            TextField(
-              key: const Key('app_subtitle_field'),
-              controller: _detailsCtrl,
-              maxLines: 2,
-              onChanged: (v) {
-                if (_detailsError != null) setState(() => _detailsError = null);
-              },
-              decoration: InputDecoration(
-                labelText: '${l10n.appSubtitle} *',
-                hintText: AppLocalizations.of(context)
-                    .eGFreshOrganicGroceriesDeliveredDaily,
-                prefixIcon: const Icon(Icons.description_outlined),
-                errorText: _detailsError,
-              ),
-            ),
-            AppSpacing.v16,
-            TextField(
-              key: const Key('store_address_field'),
-              controller: _addressCtrl,
-              onChanged: (v) {
-                if (_addressError != null) setState(() => _addressError = null);
-              },
-              decoration: InputDecoration(
-                labelText: '${l10n.address} *',
-                hintText: AppLocalizations.of(context)
-                    .eG12MarketStreetAhmedabad,
-                prefixIcon: const Icon(Icons.location_on_outlined),
-                errorText: _addressError,
-              ),
+            AuthFormSection(
+              title: l10n.onboardingStepBusiness,
+              icon: Icons.storefront_outlined,
+              children: [
+                TextField(
+                  key: const Key('company_name_field'),
+                  controller: _nameCtrl,
+                  onChanged: (v) {
+                    if (_nameError != null) setState(() => _nameError = null);
+                  },
+                  decoration: InputDecoration(
+                    labelText: '${l10n.companyName} *',
+                    hintText: AppLocalizations.of(context).eGOmMartExpress,
+                    prefixIcon: const Icon(Icons.business),
+                    errorText: _nameError,
+                  ),
+                ),
+                AppSpacing.v16,
+                TextField(
+                  key: const Key('store_category_field'),
+                  controller: _categoryCtrl,
+                  onChanged: (v) {
+                    if (_categoryError != null) {
+                      setState(() => _categoryError = null);
+                    }
+                  },
+                  decoration: InputDecoration(
+                    labelText:
+                        '${AppLocalizations.of(context).storeCategory} *',
+                    hintText: AppLocalizations.of(context)
+                        .eGGroceryStaplesSupermarketElectronics,
+                    prefixIcon: const Icon(Icons.category_outlined),
+                    errorText: _categoryError,
+                  ),
+                ),
+                AppSpacing.v16,
+                TextField(
+                  key: const Key('app_subtitle_field'),
+                  controller: _detailsCtrl,
+                  maxLines: 2,
+                  onChanged: (v) {
+                    if (_detailsError != null) {
+                      setState(() => _detailsError = null);
+                    }
+                  },
+                  decoration: InputDecoration(
+                    labelText: '${l10n.appSubtitle} *',
+                    hintText: AppLocalizations.of(context)
+                        .eGFreshOrganicGroceriesDeliveredDaily,
+                    prefixIcon: const Icon(Icons.description_outlined),
+                    errorText: _detailsError,
+                  ),
+                ),
+                AppSpacing.v16,
+                TextField(
+                  key: const Key('store_address_field'),
+                  controller: _addressCtrl,
+                  onChanged: (v) {
+                    if (_addressError != null) {
+                      setState(() => _addressError = null);
+                    }
+                  },
+                  decoration: InputDecoration(
+                    labelText: '${l10n.address} *',
+                    hintText: AppLocalizations.of(context)
+                        .eG12MarketStreetAhmedabad,
+                    prefixIcon: const Icon(Icons.location_on_outlined),
+                    errorText: _addressError,
+                  ),
+                ),
+                AppSpacing.v16,
+                // Same field and rules as "Shop settings": an optional http(s)
+                // link to the shop on a map.
+                TextField(
+                  key: const Key('company_map_link_field'),
+                  controller: _mapLinkCtrl,
+                  keyboardType: TextInputType.url,
+                  onChanged: (v) {
+                    if (_mapLinkError != null) {
+                      setState(() => _mapLinkError = null);
+                    }
+                  },
+                  decoration: InputDecoration(
+                    labelText: l10n.shopMapLabel,
+                    hintText: 'https://maps.google.com/...',
+                    helperText: l10n.shopMapHelp,
+                    helperMaxLines: 2,
+                    prefixIcon: const Icon(Icons.map_outlined),
+                    errorText: _mapLinkError,
+                  ),
+                ),
+              ],
             ),
           ],
         );
       case 1:
         return ListView(
+          padding: const EdgeInsets.only(bottom: 16),
           children: [
-            Text(l10n.openNow, style: Theme.of(context).textTheme.titleMedium),
-            AppSpacing.v12,
-            for (var i = 0; i < _hours.length; i++)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 8),
-                child: Row(
-                  children: [
-                    SizedBox(width: 48, child: Text(_hours[i].day)),
-                    Switch(
-                      value: !_hours[i].isClosed,
-                      onChanged: (open) => setState(() {
-                        _hours[i] = WeeklyHours(
-                          day: _hours[i].day,
-                          openTime: _hours[i].openTime,
-                          closeTime: _hours[i].closeTime,
-                          isClosed: !open,
-                        );
-                      }),
-                    ),
-                    if (!_hours[i].isClosed)
-                      Expanded(
-                        child: Row(
-                          children: [
-                            Expanded(
-                              child: TextField(
-                                controller: TextEditingController(
-                                  text: _hours[i].openTime,
-                                ),
-                                decoration: InputDecoration(
-                                  labelText: AppLocalizations.of(context).open,
-                                ),
-                                onChanged: (v) => setState(() {
-                                  _hours[i] = WeeklyHours(
-                                    day: _hours[i].day,
-                                    openTime: v,
-                                    closeTime: _hours[i].closeTime,
-                                    isClosed: false,
-                                  );
-                                }),
-                              ),
-                            ),
-                            AppSpacing.h8,
-                            Expanded(
-                              child: TextField(
-                                controller: TextEditingController(
-                                  text: _hours[i].closeTime,
-                                ),
-                                decoration: InputDecoration(
-                                  labelText: AppLocalizations.of(context).close,
-                                ),
-                                onChanged: (v) => setState(() {
-                                  _hours[i] = WeeklyHours(
-                                    day: _hours[i].day,
-                                    openTime: _hours[i].openTime,
-                                    closeTime: v,
-                                    isClosed: false,
-                                  );
-                                }),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                  ],
+            AuthFormSection(
+              title: l10n.onboardingStepHours,
+              icon: Icons.schedule_rounded,
+              children: [
+                Text(
+                  l10n.openNow,
+                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+                  ),
                 ),
-              ),
+                for (var i = 0; i < _hours.length; i++)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 8),
+                    child: Row(
+                      children: [
+                        SizedBox(width: 48, child: Text(_hours[i].day)),
+                        Switch(
+                          value: !_hours[i].isClosed,
+                          onChanged: (open) => setState(() {
+                            _hours[i] = WeeklyHours(
+                              day: _hours[i].day,
+                              openTime: _hours[i].openTime,
+                              closeTime: _hours[i].closeTime,
+                              isClosed: !open,
+                            );
+                          }),
+                        ),
+                        if (!_hours[i].isClosed)
+                          Expanded(
+                            child: Row(
+                              children: [
+                                Expanded(
+                                  child: TextField(
+                                    controller: TextEditingController(
+                                      text: _hours[i].openTime,
+                                    ),
+                                    decoration: InputDecoration(
+                                      labelText: AppLocalizations.of(context)
+                                          .open,
+                                    ),
+                                    onChanged: (v) => setState(() {
+                                      _hours[i] = WeeklyHours(
+                                        day: _hours[i].day,
+                                        openTime: v,
+                                        closeTime: _hours[i].closeTime,
+                                        isClosed: false,
+                                      );
+                                    }),
+                                  ),
+                                ),
+                                AppSpacing.h8,
+                                Expanded(
+                                  child: TextField(
+                                    controller: TextEditingController(
+                                      text: _hours[i].closeTime,
+                                    ),
+                                    decoration: InputDecoration(
+                                      labelText: AppLocalizations.of(context)
+                                          .close,
+                                    ),
+                                    onChanged: (v) => setState(() {
+                                      _hours[i] = WeeklyHours(
+                                        day: _hours[i].day,
+                                        openTime: _hours[i].openTime,
+                                        closeTime: v,
+                                        isClosed: false,
+                                      );
+                                    }),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+              ],
+            ),
           ],
         );
       default:
         return ListView(
+          padding: const EdgeInsets.only(bottom: 16),
           children: [
             AuthFormSection(
               title: l10n.onboardingStepSetup,
@@ -356,6 +496,15 @@ class _CompanyOnboardingScreenState extends State<CompanyOnboardingScreen> {
                 Text(AppLocalizations.of(context).currency),
                 AppSpacing.v8,
                 SegmentedButton<String>(
+                  style: SegmentedButton.styleFrom(
+                    selectedBackgroundColor: Theme.of(context)
+                        .colorScheme
+                        .primary
+                        .withValues(alpha: 0.12),
+                    selectedForegroundColor: Theme.of(context)
+                        .colorScheme
+                        .primary,
+                  ),
                   segments: [
                     ButtonSegment(
                       value: 'INR',
@@ -369,6 +518,22 @@ class _CompanyOnboardingScreenState extends State<CompanyOnboardingScreen> {
                   selected: {_currency},
                   onSelectionChanged: (s) =>
                       setState(() => _currency = s.first),
+                ),
+                AppSpacing.v16,
+                SwitchListTile(
+                  key: const Key('company_status_switch'),
+                  contentPadding: EdgeInsets.zero,
+                  title: Text(
+                    _published
+                        ? AppLocalizations.of(context).shopStatusActive
+                        : AppLocalizations.of(context).shopStatusClose,
+                    style: const TextStyle(fontWeight: FontWeight.w700),
+                  ),
+                  subtitle: Text(
+                    AppLocalizations.of(context).shopStatusSwitchHint,
+                  ),
+                  value: _published,
+                  onChanged: (v) => setState(() => _published = v),
                 ),
                 AppSpacing.v24,
                 Text(AppLocalizations.of(context).deliveryTypes),
@@ -609,6 +774,17 @@ class _CompanyOnboardingScreenState extends State<CompanyOnboardingScreen> {
           hasError = true;
         } else {
           _addressError = null;
+        }
+
+        // Optional, but when given it must be a link (as in Shop settings).
+        final map = _mapLinkCtrl.text.trim();
+        if (map.isNotEmpty &&
+            !map.startsWith('http://') &&
+            !map.startsWith('https://')) {
+          _mapLinkError = AppLocalizations.of(context).shopMapLinkInvalid;
+          hasError = true;
+        } else {
+          _mapLinkError = null;
         }
       });
 
@@ -884,9 +1060,11 @@ class _CompanyOnboardingScreenState extends State<CompanyOnboardingScreen> {
         details: _detailsCtrl.text.trim(),
         category: _categoryCtrl.text.trim(),
         address: _addressCtrl.text.trim(),
+        location: _mapLinkCtrl.text.trim(),
         logoUrl: _logoUrlCtrl.text.trim(),
         bannerUrl: _bannerUrlCtrl.text.trim(),
         profileImageUrl: _profileImageUrlCtrl.text.trim(),
+        status: _published ? 'active' : 'inactive',
         currency: _currency,
         deliveryTypes: _deliveryTypes.toList(),
         weeklyHours: _hours,
@@ -1017,5 +1195,106 @@ class _CompanyOnboardingScreenState extends State<CompanyOnboardingScreen> {
     } finally {
       if (mounted) setState(() => _busy = false);
     }
+  }
+}
+
+/// Numbered progress for the wizard: done steps show a check, the current one
+/// is filled and the rest are outlined, joined by a line.
+class _OnboardingStepper extends StatelessWidget {
+  const _OnboardingStepper({required this.current, required this.labels});
+
+  final int current;
+  final List<String> labels;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final line = scheme.outlineVariant.withValues(alpha: 0.7);
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        for (var i = 0; i < labels.length; i++)
+          Expanded(
+            child: Column(
+              children: [
+                Row(
+                  children: [
+                    Expanded(
+                      child: Container(
+                        height: 2,
+                        color: i == 0
+                            ? AppColors.transparent
+                            : (i <= current ? scheme.primary : line),
+                      ),
+                    ),
+                    AnimatedContainer(
+                      duration: const Duration(milliseconds: 200),
+                      width: 30,
+                      height: 30,
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: i <= current ? scheme.primary : scheme.surface,
+                        border: Border.all(
+                          color: i <= current ? scheme.primary : line,
+                          width: 2,
+                        ),
+                        boxShadow: i == current
+                            ? [
+                                BoxShadow(
+                                  color: scheme.primary.withValues(alpha: 0.25),
+                                  blurRadius: 10,
+                                  spreadRadius: 2,
+                                ),
+                              ]
+                            : null,
+                      ),
+                      child: i < current
+                          ? Icon(
+                              Icons.check_rounded,
+                              size: 18,
+                              color: scheme.onPrimary,
+                            )
+                          : Text(
+                              '${i + 1}',
+                              style: theme.textTheme.labelLarge?.copyWith(
+                                fontWeight: FontWeight.w800,
+                                color: i == current
+                                    ? scheme.onPrimary
+                                    : scheme.onSurfaceVariant,
+                              ),
+                            ),
+                    ),
+                    Expanded(
+                      child: Container(
+                        height: 2,
+                        color: i == labels.length - 1
+                            ? AppColors.transparent
+                            : (i < current ? scheme.primary : line),
+                      ),
+                    ),
+                  ],
+                ),
+                AppSpacing.v8,
+                Text(
+                  labels[i],
+                  textAlign: TextAlign.center,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.textTheme.labelMedium?.copyWith(
+                    fontWeight: i == current
+                        ? FontWeight.w800
+                        : FontWeight.w500,
+                    color: i <= current
+                        ? scheme.onSurface
+                        : scheme.onSurfaceVariant,
+                  ),
+                ),
+              ],
+            ),
+          ),
+      ],
+    );
   }
 }

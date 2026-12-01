@@ -155,6 +155,9 @@ class AccountScreen extends StatelessWidget {
             vertical: 16,
           ),
           children: [
+            // Reads the user's own details when this screen opens.
+            const _ProfileRefresher(),
+
             // Profile overview
             Container(
               padding: const EdgeInsets.all(16),
@@ -211,6 +214,19 @@ class AccountScreen extends StatelessWidget {
                             fontSize: 13,
                           ),
                         ),
+                        if (user != null &&
+                            user.email.isNotEmpty &&
+                            user.mobileNumber.isNotEmpty) ...[
+                          AppSpacing.v2,
+                          Text(
+                            user.mobileNumber,
+                            key: const Key('account-mobile'),
+                            style: const TextStyle(
+                              color: AppColors.gray500,
+                              fontSize: 13,
+                            ),
+                          ),
+                        ],
                         AppSpacing.v8,
                         if (user == null)
                           ElevatedButton.icon(
@@ -326,7 +342,13 @@ class AccountScreen extends StatelessWidget {
                       AppLocalizations.of(context).orderUpdatesPromoAlerts,
                     ),
                     trailing: const Icon(Icons.chevron_right),
-                    onTap: () => context.push(AppRoutes.notifications),
+                    onTap: () => AuthGuard.runWithAuth(
+                      context,
+                      message: AppLocalizations.of(context)
+                          .loginToViewNotifications,
+                      onAuthenticated: () =>
+                          context.push(AppRoutes.notifications),
+                    ),
                   ),
                 ],
               ),
@@ -392,6 +414,24 @@ class AccountScreen extends StatelessWidget {
               color: AppColors.white,
               child: Column(
                 children: [
+                  if (user != null) ...[
+                    ListTile(
+                      key: const Key('account-edit-profile'),
+                      leading: const Icon(Icons.person_outline),
+                      title: Text(AppLocalizations.of(context).editProfile),
+                      // The name, from the signed-in profile: it follows an edit
+                      // at once, as this screen watches the same user.
+                      subtitle: Text(
+                        user.name.trim().isNotEmpty
+                            ? user.name
+                            : AppLocalizations.of(context).editProfileSubtitle,
+                        key: const Key('account-settings-name'),
+                      ),
+                      trailing: const Icon(Icons.chevron_right),
+                      onTap: () => context.push(AppRoutes.editProfile),
+                    ),
+                    const Divider(height: 1, indent: 56),
+                  ],
                   BlocBuilder<LocaleCubit, Locale>(
                     builder: (context, locale) {
                       return ListTile(
@@ -525,4 +565,30 @@ class AccountScreen extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Asks [AuthCubit] to read the signed-in user's own account details once,
+/// when the screen it sits in opens (the screen follows the cubit, so the
+/// name and mobile number appear as soon as they arrive).
+class _ProfileRefresher extends StatefulWidget {
+  const _ProfileRefresher();
+
+  @override
+  State<_ProfileRefresher> createState() => _ProfileRefresherState();
+}
+
+class _ProfileRefresherState extends State<_ProfileRefresher> {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      try {
+        context.read<AuthCubit>().refreshProfile();
+      } catch (_) {}
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) => const SizedBox.shrink();
 }

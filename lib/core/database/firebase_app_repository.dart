@@ -13,6 +13,7 @@ import '../cache/shared_streams.dart';
 import '../config/environment.dart';
 import '../domain/category_tree.dart';
 import '../domain/employee_roles.dart';
+import '../domain/fcm_tokens.dart';
 import '../domain/order_status.dart';
 import '../domain/product_limits.dart';
 import '../models/admin.dart';
@@ -37,6 +38,7 @@ import '../services/company_password.dart';
 import '../services/secure_session_cache.dart';
 import '../services/supabase_storage_service.dart';
 import '../utils/type_utils.dart';
+import 'shop_visibility.dart';
 
 /// Firestore / Auth / RTDB implementation of [AppRepository].
 ///
@@ -665,80 +667,167 @@ class FirebaseAppRepository implements AppRepository {
   }
 
   @override
+  Future<UserProfileFields?> userProfile(String userId) async {
+    final uid = userId.isNotEmpty ? userId : (_auth.currentUser?.uid ?? '');
+    if (uid.isEmpty) return null;
+    try {
+      final ref = _db.collection('users').doc(uid);
+      DocumentSnapshot<Map<String, dynamic>> doc;
+      try {
+        doc = await ref.get(const GetOptions(source: Source.server));
+      } catch (_) {
+        doc = await ref.get();
+      }
+      final data = doc.data();
+      if (!doc.exists || data == null) return null;
+      String text(Object? v) => v?.toString().trim() ?? '';
+      return UserProfileFields(
+        name: text(data['name']),
+        mobileNumber: text(data['mobileNumber']),
+        email: text(data['email']),
+      );
+    } catch (e) {
+      debugPrint('[FirebaseAppRepo] userProfile error: $e');
+      return null;
+    }
+  }
+
+  @override
+  Future<void> updateUserProfile(
+    String userId, {
+    String? name,
+    String? mobileNumber,
+  }) async {
+    final uid = userId.isNotEmpty ? userId : (_auth.currentUser?.uid ?? '');
+    if (uid.isEmpty) {
+      throw ArgumentError('A user id is required to save the profile.');
+    }
+    // Only the fields given, merged: the email, addresses, fcmTokens and the
+    // rest of the account are never read or rewritten here.
+    final fields = <String, dynamic>{
+      'name': ?name,
+      'mobileNumber': ?mobileNumber,
+    };
+    if (fields.isEmpty) return;
+    await _db.collection('users').doc(uid).set(fields, SetOptions(merge: true));
+  }
+
+  @override
+  Future<List<AddressEntry>?> userAddresses(String userId) async {
+    final uid = userId.isNotEmpty ? userId : (_auth.currentUser?.uid ?? '');
+    if (uid.isEmpty) return null;
+    try {
+      final ref = _db.collection('users').doc(uid);
+      DocumentSnapshot<Map<String, dynamic>> doc;
+      try {
+        // The server's copy: never a device-cached older one.
+        doc = await ref.get(const GetOptions(source: Source.server));
+      } catch (_) {
+        doc = await ref.get();
+      }
+      if (!doc.exists) return null;
+      final raw = doc.data()?['addresses'];
+      if (raw is! List) return const <AddressEntry>[];
+      final result = <AddressEntry>[];
+      for (final e in raw) {
+        if (e is Map) {
+          try {
+            result.add(AddressEntry.fromMap(Map<String, dynamic>.from(e)));
+          } catch (_) {
+            // One unreadable entry must not hide the others.
+          }
+        }
+      }
+      return result;
+    } catch (e) {
+      debugPrint('[FirebaseAppRepo] userAddresses error: $e');
+      return null;
+    }
+  }
+
+  /// Changes the `addresses` array of a user inside one transaction: the
+  /// current array is read from the server and [change] returns the new one,
+  /// so an add / edit / delete only ever touches its own entry and can never
+  /// overwrite what another device or an earlier save wrote.
+  Future<void> _changeAddresses(
+    String uid,
+    List<dynamic> Function(List<dynamic> current) change,
+  ) {
+    final ref = _db.collection('users').doc(uid);
+    return _db.runTransaction((tx) async {
+      final snap = await tx.get(ref);
+      final raw = snap.data()?['addresses'];
+      final current = raw is List ? List<dynamic>.from(raw) : <dynamic>[];
+      tx.set(ref, {'addresses': change(current)}, SetOptions(merge: true));
+    });
+  }
+
+  @override
   Future<void> saveUserAddress(String userId, AddressEntry address) async {
     final uid = userId.isNotEmpty ? userId : (_auth.currentUser?.uid ?? '');
     if (uid.isEmpty) return;
-    final doc = await _db.collection('users').doc(uid).get();
-    List<dynamic> list = [];
-    if (doc.exists && doc.data()?['addresses'] is List) {
-      list = List.from(doc.data()!['addresses']);
-    }
     final id = address.id.isEmpty ? _uuid.v4() : address.id;
     final entry = address.copyWith(id: id);
 
-    // If setting as default, clear other defaults
-    if (entry.isDefault || list.isEmpty) {
-      list = list.map((e) {
-        if (e is Map) {
-          final m = Map<String, dynamic>.from(e);
-          m['isDefault'] = false;
-          return m;
+    await _changeAddresses(uid, (current) {
+      var list = current;
+      // A new default replaces the old one; everything else is untouched.
+      if (entry.isDefault || list.isEmpty) {
+        list = list.map((e) {
+          if (e is Map) {
+            final m = Map<String, dynamic>.from(e);
+            m['isDefault'] = false;
+            return m;
+          }
+          return e;
+        }).toList();
+      }
+      final existingIndex = list.indexWhere((e) => e is Map && e['id'] == id);
+      if (existingIndex >= 0) {
+        list[existingIndex] = entry.toMap();
+      } else {
+        // The limit is held where the data is, whatever the screen thinks.
+        if (list.length >= AddressEntry.maxAddresses) {
+          throw const AddressLimitException();
         }
-        return e;
-      }).toList();
-    }
-
-    final existingIndex = list.indexWhere((e) => e is Map && e['id'] == id);
-    if (existingIndex >= 0) {
-      list[existingIndex] = entry.toMap();
-    } else {
-      list.add(entry.toMap());
-    }
-
-    await _db.collection('users').doc(uid).set({
-      'addresses': list,
-    }, SetOptions(merge: true));
+        list.add(entry.toMap());
+      }
+      return list;
+    });
   }
 
   @override
   Future<void> deleteUserAddress(String userId, String addressId) async {
     final uid = userId.isNotEmpty ? userId : (_auth.currentUser?.uid ?? '');
     if (uid.isEmpty) return;
-    final doc = await _db.collection('users').doc(uid).get();
-    if (!doc.exists || doc.data()?['addresses'] is! List) return;
-    final List<dynamic> list = List.from(doc.data()!['addresses']);
-    list.removeWhere((e) => e is Map && e['id'] == addressId);
-    if (list.isNotEmpty &&
-        !list.any((e) => e is Map && e['isDefault'] == true)) {
-      if (list.first is Map) {
+    await _changeAddresses(uid, (current) {
+      final list = List<dynamic>.from(current)
+        ..removeWhere((e) => e is Map && e['id'] == addressId);
+      if (list.isNotEmpty &&
+          !list.any((e) => e is Map && e['isDefault'] == true) &&
+          list.first is Map) {
         final m = Map<String, dynamic>.from(list.first as Map);
         m['isDefault'] = true;
         list[0] = m;
       }
-    }
-    await _db.collection('users').doc(uid).set({
-      'addresses': list,
-    }, SetOptions(merge: true));
+      return list;
+    });
   }
 
   @override
   Future<void> setDefaultAddress(String userId, String addressId) async {
     final uid = userId.isNotEmpty ? userId : (_auth.currentUser?.uid ?? '');
     if (uid.isEmpty) return;
-    final doc = await _db.collection('users').doc(uid).get();
-    if (!doc.exists || doc.data()?['addresses'] is! List) return;
-    List<dynamic> list = List.from(doc.data()!['addresses']);
-    list = list.map((e) {
-      if (e is Map) {
-        final m = Map<String, dynamic>.from(e);
-        m['isDefault'] = (m['id'] == addressId);
-        return m;
-      }
-      return e;
-    }).toList();
-    await _db.collection('users').doc(uid).set({
-      'addresses': list,
-    }, SetOptions(merge: true));
+    await _changeAddresses(uid, (current) {
+      return current.map((e) {
+        if (e is Map) {
+          final m = Map<String, dynamic>.from(e);
+          m['isDefault'] = (m['id'] == addressId);
+          return m;
+        }
+        return e;
+      }).toList();
+    });
   }
 
   @override
@@ -749,6 +838,7 @@ class FirebaseAppRepository implements AppRepository {
       name: company.name,
       slug: company.slug.isEmpty ? id : company.slug,
       companyPassword: company.companyPassword,
+      status: company.status,
       details: company.details,
       address: company.address,
       location: company.location,
@@ -977,15 +1067,37 @@ class FirebaseAppRepository implements AppRepository {
   final SharedStreams _shared = SharedStreams.instance;
 
   @override
-  Stream<List<Company>> companies() =>
-      _shared.stream('companies', DataClass.reference, () => _rawCompanies());
+  Stream<List<Company>> companies({bool includeHidden = false}) {
+    final all = _shared.stream<List<Company>>(
+      'companies',
+      DataClass.reference,
+      () => _rawCompanies(),
+    );
+    if (includeHidden) return all;
+    // Closed shops and shops whose plan has expired are filtered here, so no
+    // shopper-facing screen can list them.
+    return all.map(
+      (list) => list.where((c) => c.isVisibleToShoppers()).toList(),
+    );
+  }
 
   @override
-  Stream<List<Category>> categories({String companyId = ''}) => _shared.stream(
-    'categories|$companyId',
-    DataClass.reference,
-    () => _rawCategories(companyId: companyId),
-  );
+  Stream<List<Category>> categories({
+    String companyId = '',
+    bool includeHidden = false,
+  }) {
+    final stream = _shared.stream<List<Category>>(
+      'categories|$companyId',
+      DataClass.reference,
+      () => _rawCategories(companyId: companyId),
+    );
+    if (includeHidden) return stream;
+    return ShopVisibility.withoutHiddenShops<Category>(
+      stream,
+      companies(includeHidden: true),
+      (c) => c.companyId,
+    );
+  }
 
   @override
   Stream<List<Product>> products({
@@ -993,16 +1105,26 @@ class FirebaseAppRepository implements AppRepository {
     String categoryId = '',
     String search = '',
     bool includeUnpublished = false,
-  }) => _shared.stream(
-    'products|$companyId|$categoryId|$search|$includeUnpublished',
-    DataClass.catalog,
-    () => _rawProducts(
-      companyId: companyId,
-      categoryId: categoryId,
-      search: search,
-      includeUnpublished: includeUnpublished,
-    ),
-  );
+  }) {
+    final stream = _shared.stream<List<Product>>(
+      'products|$companyId|$categoryId|$search|$includeUnpublished',
+      DataClass.catalog,
+      () => _rawProducts(
+        companyId: companyId,
+        categoryId: categoryId,
+        search: search,
+        includeUnpublished: includeUnpublished,
+      ),
+    );
+    // The admin side works with the whole catalogue; shoppers never get the
+    // products of a closed shop or of a shop whose plan has expired.
+    if (includeUnpublished) return stream;
+    return ShopVisibility.withoutHiddenShops<Product>(
+      stream,
+      companies(includeHidden: true),
+      (p) => p.companyId,
+    );
+  }
 
   @override
   Future<ProductCounts> productCounts(String companyId) async {
@@ -1032,11 +1154,22 @@ class FirebaseAppRepository implements AppRepository {
   );
 
   @override
-  Stream<List<Voucher>> vouchers(String companyId) => _shared.stream(
-    'vouchers|$companyId',
-    DataClass.volatile,
-    () => _rawVouchers(companyId),
-  );
+  Stream<List<Voucher>> vouchers(
+    String companyId, {
+    bool includeHidden = false,
+  }) {
+    final stream = _shared.stream<List<Voucher>>(
+      'vouchers|$companyId',
+      DataClass.volatile,
+      () => _rawVouchers(companyId),
+    );
+    if (includeHidden) return stream;
+    return ShopVisibility.withoutHiddenShops<Voucher>(
+      stream,
+      companies(includeHidden: true),
+      (v) => v.companyId,
+    );
+  }
 
   @override
   Stream<List<DeliveryCharge>> deliveryCharges({String companyId = ''}) =>
@@ -1065,21 +1198,38 @@ class FirebaseAppRepository implements AppRepository {
   Stream<List<HomeExploreCategory>> homeExploreCategories({
     String shopId = '',
     bool activeOnly = false,
-  }) => _shared.stream(
-    'homeExplore|$shopId|$activeOnly',
-    DataClass.catalog,
-    () => _rawHomeExploreCategories(shopId: shopId, activeOnly: activeOnly),
-  );
+  }) {
+    final stream = _shared.stream<List<HomeExploreCategory>>(
+      'homeExplore|$shopId|$activeOnly',
+      DataClass.catalog,
+      () => _rawHomeExploreCategories(shopId: shopId, activeOnly: activeOnly),
+    );
+    // `activeOnly` is the shopper's view; the admin editor sees every entry.
+    if (!activeOnly) return stream;
+    return ShopVisibility.withoutHiddenShops<HomeExploreCategory>(
+      stream,
+      companies(includeHidden: true),
+      (e) => e.shopId,
+    );
+  }
 
   @override
   Stream<List<HomeTrendingItem>> homeTrendingNow({
     String shopId = '',
     bool activeOnly = false,
-  }) => _shared.stream(
-    'homeTrending|$shopId|$activeOnly',
-    DataClass.catalog,
-    () => _rawHomeTrendingNow(shopId: shopId, activeOnly: activeOnly),
-  );
+  }) {
+    final stream = _shared.stream<List<HomeTrendingItem>>(
+      'homeTrending|$shopId|$activeOnly',
+      DataClass.catalog,
+      () => _rawHomeTrendingNow(shopId: shopId, activeOnly: activeOnly),
+    );
+    if (!activeOnly) return stream;
+    return ShopVisibility.withoutHiddenShops<HomeTrendingItem>(
+      stream,
+      companies(includeHidden: true),
+      (e) => e.shopId,
+    );
+  }
 
   Stream<List<Company>> _rawCompanies() => _companiesCol()
       .snapshots()
@@ -1667,6 +1817,21 @@ class FirebaseAppRepository implements AppRepository {
 
   @override
   Future<List<Product>> recommendations({String companyId = ''}) async {
+    final found = await _recommendedProducts(companyId: companyId);
+    if (found.isEmpty) return found;
+    // Never recommend a product of a closed or expired shop.
+    try {
+      final hidden = ShopVisibility.hiddenIds(
+        await companies(includeHidden: true).first,
+      );
+      if (hidden.isEmpty) return found;
+      return found.where((p) => !hidden.contains(p.companyId)).toList();
+    } catch (_) {
+      return found;
+    }
+  }
+
+  Future<List<Product>> _recommendedProducts({String companyId = ''}) async {
     try {
       final snap = companyId.isNotEmpty
           ? await _recommendationsCol(companyId).get()
@@ -1886,6 +2051,8 @@ class FirebaseAppRepository implements AppRepository {
         'subtotal': frozenSubtotal,
         'discountAmount': order.discountAmount,
         'deliveryCharge': order.deliveryCharge,
+        if (order.deliveryDistanceKm != null)
+          'deliveryDistanceKm': order.deliveryDistanceKm,
         'totalAmount': payable,
         'address': order.address,
         'pincode': order.pincode,
@@ -2458,6 +2625,19 @@ class FirebaseAppRepository implements AppRepository {
     final status = orderData['orderStatus']?.toString() ?? '';
     if (status != OrderStatus.delivered && status != OrderStatus.completed) {
       throw StateError('An order can be reviewed once it has been delivered.');
+    }
+
+    // A product review must be about a product that was in this order, so a
+    // review (and the shop's count) can never point at an unrelated product.
+    if (review.productId.trim().isNotEmpty) {
+      final items = await orderRef
+          .collection('items')
+          .where('productId', isEqualTo: review.productId)
+          .limit(1)
+          .get();
+      if (items.docs.isEmpty) {
+        throw StateError('That product is not part of this order.');
+      }
     }
 
     // Editing keeps the original date and any hidden/visible decision the shop
@@ -3247,12 +3427,20 @@ class FirebaseAppRepository implements AppRepository {
 
   @override
   Future<void> registerFcmToken(String userId, String token) async {
-    final doc = await _db.collection('users').doc(userId).get();
-    final existing = List<String>.from(doc.data()?['fcmTokens'] ?? const []);
-    if (!existing.contains(token)) {
-      existing.add(token);
-      await _db.collection('users').doc(userId).update({'fcmTokens': existing});
-    }
+    if (userId.isEmpty || token.trim().isEmpty) return;
+    final ref = _db.collection('users').doc(userId);
+    // One transaction that reads and writes only `fcmTokens`, so it can
+    // never touch (or be confused with) the account's addresses.
+    await _db.runTransaction((tx) async {
+      final snap = await tx.get(ref);
+      final raw = snap.data()?['fcmTokens'];
+      final merged = FcmTokens.merge(raw is List ? raw : const [], token);
+      if (snap.exists) {
+        tx.update(ref, {'fcmTokens': merged});
+      } else {
+        tx.set(ref, {'fcmTokens': merged}, SetOptions(merge: true));
+      }
+    });
   }
 
   // ------------------------------------------ Home Dynamic Configurations --
@@ -3704,7 +3892,10 @@ class FirebaseAppRepository implements AppRepository {
         cachedUser.id == uid &&
         cachedUser.companyId.isNotEmpty &&
         (cachedUser.role == 'admin' || cachedUser.role == 'employee')) {
-      return cachedUser;
+      // Kept as the same admin / employee, but the addresses come from the
+      // account itself: the cached copy may be older than what was saved.
+      final fresh = await userAddresses(uid);
+      return fresh == null ? cachedUser : cachedUser.copyWith(addresses: fresh);
     }
 
     // 6. Regular customer user from users/{uid}

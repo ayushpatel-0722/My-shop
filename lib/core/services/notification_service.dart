@@ -11,16 +11,24 @@ Future<void> firebaseMessagingBackgroundHandler(RemoteMessage message) async {
 }
 
 /// Push-notification registration (Section 16).
+///
+/// NOTE: `getToken` / `onTokenRefresh` are deprecated in firebase_messaging 17
+/// in favour of `register()` / `onRegistered`, but those hand out a Firebase
+/// Installation ID, not the FCM token the backend sends to. Moving to them
+/// changes how pushes are addressed, so the FCM-token calls stay (ignored
+/// below) until the backend is ready.
 class NotificationService {
   final _fcm = FirebaseMessaging.instance;
 
   Future<void> init({required String userId}) async {
     try {
       await _fcm.requestPermission();
+      // ignore: deprecated_member_use
       final token = await _fcm.getToken();
       if (token != null && userId.isNotEmpty) {
         await repo.registerFcmToken(userId, token);
       }
+      // ignore: deprecated_member_use
       _fcm.onTokenRefresh.listen((newToken) async {
         if (userId.isNotEmpty) await repo.registerFcmToken(userId, newToken);
       });
@@ -31,6 +39,7 @@ class NotificationService {
 
   Future<String?> getToken() async {
     try {
+      // ignore: deprecated_member_use
       return await _fcm.getToken();
     } catch (e) {
       debugPrint('NotificationService getToken warning: $e');

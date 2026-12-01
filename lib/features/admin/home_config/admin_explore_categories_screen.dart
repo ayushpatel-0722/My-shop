@@ -38,7 +38,7 @@ class _AdminExploreCategoriesScreenState
     final user = AuthSession.currentUser;
     final adminCompanyId = user?.companyId ?? '';
 
-    final shops = await repo.companies().first;
+    final shops = await repo.companies(includeHidden: true).first;
     if (!mounted) return;
 
     if (adminCompanyId.isNotEmpty) {
@@ -134,7 +134,10 @@ class _AdminExploreCategoriesScreenState
                     companyId: shop.id,
                     builder: (context, coverFor) =>
                         StreamBuilder<List<Category>>(
-                          stream: repo.categories(companyId: shop.id),
+                          stream: repo.categories(
+                            companyId: shop.id,
+                            includeHidden: true,
+                          ),
                           builder: (context, snap) {
                             if (snap.connectionState ==
                                     ConnectionState.waiting &&
@@ -434,7 +437,10 @@ class _AdminExploreCategoriesScreenState
                 return CategoryCoverBuilder(
                   companyId: shop.id,
                   builder: (context, coverFor) => StreamBuilder<List<Category>>(
-                    stream: repo.categories(companyId: shop.id),
+                    stream: repo.categories(
+                      companyId: shop.id,
+                      includeHidden: true,
+                    ),
                     builder: (context, catSnap) {
                       final categories = catSnap.data ?? const <Category>[];
                       final catMap = {for (final c in categories) c.id: c};

@@ -1,7 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
 
-import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -9,12 +8,14 @@ import 'package:myshop/core/constants/app_colors.dart';
 import 'package:myshop/core/constants/app_spacing.dart';
 import 'package:myshop/core/widgets/app_toast.dart';
 import 'package:myshop/core/widgets/category_image.dart';
+import 'package:myshop/core/widgets/voucher_copy.dart';
 import 'package:myshop/features/product/widgets/add_on_sheet.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../../app/l10n/app_localizations.dart';
 import '../../../app/routes/app_router.dart';
 import '../../../app/theme/app_theme.dart';
+import '../../../core/cache/app_images.dart';
 import '../../../core/cache/cache_policy.dart';
 import '../../../core/cache/refreshable.dart';
 import '../../../core/domain/category_lookup.dart';
@@ -25,10 +26,10 @@ import '../../../core/models/company.dart';
 import '../../../core/models/home_explore_category.dart';
 import '../../../core/models/home_trending_item.dart';
 import '../../../core/models/product.dart';
-import '../../../core/models/review.dart';
 import '../../../core/models/voucher.dart';
 import '../../../core/services/auth_session.dart';
 import '../../../core/services/service_locator.dart';
+import '../../../core/utils/auth_guard.dart';
 import '../../../core/utils/cart_notification.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../core/utils/responsive_extensions.dart';
@@ -40,6 +41,7 @@ import '../../../core/widgets/voucher_target_line.dart';
 import '../../auth/auth_cubit.dart';
 import '../../auth/widgets/auth_bottom_sheet.dart';
 import '../../checkout/cart/cart_cubit.dart';
+import '../company_store/company_store_screen.dart';
 import '../widgets/location_picker_sheet.dart';
 import '../widgets/marketplace_bottom_nav.dart';
 import '../widgets/marketplace_shell.dart';
@@ -221,6 +223,35 @@ class _HomeScreenState extends State<HomeScreen> {
 
     final isDesktop = context.isDesktop;
 
+    final Widget homeSections = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        SizedBox(height: isDesktop ? 20 : 14),
+
+        // 1. Promotional Banner Carousel (hides if empty)
+        _adsCarousel(ads),
+
+        // 2. Explore Categories (hides if empty, See All -> CategoriesScreen)
+        _exploreCategoriesSection(categories, dynamicExploreCategories),
+
+        // 3. Store Vouchers & Deals (hides if empty, See All -> Vouchers Sheet)
+        _storeVouchersSection(vouchers),
+
+        // 4. Shops Near You (hides if empty, See All -> All Shops Sheet)
+        _shopsNearYouSection(companies),
+
+        // 5. Trending Now (Vertically scrollable list of all active items)
+        _trendingProductsSection(
+          products: trendingProducts,
+          categories: categories,
+          dynamicTrending: dynamicTrendingItems,
+        ),
+
+        // 6. Recommended For You Grid (hides if empty, See All -> Search)
+        _recommendationsSection(recs, recommendedProducts, l10n),
+      ],
+    );
+
     return Scaffold(
       backgroundColor: AppTheme.backgroundLight,
       // Desktop sticky header replaces the mobile coral header
@@ -242,7 +273,10 @@ class _HomeScreenState extends State<HomeScreen> {
             if (!isDesktop)
               SliverToBoxAdapter(child: _buildHeader(context, l10n)),
 
-            // Content Body — Full Available Web Width
+            // Content Body — Full Available Web Width. With exactly one shop
+            // open to shoppers there is nothing to choose, so the shop's own
+            // page continues right below the header; otherwise the usual
+            // Home sections.
             SliverPadding(
               padding: const EdgeInsets.only(bottom: 32),
               sliver: SliverToBoxAdapter(
@@ -250,36 +284,24 @@ class _HomeScreenState extends State<HomeScreen> {
                   padding: isDesktop
                       ? const EdgeInsets.symmetric(horizontal: 24)
                       : EdgeInsets.zero,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      SizedBox(height: isDesktop ? 20 : 14),
-
-                      // 1. Promotional Banner Carousel (hides if empty)
-                      _adsCarousel(ads),
-
-                      // 2. Explore Categories (hides if empty, See All -> CategoriesScreen)
-                      _exploreCategoriesSection(
-                        categories,
-                        dynamicExploreCategories,
-                      ),
-
-                      // 3. Store Vouchers & Deals (hides if empty, See All -> Vouchers Sheet)
-                      _storeVouchersSection(vouchers),
-
-                      // 4. Shops Near You (hides if empty, See All -> All Shops Sheet)
-                      _shopsNearYouSection(companies),
-
-                      // 5. Trending Now (Vertically scrollable list of all active items)
-                      _trendingProductsSection(
-                        products: trendingProducts,
-                        categories: categories,
-                        dynamicTrending: dynamicTrendingItems,
-                      ),
-
-                      // 6. Recommended For You Grid (hides if empty, See All -> Search)
-                      _recommendationsSection(recs, recommendedProducts, l10n),
-                    ],
+                  child: ReplayStreamBuilder<List<Company>>(
+                    stream: companies,
+                    builder: (context, shopsSnap) {
+                      final shops = shopsSnap.data ?? const <Company>[];
+                      if ((widget.shopId ?? '').isEmpty && shops.length == 1) {
+                        final shop = shops.first;
+                        return Padding(
+                          padding: EdgeInsets.only(top: isDesktop ? 12 : 0),
+                          child: CompanyStoreScreen(
+                            key: ValueKey('home-shop-${shop.id}'),
+                            slug: shop.slug.isNotEmpty ? shop.slug : shop.id,
+                            embedded: true,
+                            scrollController: _scrollCtrl,
+                          ),
+                        );
+                      }
+                      return homeSections;
+                    },
                   ),
                 ),
               ),
@@ -411,7 +433,13 @@ class _HomeScreenState extends State<HomeScreen> {
                             size: 22,
                           ),
                         ),
-                        onPressed: () => context.push(AppRoutes.notifications),
+                        onPressed: () => AuthGuard.runWithAuth(
+                          context,
+                          message: AppLocalizations.of(context)
+                              .loginToViewNotifications,
+                          onAuthenticated: () =>
+                              context.push(AppRoutes.notifications),
+                        ),
                       ),
 
                       // Shopping Cart Icon with Count Badge
@@ -648,8 +676,13 @@ class _HomeScreenState extends State<HomeScreen> {
           } catch (_) {}
         }
         if (!ok && mounted) {
-          ScaffoldMessenger.of(context)
-              .showSnackBar(SnackBar(content: Text("Couldn't open $target")));
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(
+                AppLocalizations.of(context).couldntOpenTarget(target),
+              ),
+            ),
+          );
         }
     }
   }
@@ -681,11 +714,13 @@ class _HomeScreenState extends State<HomeScreen> {
                   ad.image.isNotEmpty &&
                       (ad.image.startsWith('http://') ||
                           ad.image.startsWith('https://'))
-                  ? Image.network(
+                  ? AppNetworkImage(
                       ad.image,
                       fit: BoxFit.cover,
                       width: double.infinity,
                       height: double.infinity,
+                      decodeWidth: MediaQuery.sizeOf(context).width,
+                      showLoading: true,
                       errorBuilder: (_, _, _) => _bannerFallbackContent(ad),
                     )
                   : _bannerFallbackContent(ad),
@@ -1053,7 +1088,20 @@ class _HomeScreenState extends State<HomeScreen> {
             .where((v) => v.isLiveAt(now) && !v.isExhausted)
             .toList();
 
-        if (list.isEmpty) return const SizedBox.shrink();
+        if (list.isEmpty) {
+          // No shop is open to shoppers right now (closed or plan expired).
+          return Padding(
+            key: const Key('home-no-shops'),
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
+            child: Center(
+              child: Text(
+                AppLocalizations.of(context).noShopsAvailable,
+                textAlign: TextAlign.center,
+                style: const TextStyle(color: AppColors.slate500),
+              ),
+            ),
+          );
+        }
 
         return Column(
           children: [
@@ -1101,40 +1149,15 @@ class _HomeScreenState extends State<HomeScreen> {
     // Copy sits beside the discount, so the rows under it (shop, applies to,
     // code) get the card's full width instead of sharing it with the button.
     final copyButton = InkWell(
-      onTap: () {
+      onTap: () async {
+        // "Copied" (the button and the message) only once it really is.
+        final copied = await copyVoucherCode(context, v.code);
+        if (!copied || !mounted) return;
         setState(() {
           _claimedVouchers.clear();
           _claimedVouchers.add(v.id);
         });
         onClaimed?.call();
-        Clipboard.setData(ClipboardData(text: v.code));
-        ScaffoldMessenger.of(context).hideCurrentSnackBar();
-        ScaffoldMessenger.of(context).showAppToast(
-          SnackBar(
-            content: Row(
-              children: [
-                const Icon(
-                  Icons.check_circle_rounded,
-                  color: AppColors.white,
-                  size: 18,
-                ),
-                AppSpacing.h8,
-                Expanded(
-                  child: Text(
-                    'Voucher "${v.code}" copied to clipboard! Apply at checkout',
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ),
-              ],
-            ),
-            backgroundColor: AppColors.success,
-            behavior: SnackBarBehavior.floating,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(10),
-            ),
-            duration: const Duration(seconds: 2),
-          ),
-        );
       },
       borderRadius: BorderRadius.circular(20),
       child: Container(
@@ -1402,9 +1425,11 @@ class _HomeScreenState extends State<HomeScreen> {
             children: [
               // 1. Storefront / Company background image
               hasPhoto
-                  ? Image.network(
+                  ? AppNetworkImage(
                       photoUrl,
                       fit: BoxFit.cover,
+                      decodeWidth: 400,
+                      showLoading: true,
                       errorBuilder: (_, _, _) =>
                           _shopCardFallbackBackground(company),
                     )
@@ -1445,56 +1470,6 @@ class _HomeScreenState extends State<HomeScreen> {
                         color: AppColors.white,
                         letterSpacing: -0.2,
                       ),
-                    ),
-
-                    // Rating & Review count — only displayed if at least 5 reviews
-                    ReplayStreamBuilder<List<Review>>(
-                      stream: repo.reviews(company.id),
-                      builder: (context, reviewSnap) {
-                        final reviews = reviewSnap.data ?? const <Review>[];
-                        final reviewCount = reviews.isNotEmpty
-                            ? reviews.length
-                            : company.reviewCount;
-                        if (reviewCount < 5) return const SizedBox.shrink();
-
-                        final avgRating = reviews.isNotEmpty
-                            ? (reviews.fold<double>(
-                                    0.0,
-                                    (s, r) => s + r.rating,
-                                  ) /
-                                  reviews.length)
-                            : (company.rating > 0 ? company.rating : 4.8);
-
-                        final countStr = reviewCount >= 1000
-                            ? '${(reviewCount / 1000).toStringAsFixed(1)}k'
-                            : '$reviewCount';
-
-                        return Padding(
-                          padding: const EdgeInsets.only(top: 2),
-                          child: Row(
-                            children: [
-                              const Icon(
-                                Icons.star_rounded,
-                                size: 14,
-                                color: Color(0xFFFFC107),
-                              ),
-                              AppSpacing.h3,
-                              Flexible(
-                                child: Text(
-                                  '${avgRating.toStringAsFixed(1)} ($countStr)',
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: const TextStyle(
-                                    fontSize: 11.5,
-                                    fontWeight: FontWeight.bold,
-                                    color: Color(0xFFFFD54F),
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-                        );
-                      },
                     ),
 
                     // Store Category / Details
@@ -1676,7 +1651,9 @@ class _HomeScreenState extends State<HomeScreen> {
                             child: Row(
                               children: [
                                 ChoiceChip(
-                                  label: const Text('All'),
+                                  label: Text(
+                                    AppLocalizations.of(context).all3,
+                                  ),
                                   selected:
                                       _selectedShopId == null ||
                                       _selectedShopId!.isEmpty,
@@ -2098,7 +2075,7 @@ class _HomeScreenState extends State<HomeScreen> {
                         ),
                         AppSpacing.v2,
                         Text(
-                          'Tap copy to apply code at checkout',
+                          AppLocalizations.of(context).tapCopyToApply,
                           style: TextStyle(
                             fontSize: 12,
                             color: isDark
@@ -2184,7 +2161,7 @@ class _HomeScreenState extends State<HomeScreen> {
                         ),
                         AppSpacing.v6,
                         Text(
-                          'Check back soon for special promotions & discounts',
+                          AppLocalizations.of(context).checkBackPromotions,
                           style: TextStyle(
                             fontSize: 13,
                             color: isDark
@@ -2426,9 +2403,11 @@ class _HomeScreenState extends State<HomeScreen> {
                             img.isNotEmpty &&
                                 (img.startsWith('http://') ||
                                     img.startsWith('https://'))
-                            ? Image.network(
+                            ? AppNetworkImage(
                                 img,
                                 fit: BoxFit.cover,
+                                decodeWidth: 120,
+                                showLoading: true,
                                 errorBuilder: (_, _, _) =>
                                     _shopCardFallbackBackground(c),
                               )
@@ -2824,7 +2803,8 @@ class TrendingVerticalProductCard extends StatelessWidget {
                               borderRadius: BorderRadius.circular(6),
                             ),
                             child: Text(
-                              '$discount% OFF',
+                              AppLocalizations.of(context)
+                                  .discountPercentOff('$discount'),
                               style: const TextStyle(
                                 color: AppColors.white,
                                 fontSize: 9.5,
@@ -2915,7 +2895,9 @@ class TrendingVerticalProductCard extends StatelessWidget {
                                 ),
                               ),
                               child: Text(
-                                '${product.variants.length} Options',
+                                AppLocalizations.of(context).optionsCountLabel(
+                                  '${product.variants.length}',
+                                ),
                                 style: TextStyle(
                                   fontSize: isDesktop ? 11 : 10,
                                   fontWeight: FontWeight.w600,
@@ -2952,7 +2934,12 @@ class TrendingVerticalProductCard extends StatelessWidget {
                               ),
                             ),
                             Text(
-                              'Save ${formatCurrency(product.amount - product.price, symbol: symbol)}',
+                              AppLocalizations.of(context).saveAmountLabel(
+                                formatCurrency(
+                                  product.amount - product.price,
+                                  symbol: symbol,
+                                ),
+                              ),
                               style: TextStyle(
                                 fontSize: isDesktop ? 11.5 : 10.5,
                                 fontWeight: FontWeight.w700,
@@ -2997,7 +2984,7 @@ class TrendingVerticalProductCard extends StatelessWidget {
                                 ),
                                 icon: const Icon(Icons.tune_rounded, size: 14),
                                 label: Text(
-                                  'Select Variant',
+                                  AppLocalizations.of(context).selectVariant,
                                   style: TextStyle(
                                     fontSize: isDesktop ? 13 : 12,
                                     fontWeight: FontWeight.bold,
@@ -3032,7 +3019,7 @@ class TrendingVerticalProductCard extends StatelessWidget {
                                 },
                                 icon: const Icon(Icons.add, size: 15),
                                 label: Text(
-                                  'ADD',
+                                  AppLocalizations.of(context).addCaps,
                                   style: TextStyle(
                                     fontSize: isDesktop ? 13 : 12,
                                     fontWeight: FontWeight.bold,
@@ -3099,18 +3086,18 @@ class _TrendingCategoryCard extends StatelessWidget {
                     ),
                     borderRadius: BorderRadius.circular(7),
                   ),
-                  child: const Row(
+                  child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Icon(
+                      const Icon(
                         Icons.local_fire_department,
                         size: 11,
                         color: AppColors.white,
                       ),
                       AppSpacing.h3,
                       Text(
-                        'TRENDING CATEGORY',
-                        style: TextStyle(
+                        AppLocalizations.of(context).trendingCategoryCaps,
+                        style: const TextStyle(
                           color: AppColors.white,
                           fontSize: 8.5,
                           fontWeight: FontWeight.w800,
@@ -3162,19 +3149,19 @@ class _TrendingCategoryCard extends StatelessWidget {
                     color: const Color(0xFFFFF0E6),
                     borderRadius: BorderRadius.circular(8),
                   ),
-                  child: const Row(
+                  child: Row(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
                       Text(
-                        'Explore Products',
-                        style: TextStyle(
+                        AppLocalizations.of(context).exploreProductsLabel,
+                        style: const TextStyle(
                           fontSize: 10.5,
                           fontWeight: FontWeight.w700,
                           color: Color(0xFFE8590C),
                         ),
                       ),
                       AppSpacing.h3,
-                      Icon(
+                      const Icon(
                         Icons.arrow_forward_rounded,
                         size: 11,
                         color: Color(0xFFE8590C),
@@ -3193,9 +3180,11 @@ class _TrendingCategoryCard extends StatelessWidget {
   Widget _buildCategoryVisual(Category category) {
     final icon = category.iconUrl;
     if (icon.startsWith('http://') || icon.startsWith('https://')) {
-      return Image.network(
+      return AppNetworkImage(
         icon,
         fit: BoxFit.cover,
+        decodeWidth: 400,
+        showLoading: true,
         errorBuilder: (_, _, _) => _buildPlaceholder(),
       );
     }

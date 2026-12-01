@@ -41,7 +41,7 @@ class _AdminTrendingNowScreenState extends State<AdminTrendingNowScreen> {
     final user = AuthSession.currentUser;
     final adminCompanyId = user?.companyId ?? '';
 
-    final shops = await repo.companies().first;
+    final shops = await repo.companies(includeHidden: true).first;
     if (!mounted) return;
 
     if (adminCompanyId.isNotEmpty) {
@@ -87,7 +87,9 @@ class _AdminTrendingNowScreenState extends State<AdminTrendingNowScreen> {
     Company shop,
     List<HomeTrendingItem> entries,
   ) async {
-    final categories = await repo.categories(companyId: shop.id).first;
+    final categories = await repo
+        .categories(companyId: shop.id, includeHidden: true)
+        .first;
     if (!mounted) return;
     if (categories.isEmpty) {
       ScaffoldMessenger.of(context).showAppToast(
@@ -674,7 +676,10 @@ class _AdminTrendingNowScreenState extends State<AdminTrendingNowScreen> {
                     final productMap = {for (final p in products) p.id: p};
 
                     return StreamBuilder<List<Category>>(
-                      stream: repo.categories(companyId: shop.id),
+                      stream: repo.categories(
+                        companyId: shop.id,
+                        includeHidden: true,
+                      ),
                       builder: (context, catSnap) {
                         final categories = catSnap.data ?? const <Category>[];
                         final catMap = {for (final c in categories) c.id: c};
@@ -2095,7 +2100,10 @@ class _AddTrendingProductsSheetState extends State<_AddTrendingProductsSheet> {
               // Categories & Products Streams
               Expanded(
                 child: StreamBuilder<List<Category>>(
-                  stream: repo.categories(companyId: widget.shop.id),
+                  stream: repo.categories(
+                    companyId: widget.shop.id,
+                    includeHidden: true,
+                  ),
                   builder: (context, catSnap) {
                     final categories = catSnap.data ?? const <Category>[];
                     final catMap = {for (final c in categories) c.id: c};

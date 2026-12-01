@@ -58,6 +58,26 @@ abstract class AppRepository {
     List<AddressEntry> addresses = const [],
   });
   Future<void> updateUserMobile(String userId, String mobileNumber);
+
+  /// The name, mobile number and email on the user's own account document
+  /// (`users/{userId}`), read from the database. Null when it cannot be read
+  /// or does not exist, so callers keep what they have.
+  Future<UserProfileFields?> userProfile(String userId);
+
+  /// Saves the profile fields the user edits (name, mobile) on their
+  /// account. Only the fields given are written (a null one is left as it
+  /// is); the email is never written, and addresses, FCM tokens and
+  /// everything else on the account are left as they are.
+  Future<void> updateUserProfile(
+    String userId, {
+    String? name,
+    String? mobileNumber,
+  });
+
+  /// The addresses saved on the user's account right now (read from the
+  /// database, not from anything remembered on the device). Null when they
+  /// cannot be read, so callers keep what they have instead of showing none.
+  Future<List<AddressEntry>?> userAddresses(String userId);
   Future<void> saveUserAddress(String userId, AddressEntry address);
   Future<void> deleteUserAddress(String userId, String addressId);
   Future<void> setDefaultAddress(String userId, String addressId);
@@ -79,13 +99,23 @@ abstract class AppRepository {
   Future<AppUser?> resolveCurrentUser();
 
   // ----------------------------------------------------------------- Reads --
-  Stream<List<Company>> companies();
+  /// The shops. By default only those shoppers may see: published (`status`
+  /// true) and with the plan not expired (`plan_expired`). The admin side and
+  /// lookups of names (cart, orders) pass [includeHidden].
+  Stream<List<Company>> companies({bool includeHidden = false});
   Future<Company?> company(String id);
-  Stream<List<Category>> categories({String companyId = ''});
+
+  /// Categories. Like [companies], by default only those of shops shoppers
+  /// may see; the admin side passes [includeHidden].
+  Stream<List<Category>> categories({
+    String companyId = '',
+    bool includeHidden = false,
+  });
   Future<Category?> category(String id, {String companyId = ''});
 
-  /// Products, by default only the published ones (what shoppers see). The
-  /// admin screens pass [includeUnpublished] to work with the whole catalogue.
+  /// Products, by default only the published ones of a visible shop (what
+  /// shoppers see). The admin screens pass [includeUnpublished] to work with
+  /// the whole catalogue.
   Stream<List<Product>> products({
     String companyId = '',
     String categoryId = '',
@@ -102,7 +132,13 @@ abstract class AppRepository {
   /// shop's banners; without one, every shop's (the marketplace home).
   Stream<List<AdBanner>> adBanners({String shopId = ''});
   Stream<List<OfferBanner>> offerBanners(String companyId);
-  Stream<List<Voucher>> vouchers(String companyId);
+
+  /// Vouchers of a shop (all shops for ''). By default only those of shops
+  /// shoppers may see; the admin side passes [includeHidden].
+  Stream<List<Voucher>> vouchers(
+    String companyId, {
+    bool includeHidden = false,
+  });
 
   /// Case-insensitive lookup of a live voucher code inside [companyId].
   Future<Voucher?> voucherByCode(String companyId, String code);

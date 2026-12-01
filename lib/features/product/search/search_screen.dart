@@ -457,7 +457,8 @@ class _SearchScreenState extends State<SearchScreen> {
                     AppSpacing.h6,
                     Expanded(
                       child: Text(
-                        'Searching in $storeName',
+                        AppLocalizations.of(context)
+                            .searchingInStore(storeName),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(
@@ -469,14 +470,14 @@ class _SearchScreenState extends State<SearchScreen> {
                     ),
                     InkWell(
                       onTap: _clearCompanyScope,
-                      child: const Padding(
-                        padding: EdgeInsets.symmetric(
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
                           horizontal: 4,
                           vertical: 2,
                         ),
                         child: Text(
-                          'Search all stores',
-                          style: TextStyle(
+                          AppLocalizations.of(context).searchAllStores,
+                          style: const TextStyle(
                             fontSize: 11.5,
                             fontWeight: FontWeight.w700,
                             color: Color(0xFF4F46E5),
@@ -517,9 +518,9 @@ class _SearchScreenState extends State<SearchScreen> {
                               color: Color(0xFFEF4444),
                             ),
                             AppSpacing.v12,
-                            const Text(
-                              'Could not load products. Please try again.',
-                              style: TextStyle(
+                            Text(
+                              AppLocalizations.of(context).couldNotLoadProducts,
+                              style: const TextStyle(
                                 fontSize: 15,
                                 fontWeight: FontWeight.w600,
                               ),
@@ -527,7 +528,9 @@ class _SearchScreenState extends State<SearchScreen> {
                             AppSpacing.v12,
                             OutlinedButton(
                               onPressed: () => setState(() {}),
-                              child: const Text('Retry'),
+                              child: Text(
+                                AppLocalizations.of(context).empRetry,
+                              ),
                             ),
                           ],
                         ),
@@ -638,18 +641,18 @@ class _SearchScreenState extends State<SearchScreen> {
               InkWell(
                 onTap: _handleBack,
                 borderRadius: BorderRadius.circular(4),
-                child: const Row(
+                child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Icon(
+                    const Icon(
                       Icons.arrow_back_rounded,
                       size: 16,
                       color: AppColors.slate500,
                     ),
                     AppSpacing.h4,
                     Text(
-                      'Back',
-                      style: TextStyle(
+                      AppLocalizations.of(context).back,
+                      style: const TextStyle(
                         color: AppColors.slate500,
                         fontWeight: FontWeight.w600,
                         fontSize: 13,
@@ -664,9 +667,9 @@ class _SearchScreenState extends State<SearchScreen> {
               ),
               InkWell(
                 onTap: () => context.go(AppRoutes.home),
-                child: const Text(
-                  'Home',
-                  style: TextStyle(
+                child: Text(
+                  AppLocalizations.of(context).home,
+                  style: const TextStyle(
                     color: AppColors.slate500,
                     fontSize: 13,
                     fontWeight: FontWeight.w500,
@@ -781,9 +784,9 @@ class _SearchScreenState extends State<SearchScreen> {
                 child: FilledButton.icon(
                   onPressed: () => _onQueryChanged(_textCtrl.text),
                   icon: const Icon(Icons.search, size: 18),
-                  label: const Text(
-                    'Search',
-                    style: TextStyle(fontWeight: FontWeight.bold),
+                  label: Text(
+                    AppLocalizations.of(context).search,
+                    style: const TextStyle(fontWeight: FontWeight.bold),
                   ),
                   style: FilledButton.styleFrom(
                     backgroundColor: AppColors.primary,
@@ -816,7 +819,7 @@ class _SearchScreenState extends State<SearchScreen> {
                   ),
                   AppSpacing.h6,
                   Text(
-                    'Searching in $storeName',
+                    AppLocalizations.of(context).searchingInStore(storeName),
                     style: const TextStyle(
                       fontSize: 12.5,
                       fontWeight: FontWeight.w600,
@@ -827,16 +830,23 @@ class _SearchScreenState extends State<SearchScreen> {
                   InkWell(
                     onTap: _clearCompanyScope,
                     borderRadius: BorderRadius.circular(4),
-                    child: const Padding(
-                      padding: EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 4,
+                        vertical: 2,
+                      ),
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          Icon(Icons.close, size: 14, color: Color(0xFF6366F1)),
+                          const Icon(
+                            Icons.close,
+                            size: 14,
+                            color: Color(0xFF6366F1),
+                          ),
                           AppSpacing.h3,
                           Text(
-                            'Search all stores',
-                            style: TextStyle(
+                            AppLocalizations.of(context).searchAllStores,
+                            style: const TextStyle(
                               fontSize: 11.5,
                               fontWeight: FontWeight.w700,
                               color: Color(0xFF4F46E5),
@@ -1188,7 +1198,7 @@ class _SearchScreenState extends State<SearchScreen> {
                   AppSpacing.h12,
                   FilledButton.tonal(
                     onPressed: _clearCompanyScope,
-                    child: const Text('Search in all stores'),
+                    child: Text(AppLocalizations.of(context).searchInAllStores),
                   ),
                 ],
               ],

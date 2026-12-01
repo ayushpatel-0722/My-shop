@@ -260,8 +260,8 @@
   "helpSupport": "Help & Support",
   "heroMain": "Hero / Main",
   "hierarchyNesting": "Hierarchy & Nesting",
-  "homeDelivery": "Home Delivery",
-  "homeDelivery2": "Home delivery",
+  "homeDelivery": "Delivery",
+  "homeDelivery2": "Delivery",
   "houseFlatFloorNo": "House / Flat / Floor No. *",
   "invoice": "INVOICE",
   "iconVisuals": "Icon & Visuals",
@@ -337,7 +337,68 @@
   "noProductsMatchTheseFilters": "No products match these filters",
   "noReviewsYet": "No reviews yet",
   "noSavedAddressesYet": "No saved addresses yet",
+  "addressLimitReached": "You can save a maximum of 3 addresses.",
+  "editProfile": "Edit Profile",
+  "editProfileSubtitle": "Name, mobile, email and photo",
+  "profileUpdated": "Profile updated successfully.",
+  "profileUpdateFailed": "Could not update your profile. Please try again.",
+  "profileNameRequired": "Please enter your name (at least 2 characters).",
+  "profilePhoneInvalid": "Please enter a valid 10-digit mobile number.",
+  "profileEmailInvalid": "Please enter a valid email address.",
+  "profileLoginNumberLocked": "This is your login number, so it can't be changed here.",
+  "profileLoginEmailLocked": "This is your sign-in email, so it can't be changed here.",
+  "profileLoginRequired": "Please log in to edit your profile.",
+  "profilePhoneRequired": "Please enter your mobile number.",
+  "profileEmailReadOnly": "Your registered email can't be changed.",
   "noShopsAvailable": "No shops available",
+  "voucherCodeCopiedSuccessfully": "Voucher code copied successfully.",
+  "deliveryDistance": "Delivery Distance",
+  "deliveryCalculating": "Calculating delivery charge…",
+  "deliveryNoShopLocation": "This shop's location is not set, so the delivery charge cannot be worked out. Please choose self pickup or contact the shop.",
+  "deliveryNoCustomerLocation": "We could not find this address on the map. Please edit the address or use your current location.",
+  "deliveryRouteUnavailable": "The road distance could not be worked out right now. Check your connection and try again.",
+  "deliveryDistanceValue": "{km} km",
+  "@deliveryDistanceValue": {
+    "placeholders": {
+      "km": {
+        "type": "String"
+      }
+    }
+  },
+  "deliveryOutOfRange": "This address is {km} km away, beyond this shop's delivery range.",
+  "@deliveryOutOfRange": {
+    "placeholders": {
+      "km": {
+        "type": "String"
+      }
+    }
+  },
+  "slabsTitle": "Distance-based delivery charges",
+  "slabsSubtitle": "Delivery charge by road distance from your shop to the customer.",
+  "slabsAdd": "Add distance slab",
+  "slabsEditTitle": "Edit distance slab",
+  "slabsDistanceLabel": "Distance (km)",
+  "slabsChargeLabel": "Delivery charge (₹)",
+  "slabsErrDistance": "Enter a distance above 0",
+  "slabsErrCharge": "Enter a charge of 0 or more",
+  "slabsErrDuplicate": "This distance already has a slab",
+  "slabsSaved": "Delivery rates saved",
+  "slabsSaveFailed": "Could not save the delivery rates. Please try again.",
+  "slabsSaveStarter": "Save these rates",
+  "slabsNotSaved": "Not saved yet: customers are still charged by pincode until you save these rates.",
+  "slabsRangeNote": "Between two distances the charge is worked out proportionally. Beyond the last distance, delivery is not available.",
+  "slabsDeleteTitle": "Delete this slab?",
+  "slabsNone": "No distance slabs. Customers are charged by pincode.",
+  "addLocation": "Add Location",
+  "noSavedAddressesYet": "No saved addresses yet. Use Add Location to save one.",
+  "slabsUpTo": "Up to {km} km",
+  "@slabsUpTo": {
+    "placeholders": {
+      "km": {
+        "type": "String"
+      }
+    }
+  },
   "noShopsRegisteredYet": "No shops registered yet",
   "noVariantsConfiguredSingleStandardSkuTapAddOptionToDefineDimensionsThenGenerateMatrix": "No variants configured (single standard SKU). Tap \"Add Option\" to define dimensions, then \"Generate Matrix\".",
   "noVouchersAvailableRightNow": "No vouchers available right now.",
@@ -494,7 +555,7 @@
   "theseProductsAreNoLongerAvailable": "These products are no longer available",
   "thisCategoryIsEmpty": "This category is empty.",
   "thisOrderIsNoLongerAvailable": "This order is no longer available.",
-  "thisShopDoesNotOfferHomeDelivery": "This shop does not offer home delivery",
+  "thisShopDoesNotOfferHomeDelivery": "This shop does not offer delivery",
   "thisStoreHasNoProductsYet": "This store has no products yet",
   "title": "Title",
   "titleValue": "Title & Value",
@@ -2536,7 +2597,7 @@
   "price4": "Price ↑",
   "price5": "Price",
   "selfPickupOnly": "Self-Pickup only",
-  "homeDeliveryAvailableNoMinOrder": "Home Delivery available • No min order",
+  "homeDeliveryAvailableNoMinOrder": "Delivery available • No min order",
   "storefrontService": "Storefront service",
   "freeDeliveryOnYourOrder": "Free Delivery on your order",
   "storeExclusiveDeal": "Store exclusive deal",
@@ -2773,7 +2834,7 @@
       }
     }
   },
-  "homeDeliveryAvailableMinOrder": "Home Delivery available • Min order {minorderformatted}",
+  "homeDeliveryAvailableMinOrder": "Delivery available • Min order {minorderformatted}",
   "@homeDeliveryAvailableMinOrder": {
     "description": "",
     "placeholders": {
@@ -2902,7 +2963,7 @@
   "shopDeliveryTitle": "Delivery & orders",
   "shopDeliverySubtitle": "How shoppers can receive their orders.",
   "shopSelfPickup": "Self-pickup from the shop",
-  "shopHomeDelivery": "Home delivery",
+  "shopHomeDelivery": "Delivery",
   "shopChooseDeliveryOption": "Choose at least one delivery option.",
   "shopMinOrderLabel": "Minimum order for delivery",
   "shopMinOrderHelper": "0 means no minimum",
@@ -2966,6 +3027,9 @@
   "shopStatusActive": "Active",
   "shopStatusSuspended": "Suspended",
   "shopStatusInactive": "Inactive",
+  "shopStatusClose": "Close",
+  "shopStatusSwitchHint": "Active: the shop and its products are shown to shoppers. Close: the shop is hidden from shoppers.",
+  "noShopsAvailable": "No shops are available right now. Please check back soon.",
   "reviewRateProductTitle": "Rate this product",
   "reviewEditTitle": "Edit your review",
   "reviewYourRating": "Your rating",
@@ -3424,7 +3488,16 @@
   "authStepCompany": "Company",
   "authStepAccount": "Your account",
   "authStepOf": "Step {current} of {total}",
-  "@authStepOf": {"placeholders": {"current": {"type": "int"}, "total": {"type": "int"}}},
+  "@authStepOf": {
+    "placeholders": {
+      "current": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
   "authChangeRole": "Choose a different role",
   "authShowPassword": "Show password",
   "authHidePassword": "Hide password",
@@ -3435,5 +3508,317 @@
   "orderFilterAnyDate": "Any date",
   "orderFilterClear": "Clear filters",
   "orderFilterPickDate": "Select date range",
-  "orderFilterStatus": "Status"
+  "orderFilterStatus": "Status",
+  "cartItemsLabel": "Items ({count}):",
+  "@cartItemsLabel": {
+    "description": "",
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "cartDiscountLabel": "Discount:",
+  "cartMinQtyRequires": "{name} requires a minimum quantity of {qty}.",
+  "@cartMinQtyRequires": {
+    "description": "",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "qty": {
+        "type": "String"
+      }
+    }
+  },
+  "cartMinQtyUnavailable": "{name} is currently unavailable for its minimum required quantity ({qty}).",
+  "@cartMinQtyUnavailable": {
+    "description": "",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "qty": {
+        "type": "String"
+      }
+    }
+  },
+  "minPurchaseQty": "Minimum purchase quantity for this product is {qty}.",
+  "@minPurchaseQty": {
+    "description": "",
+    "placeholders": {
+      "qty": {
+        "type": "String"
+      }
+    }
+  },
+  "removeItemTitle": "Remove item?",
+  "removeItemConfirm": "Remove \"{name}\" from your cart?",
+  "@removeItemConfirm": {
+    "description": "",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "cartItemRemoved": "{name} removed from cart",
+  "@cartItemRemoved": {
+    "description": "",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "cartItemSavedWishlist": "{name} saved to your wishlist",
+  "@cartItemSavedWishlist": {
+    "description": "",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "orderSummaryTitle": "Order Summary",
+  "payOnDeliveryPickup": "Pay on Delivery / Pickup",
+  "payOnDeliveryNote": "Pay via Cash or UPI when your order is delivered or at store counter. Store admin will verify and record the payment receipt upon delivery/pickup.",
+  "safeSecureCheckout": "100% Safe & Secure Checkout",
+  "trackableDelivery": "Trackable Direct Store Delivery",
+  "verifiedQualityProducts": "Verified Quality Products",
+  "minOrderValueMsg": "Minimum order value for delivery is ₹{amount}. Please add more products to continue.",
+  "@minOrderValueMsg": {
+    "description": "",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "priceEachSuffix": "({price} each)",
+  "@priceEachSuffix": {
+    "description": "",
+    "placeholders": {
+      "price": {
+        "type": "String"
+      }
+    }
+  },
+  "reviewOrderedItemsDelivery": "Review Ordered Items & Store Delivery",
+  "paymentTitle": "Payment",
+  "cancelOrderTitle": "Cancel Order?",
+  "cancelOrderConfirm": "Are you sure you want to cancel this order?",
+  "keepOrder": "Keep Order",
+  "yesCancelOrder": "Yes, Cancel Order",
+  "orderCancelledSuccess": "Order {ref} cancelled successfully.",
+  "@orderCancelledSuccess": {
+    "description": "",
+    "placeholders": {
+      "ref": {
+        "type": "String"
+      }
+    }
+  },
+  "unableLoadOrders": "Unable to load orders",
+  "tryAgain": "Try Again",
+  "orderPlacedCaps": "ORDER PLACED",
+  "totalAmountCaps": "TOTAL AMOUNT",
+  "paymentStatusCaps": "PAYMENT STATUS",
+  "storeCaps": "STORE",
+  "cancelledLabel": "Cancelled",
+  "cancelledWithReason": "Cancelled: {reason}",
+  "@cancelledWithReason": {
+    "description": "",
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "qtyLabel": "Qty: {qty}",
+  "@qtyLabel": {
+    "description": "",
+    "placeholders": {
+      "qty": {
+        "type": "String"
+      }
+    }
+  },
+  "cancelOrderBtn": "Cancel Order",
+  "inProgress": "In Progress",
+  "rateExperienceItems": "Rate your experience with these items",
+  "totalAmountLabel": "Total Amount",
+  "unableReorder": "Unable to re-order right now. Please try again.",
+  "loginToViewOrders": "Please log in to view your orders.",
+  "orderCountPlural": "{count, plural, =1{1 order} other{{count} orders}}",
+  "@orderCountPlural": {
+    "description": "",
+    "placeholders": {
+      "count": {
+        "type": "num"
+      }
+    }
+  },
+  "orderNotFoundMsg": "We could not locate this order. It might still be synchronizing or belong to another account.",
+  "viewAllOrders": "View All Orders",
+  "orderRefTitle": "Order #{ref}",
+  "@orderRefTitle": {
+    "description": "",
+    "placeholders": {
+      "ref": {
+        "type": "String"
+      }
+    }
+  },
+  "storeVendor": "Store / Vendor",
+  "productNoLongerAvailable": "This product is no longer available.",
+  "orderedItemsTitle": "Ordered Items ({count})",
+  "@orderedItemsTitle": {
+    "description": "",
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "buyAgain": "Buy Again",
+  "continueShopping": "Continue Shopping",
+  "orderTimeline": "Order Timeline",
+  "reasonLabel": "Reason: {reason}",
+  "@reasonLabel": {
+    "description": "",
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "adminSignInRequired": "Admin Sign In Required",
+  "adminSignInBody": "Access to the store management dashboard requires an authenticated Administrator account. Would you like to sign in as Admin?",
+  "signInAsAdmin": "Sign In as Admin",
+  "employeeSignInRequired": "Employee Sign In Required",
+  "employeeSignInBody": "Access to the order processing and packing portal requires staff credentials. Would you like to sign in as Employee?",
+  "signInAsStaff": "Sign In as Staff",
+  "accessDeniedTitle": "Access Denied",
+  "accessDeniedBody": "Your active account ({account}) does not have {role} privileges. Please switch to an authorized {role} account to continue.",
+  "@accessDeniedBody": {
+    "description": "",
+    "placeholders": {
+      "account": {
+        "type": "String"
+      },
+      "role": {
+        "type": "String"
+      }
+    }
+  },
+  "switchAccount": "Switch Account",
+  "selectAppMode": "Select App Mode",
+  "chooseWorkspace": "Choose your active portal and workspace",
+  "openRoleSelector": "Open full-screen role selector",
+  "roleShopperUser": "Shopper / User",
+  "roleShopperDesc": "Browse products, search, add to cart, checkout, and track orders.",
+  "roleAdminDesc": "Manage catalog, inventory, categories, banners, orders, and shop settings.",
+  "roleEmployeeDesc": "Order packing queue, status updates, fulfillment and staff workflow.",
+  "gpsOffTitle": "GPS is Turned Off",
+  "gpsOffBody": "Location services (GPS) are turned off on your device. Please turn on GPS to fetch your accurate current location.",
+  "openGpsSettings": "Open GPS Settings",
+  "permissionRequiredTitle": "Permission Required",
+  "locPermDeniedForever": "Location permission is permanently denied. Please grant location access in App Settings to detect your delivery address.",
+  "openAppSettings": "Open App Settings",
+  "locPermDenied": "Location permission was denied. Please allow location access to fetch your delivery address.",
+  "confirmDeliveryLocation": "Confirm Delivery Location",
+  "accurateAddressGps": "Accurate address detected via GPS",
+  "editDetails": "Edit Details",
+  "allowLabel": "Allow",
+  "productNotAtStore": "Product Not Available at this Store",
+  "productOtherMerchant": "This product belongs to another merchant catalog.",
+  "backToStore": "Back to Store",
+  "soldByLabel": "Sold by: {name}",
+  "@soldByLabel": {
+    "description": "",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "customerReviewsTitle": "Customer reviews",
+  "qtyExceedsStock": "Entered quantity exceeds available stock ({stock}).",
+  "@qtyExceedsStock": {
+    "description": "",
+    "placeholders": {
+      "stock": {
+        "type": "String"
+      }
+    }
+  },
+  "outOfStockCaps": "OUT OF STOCK",
+  "searchingInStore": "Searching in {store}",
+  "@searchingInStore": {
+    "description": "",
+    "placeholders": {
+      "store": {
+        "type": "String"
+      }
+    }
+  },
+  "searchAllStores": "Search all stores",
+  "couldNotLoadProducts": "Could not load products. Please try again.",
+  "searchInAllStores": "Search in all stores",
+  "couldntOpenTarget": "Couldn't open {target}",
+  "@couldntOpenTarget": {
+    "description": "",
+    "placeholders": {
+      "target": {
+        "type": "String"
+      }
+    }
+  },
+  "voucherCopied": "Voucher \"{code}\" copied to clipboard! Apply at checkout",
+  "@voucherCopied": {
+    "description": "",
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "tapCopyToApply": "Tap copy to apply code at checkout",
+  "checkBackPromotions": "Check back soon for special promotions & discounts",
+  "discountPercentOff": "{discount}% OFF",
+  "@discountPercentOff": {
+    "description": "",
+    "placeholders": {
+      "discount": {
+        "type": "String"
+      }
+    }
+  },
+  "optionsCountLabel": "{count} Options",
+  "@optionsCountLabel": {
+    "description": "",
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "saveAmountLabel": "Save {amount}",
+  "@saveAmountLabel": {
+    "description": "",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "addCaps": "ADD",
+  "trendingCategoryCaps": "TRENDING CATEGORY",
+  "exploreProductsLabel": "Explore Products",
+  "fromGallery": "From Gallery",
+  "takePhoto": "Take Photo",
+  "noImageSelected": "No image selected",
+  "reviewsLoadError": "Could not load reviews. Please try again.",
+  "loginToViewNotifications": "Please log in to view your notifications."
 }

@@ -41,10 +41,12 @@ enum AppMode {
   }
 }
 
-/// Service to persist and manage the user's active application mode preference.
+/// Service to persist and manage the user's active application mode.
 ///
-/// Note: On app startup, the app always starts in Shopper mode by default.
-/// The persisted preference is maintained for Settings display and user choice memory.
+/// The mode is saved (SharedPreferences, so on Android, iOS and web) every
+/// time it changes, and the splash screen reopens the app in the last mode
+/// when the saved session is still valid for it. A fresh install, a signed-out
+/// app or an unknown saved value is always Shopper.
 class AppModeService with ChangeNotifier {
   AppModeService._();
   static final AppModeService instance = AppModeService._();
@@ -80,10 +82,13 @@ class AppModeService with ChangeNotifier {
     }
   }
 
-  /// Updates and persists the active app mode.
+  /// Updates and persists the active app mode. It is always written, so a
+  /// stale saved value is corrected even when the in-memory mode already
+  /// matches; listeners are told only when it really changed.
   Future<void> setMode(AppMode mode) async {
+    final changed = _currentMode != mode;
     _currentMode = mode;
-    notifyListeners();
+    if (changed) notifyListeners();
     try {
       final prefs = await SharedPreferences.getInstance();
       await prefs.setString(_prefKey, mode.name);

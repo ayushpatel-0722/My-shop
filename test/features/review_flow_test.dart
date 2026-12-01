@@ -7,15 +7,21 @@ import 'package:myshop/core/models/review.dart';
 import 'package:myshop/features/admin/reviews/admin_reviews_screen.dart';
 import 'package:myshop/features/reviews/widgets/product_reviews_list.dart';
 
-Order _order({String user = 'u1', String shop = 'c_shop'}) => Order(
+Order _order({
+  String user = 'u1',
+  String shop = 'c_shop',
+  List<OrderItem>? items,
+}) => Order(
   id: '',
   userId: user,
   companyId: shop,
   customerName: 'Asha Patel',
   customerPhone: '9876543210',
-  items: const [
-    OrderItem(productId: 'p1', name: 'Teak Shelf', qty: 1, unitPrice: 10),
-  ],
+  items:
+      items ??
+      const [
+        OrderItem(productId: 'p1', name: 'Teak Shelf', qty: 1, unitPrice: 10),
+      ],
 );
 
 Review _review(Order o, {String product = 'p1', int rating = 4}) => Review(
@@ -61,8 +67,35 @@ void main() {
       expect(stored.statusHistory.last.status, OrderStatus.completed);
     });
 
-    test('editing or a second review leaves the order completed', () async {
+    test('a review must be about a product of that order', () async {
       final o = await _deliver(repo, _order());
+      expect(
+        () => repo.submitReview(_review(o, product: 'not-in-order')),
+        throwsStateError,
+      );
+      expect(await repo.orderReviews(o.id, companyId: o.companyId), isEmpty);
+    });
+
+    test('editing or a second review leaves the order completed', () async {
+      final o = await _deliver(
+        repo,
+        _order(
+          items: const [
+            OrderItem(
+              productId: 'p1',
+              name: 'Teak Shelf',
+              qty: 1,
+              unitPrice: 10,
+            ),
+            OrderItem(
+              productId: 'p2',
+              name: 'Oak Table',
+              qty: 1,
+              unitPrice: 20,
+            ),
+          ],
+        ),
+      );
       await repo.submitReview(_review(o));
       await repo.submitReview(_review(o, rating: 5));
       await repo.submitReview(_review(o, product: 'p2'));

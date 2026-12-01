@@ -172,7 +172,10 @@ class _AdminCategoriesScreenState extends State<AdminCategoriesScreen> {
                   child: ConstrainedBox(
                     constraints: const BoxConstraints(maxWidth: 1100),
                     child: StreamBuilder<List<Category>>(
-                      stream: repo.categories(companyId: _companyId),
+                      stream: repo.categories(
+                        companyId: _companyId,
+                        includeHidden: true,
+                      ),
                       builder: (context, snap) {
                         final categories = snap.data ?? const <Category>[];
 

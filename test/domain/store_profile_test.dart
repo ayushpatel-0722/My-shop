@@ -152,6 +152,48 @@ void main() {
       expect(StoreStats.minReviewsToShow, 5);
     });
 
+    test('a review counts once, and only if it is visible and valid', () {
+      const base = Review(
+        id: 'x',
+        orderId: 'o1',
+        userId: 'u',
+        companyId: 'c',
+        productId: 'p1',
+        rating: 4,
+      );
+      final stats = StoreStats.fromReviews([
+        base,
+        base, // the same order + product twice: a duplicate
+        const Review(
+          id: 'y',
+          orderId: 'o1',
+          userId: 'u',
+          companyId: 'c',
+          productId: 'p2',
+          rating: 2,
+        ), // another product of the same order: counts
+        const Review(
+          id: 'z',
+          orderId: 'o2',
+          userId: 'u',
+          companyId: 'c',
+          productId: 'p1',
+          rating: 0, // not a real rating
+        ),
+        const Review(
+          id: 'h',
+          orderId: 'o3',
+          userId: 'u',
+          companyId: 'c',
+          productId: 'p1',
+          rating: 5,
+          isVisible: false, // hidden by the shop
+        ),
+      ]);
+      expect(stats.reviewCount, 2);
+      expect(stats.averageRating, 3);
+    });
+
     test('a shop with no reviews is "New", never a fake 5.0', () {
       final stats = StoreStats.fromReviews(const []);
       expect(stats.ratingLabel, 'New');

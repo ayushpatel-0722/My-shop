@@ -11,6 +11,7 @@ import 'package:myshop/features/product/widgets/product_discovery_sections.dart'
 
 import '../../../app/l10n/app_localizations.dart';
 import '../../../app/routes/app_router.dart';
+import '../../../core/domain/store_profile.dart';
 import '../../../core/models/cart_item.dart';
 import '../../../core/models/company.dart';
 import '../../../core/models/product.dart';
@@ -95,6 +96,14 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
       final ownAdmin = me != null && me.isAdmin && me.companyId == p.companyId;
       if (!ownAdmin) p = null;
     }
+    // The same for a product of a closed shop or of a shop whose plan has
+    // expired: not shown to shoppers, even by direct link.
+    final c = p == null ? null : await repo.company(p.companyId);
+    if (p != null && c != null && !c.isVisibleToShoppers()) {
+      final me = AuthSession.currentUser;
+      final ownAdmin = me != null && me.isAdmin && me.companyId == p.companyId;
+      if (!ownAdmin) p = null;
+    }
     final needsShopCheck =
         widget.shopId != null && widget.shopId!.trim().isNotEmpty;
     if (p != null && !needsShopCheck && mounted) {
@@ -107,10 +116,8 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
         _loading = false;
       });
     }
-    Company? c;
     bool mismatched = false;
     if (p != null) {
-      c = await repo.company(p.companyId);
       if (widget.shopId != null && widget.shopId!.trim().isNotEmpty) {
         final targetShop = widget.shopId!.trim();
         final matches =
@@ -206,13 +213,16 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
                     color: AppColors.orange,
                   ),
                   AppSpacing.v12,
-                  const Text(
-                    'Product Not Available at this Store',
-                    style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                  Text(
+                    AppLocalizations.of(context).productNotAtStore,
+                    style: const TextStyle(
+                      fontSize: 18,
+                      fontWeight: FontWeight.bold,
+                    ),
                   ),
                   AppSpacing.v8,
                   Text(
-                    'This product belongs to another merchant catalog.',
+                    AppLocalizations.of(context).productOtherMerchant,
                     textAlign: TextAlign.center,
                     style: TextStyle(
                       fontSize: 14,
@@ -222,7 +232,7 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
                   AppSpacing.v16,
                   ElevatedButton(
                     onPressed: handleBack,
-                    child: const Text('Back to Store'),
+                    child: Text(AppLocalizations.of(context).backToStore),
                   ),
                 ],
               ),
@@ -257,7 +267,7 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
                   ),
                   AppSpacing.v8,
                   Text(
-                    'This product is no longer available.',
+                    AppLocalizations.of(context).productNoLongerAvailable,
                     key: const Key('product-unavailable-message'),
                     textAlign: TextAlign.center,
                     style: TextStyle(
@@ -346,7 +356,8 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
                                   _company!.name.isNotEmpty) ...[
                                 AppSpacing.v4,
                                 Text(
-                                  'Sold by: ${_company!.name}',
+                                  AppLocalizations.of(context)
+                                      .soldByLabel(_company!.name),
                                   key: const Key(
                                     'product-sold-by-company-desktop',
                                   ),
@@ -523,7 +534,8 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
                                   _company!.name.isNotEmpty) ...[
                                 AppSpacing.v4,
                                 Text(
-                                  'Sold by: ${_company!.name}',
+                                  AppLocalizations.of(context)
+                                      .soldByLabel(_company!.name),
                                   key: const Key(
                                     'product-sold-by-company-mobile',
                                   ),
@@ -638,7 +650,8 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
                               // What other customers said about this product.
                               AppSpacing.v8,
                               Text(
-                                'Customer reviews',
+                                AppLocalizations.of(context)
+                                    .customerReviewsTitle,
                                 style: Theme.of(context).textTheme.titleMedium
                                     ?.copyWith(fontWeight: FontWeight.w700),
                               ),
@@ -1174,7 +1187,8 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
                       ScaffoldMessenger.of(context).showSnackBar(
                         SnackBar(
                           content: Text(
-                            'Minimum purchase quantity for this product is $minQty.',
+                            AppLocalizations.of(context)
+                                .minPurchaseQty('$minQty'),
                           ),
                           duration: const Duration(seconds: 2),
                           behavior: SnackBarBehavior.floating,
@@ -1225,7 +1239,8 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
                       ScaffoldMessenger.of(context).showSnackBar(
                         SnackBar(
                           content: Text(
-                            'Entered quantity exceeds available stock ($maxStock).',
+                            AppLocalizations.of(context)
+                                .qtyExceedsStock('$maxStock'),
                           ),
                           duration: const Duration(seconds: 2),
                           behavior: SnackBarBehavior.floating,
@@ -1365,9 +1380,9 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
                           color: AppColors.errorDeep,
                           borderRadius: BorderRadius.circular(8),
                         ),
-                        child: const Text(
-                          'OUT OF STOCK',
-                          style: TextStyle(
+                        child: Text(
+                          AppLocalizations.of(context).outOfStockCaps,
+                          style: const TextStyle(
                             fontSize: 13,
                             fontWeight: FontWeight.w800,
                             color: AppColors.white,
@@ -1627,18 +1642,18 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
               context.go(AppRoutes.home);
             }
           },
-          child: const Row(
+          child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(
+              const Icon(
                 Icons.arrow_back_rounded,
                 size: 16,
                 color: AppColors.slate500,
               ),
               AppSpacing.h4,
               Text(
-                'Back',
-                style: TextStyle(
+                AppLocalizations.of(context).back,
+                style: const TextStyle(
                   fontSize: 13,
                   color: AppColors.slate500,
                   fontWeight: FontWeight.w600,
@@ -1653,9 +1668,9 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
         ),
         InkWell(
           onTap: () => context.go(AppRoutes.home),
-          child: const Text(
-            'Home',
-            style: TextStyle(
+          child: Text(
+            AppLocalizations.of(context).home,
+            style: const TextStyle(
               fontSize: 13,
               color: AppColors.slate500,
               fontWeight: FontWeight.w500,
@@ -1693,9 +1708,9 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
           padding: EdgeInsets.symmetric(horizontal: 6),
           child: Icon(Icons.chevron_right, size: 16, color: AppColors.slate400),
         ),
-        const Text(
-          'Details',
-          style: TextStyle(
+        Text(
+          AppLocalizations.of(context).details,
+          style: const TextStyle(
             fontSize: 13,
             color: AppColors.textPrimary,
             fontWeight: FontWeight.w600,
@@ -2026,7 +2041,9 @@ class _ProductRatingState extends State<_ProductRating> {
     final p = widget.product;
     if (p.companyId.isEmpty) return const <Review>[];
     try {
-      return await repo.productReviews(p.id, companyId: p.companyId);
+      return StoreStats.countable(
+        await repo.productReviews(p.id, companyId: p.companyId),
+      );
     } catch (_) {
       return const <Review>[];
     }

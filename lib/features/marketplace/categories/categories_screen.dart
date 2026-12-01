@@ -8,6 +8,7 @@ import 'package:myshop/core/widgets/category_image.dart';
 
 import '../../../app/routes/app_router.dart';
 import '../../../app/theme/app_theme.dart';
+import '../../../core/cache/app_images.dart';
 import '../../../core/domain/category_tree.dart';
 import '../../../core/models/category.dart';
 import '../../../core/models/company.dart';
@@ -224,7 +225,6 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
                 ),
                 child: SectionHeader(
                   title: AppLocalizations.of(context).shopByCategory,
-                  onViewAll: () => context.go(AppRoutes.search),
                 ),
               ),
             ),
@@ -241,7 +241,6 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
                 ),
                 child: SectionHeader(
                   title: AppLocalizations.of(context).exploreAllShopsStores,
-                  onViewAll: () => context.go(AppRoutes.search),
                 ),
               ),
             ),
@@ -566,9 +565,11 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
                       company.logoUrl.isNotEmpty &&
                           (company.logoUrl.startsWith('http://') ||
                               company.logoUrl.startsWith('https://'))
-                      ? Image.network(
+                      ? AppNetworkImage(
                           company.logoUrl,
                           fit: BoxFit.cover,
+                          decodeWidth: 120,
+                          showLoading: true,
                           errorBuilder: (_, _, _) =>
                               _shopFallbackAvatar(company),
                         )

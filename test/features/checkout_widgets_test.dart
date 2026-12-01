@@ -195,9 +195,9 @@ void main() {
         ),
       );
 
-      expect(find.text('Home delivery'), findsOneWidget);
+      expect(find.text('Delivery'), findsOneWidget);
       expect(find.text('Self pickup'), findsOneWidget);
-      expect(find.text('This shop does not offer home delivery'), findsNothing);
+      expect(find.text('This shop does not offer delivery'), findsNothing);
     });
 
     testWidgets('pickup-only shops explain themselves and auto-select pickup', (
@@ -216,12 +216,9 @@ void main() {
         ),
       );
 
-      expect(find.text('Home delivery'), findsNothing);
+      expect(find.text('Delivery'), findsNothing);
       expect(find.text('Self pickup'), findsOneWidget);
-      expect(
-        find.text('This shop does not offer home delivery'),
-        findsOneWidget,
-      );
+      expect(find.text('This shop does not offer delivery'), findsOneWidget);
 
       final selector = tester.widget<SegmentedButton<String>>(
         find.byKey(const Key('delivery-type-selector')),

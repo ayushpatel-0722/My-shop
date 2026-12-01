@@ -844,10 +844,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get hierarchyNesting => 'Hierarchy & Nesting';
 
   @override
-  String get homeDelivery => 'Home Delivery';
+  String get homeDelivery => 'Delivery';
 
   @override
-  String get homeDelivery2 => 'Home delivery';
+  String get homeDelivery2 => 'Delivery';
 
   @override
   String get houseFlatFloorNo => 'House / Flat / Floor No. *';
@@ -1088,10 +1088,149 @@ class AppLocalizationsEn extends AppLocalizations {
   String get noReviewsYet => 'No reviews yet';
 
   @override
-  String get noSavedAddressesYet => 'No saved addresses yet';
+  String get noSavedAddressesYet =>
+      'No saved addresses yet. Use Add Location to save one.';
 
   @override
-  String get noShopsAvailable => 'No shops available';
+  String get addressLimitReached => 'You can save a maximum of 3 addresses.';
+
+  @override
+  String get editProfile => 'Edit Profile';
+
+  @override
+  String get editProfileSubtitle => 'Name, mobile, email and photo';
+
+  @override
+  String get profileUpdated => 'Profile updated successfully.';
+
+  @override
+  String get profileUpdateFailed =>
+      'Could not update your profile. Please try again.';
+
+  @override
+  String get profileNameRequired =>
+      'Please enter your name (at least 2 characters).';
+
+  @override
+  String get profilePhoneInvalid =>
+      'Please enter a valid 10-digit mobile number.';
+
+  @override
+  String get profileEmailInvalid => 'Please enter a valid email address.';
+
+  @override
+  String get profileLoginNumberLocked =>
+      'This is your login number, so it can\'t be changed here.';
+
+  @override
+  String get profileLoginEmailLocked =>
+      'This is your sign-in email, so it can\'t be changed here.';
+
+  @override
+  String get profileLoginRequired => 'Please log in to edit your profile.';
+
+  @override
+  String get profilePhoneRequired => 'Please enter your mobile number.';
+
+  @override
+  String get profileEmailReadOnly => 'Your registered email can\'t be changed.';
+
+  @override
+  String get noShopsAvailable =>
+      'No shops are available right now. Please check back soon.';
+
+  @override
+  String get voucherCodeCopiedSuccessfully =>
+      'Voucher code copied successfully.';
+
+  @override
+  String get deliveryDistance => 'Delivery Distance';
+
+  @override
+  String get deliveryCalculating => 'Calculating delivery charge…';
+
+  @override
+  String get deliveryNoShopLocation =>
+      'This shop\'s location is not set, so the delivery charge cannot be worked out. Please choose self pickup or contact the shop.';
+
+  @override
+  String get deliveryNoCustomerLocation =>
+      'We could not find this address on the map. Please edit the address or use your current location.';
+
+  @override
+  String get deliveryRouteUnavailable =>
+      'The road distance could not be worked out right now. Check your connection and try again.';
+
+  @override
+  String deliveryDistanceValue(String km) {
+    return '$km km';
+  }
+
+  @override
+  String deliveryOutOfRange(String km) {
+    return 'This address is $km km away, beyond this shop\'s delivery range.';
+  }
+
+  @override
+  String get slabsTitle => 'Distance-based delivery charges';
+
+  @override
+  String get slabsSubtitle =>
+      'Delivery charge by road distance from your shop to the customer.';
+
+  @override
+  String get slabsAdd => 'Add distance slab';
+
+  @override
+  String get slabsEditTitle => 'Edit distance slab';
+
+  @override
+  String get slabsDistanceLabel => 'Distance (km)';
+
+  @override
+  String get slabsChargeLabel => 'Delivery charge (₹)';
+
+  @override
+  String get slabsErrDistance => 'Enter a distance above 0';
+
+  @override
+  String get slabsErrCharge => 'Enter a charge of 0 or more';
+
+  @override
+  String get slabsErrDuplicate => 'This distance already has a slab';
+
+  @override
+  String get slabsSaved => 'Delivery rates saved';
+
+  @override
+  String get slabsSaveFailed =>
+      'Could not save the delivery rates. Please try again.';
+
+  @override
+  String get slabsSaveStarter => 'Save these rates';
+
+  @override
+  String get slabsNotSaved =>
+      'Not saved yet: customers are still charged by pincode until you save these rates.';
+
+  @override
+  String get slabsRangeNote =>
+      'Between two distances the charge is worked out proportionally. Beyond the last distance, delivery is not available.';
+
+  @override
+  String get slabsDeleteTitle => 'Delete this slab?';
+
+  @override
+  String get slabsNone =>
+      'No distance slabs. Customers are charged by pincode.';
+
+  @override
+  String get addLocation => 'Add Location';
+
+  @override
+  String slabsUpTo(String km) {
+    return 'Up to $km km';
+  }
 
   @override
   String get noShopsRegisteredYet => 'No shops registered yet';
@@ -1604,7 +1743,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get thisShopDoesNotOfferHomeDelivery =>
-      'This shop does not offer home delivery';
+      'This shop does not offer delivery';
 
   @override
   String get thisStoreHasNoProductsYet => 'This store has no products yet';
@@ -4046,7 +4185,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get homeDeliveryAvailableNoMinOrder =>
-      'Home Delivery available • No min order';
+      'Delivery available • No min order';
 
   @override
   String get storefrontService => 'Storefront service';
@@ -4242,7 +4381,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String homeDeliveryAvailableMinOrder(String minorderformatted) {
-    return 'Home Delivery available • Min order $minorderformatted';
+    return 'Delivery available • Min order $minorderformatted';
   }
 
   @override
@@ -4400,7 +4539,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get shopSelfPickup => 'Self-pickup from the shop';
 
   @override
-  String get shopHomeDelivery => 'Home delivery';
+  String get shopHomeDelivery => 'Delivery';
 
   @override
   String get shopChooseDeliveryOption => 'Choose at least one delivery option.';
@@ -4504,6 +4643,13 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get shopStatusInactive => 'Inactive';
+
+  @override
+  String get shopStatusClose => 'Close';
+
+  @override
+  String get shopStatusSwitchHint =>
+      'Active: the shop and its products are shown to shoppers. Close: the shop is hidden from shoppers.';
 
   @override
   String get reviewRateProductTitle => 'Rate this product';
@@ -5339,4 +5485,385 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get orderFilterStatus => 'Status';
+
+  @override
+  String cartItemsLabel(String count) {
+    return 'Items ($count):';
+  }
+
+  @override
+  String get cartDiscountLabel => 'Discount:';
+
+  @override
+  String cartMinQtyRequires(String name, String qty) {
+    return '$name requires a minimum quantity of $qty.';
+  }
+
+  @override
+  String cartMinQtyUnavailable(String name, String qty) {
+    return '$name is currently unavailable for its minimum required quantity ($qty).';
+  }
+
+  @override
+  String minPurchaseQty(String qty) {
+    return 'Minimum purchase quantity for this product is $qty.';
+  }
+
+  @override
+  String get removeItemTitle => 'Remove item?';
+
+  @override
+  String removeItemConfirm(String name) {
+    return 'Remove \"$name\" from your cart?';
+  }
+
+  @override
+  String cartItemRemoved(String name) {
+    return '$name removed from cart';
+  }
+
+  @override
+  String cartItemSavedWishlist(String name) {
+    return '$name saved to your wishlist';
+  }
+
+  @override
+  String get orderSummaryTitle => 'Order Summary';
+
+  @override
+  String get payOnDeliveryPickup => 'Pay on Delivery / Pickup';
+
+  @override
+  String get payOnDeliveryNote =>
+      'Pay via Cash or UPI when your order is delivered or at store counter. Store admin will verify and record the payment receipt upon delivery/pickup.';
+
+  @override
+  String get safeSecureCheckout => '100% Safe & Secure Checkout';
+
+  @override
+  String get trackableDelivery => 'Trackable Direct Store Delivery';
+
+  @override
+  String get verifiedQualityProducts => 'Verified Quality Products';
+
+  @override
+  String minOrderValueMsg(String amount) {
+    return 'Minimum order value for delivery is ₹$amount. Please add more products to continue.';
+  }
+
+  @override
+  String priceEachSuffix(String price) {
+    return '($price each)';
+  }
+
+  @override
+  String get reviewOrderedItemsDelivery =>
+      'Review Ordered Items & Store Delivery';
+
+  @override
+  String get paymentTitle => 'Payment';
+
+  @override
+  String get cancelOrderTitle => 'Cancel Order?';
+
+  @override
+  String get cancelOrderConfirm =>
+      'Are you sure you want to cancel this order?';
+
+  @override
+  String get keepOrder => 'Keep Order';
+
+  @override
+  String get yesCancelOrder => 'Yes, Cancel Order';
+
+  @override
+  String orderCancelledSuccess(String ref) {
+    return 'Order $ref cancelled successfully.';
+  }
+
+  @override
+  String get unableLoadOrders => 'Unable to load orders';
+
+  @override
+  String get tryAgain => 'Try Again';
+
+  @override
+  String get orderPlacedCaps => 'ORDER PLACED';
+
+  @override
+  String get totalAmountCaps => 'TOTAL AMOUNT';
+
+  @override
+  String get paymentStatusCaps => 'PAYMENT STATUS';
+
+  @override
+  String get storeCaps => 'STORE';
+
+  @override
+  String get cancelledLabel => 'Cancelled';
+
+  @override
+  String cancelledWithReason(String reason) {
+    return 'Cancelled: $reason';
+  }
+
+  @override
+  String qtyLabel(String qty) {
+    return 'Qty: $qty';
+  }
+
+  @override
+  String get cancelOrderBtn => 'Cancel Order';
+
+  @override
+  String get inProgress => 'In Progress';
+
+  @override
+  String get rateExperienceItems => 'Rate your experience with these items';
+
+  @override
+  String get totalAmountLabel => 'Total Amount';
+
+  @override
+  String get unableReorder => 'Unable to re-order right now. Please try again.';
+
+  @override
+  String get loginToViewOrders => 'Please log in to view your orders.';
+
+  @override
+  String orderCountPlural(num count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count orders',
+      one: '1 order',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get orderNotFoundMsg =>
+      'We could not locate this order. It might still be synchronizing or belong to another account.';
+
+  @override
+  String get viewAllOrders => 'View All Orders';
+
+  @override
+  String orderRefTitle(String ref) {
+    return 'Order #$ref';
+  }
+
+  @override
+  String get storeVendor => 'Store / Vendor';
+
+  @override
+  String get productNoLongerAvailable => 'This product is no longer available.';
+
+  @override
+  String orderedItemsTitle(String count) {
+    return 'Ordered Items ($count)';
+  }
+
+  @override
+  String get buyAgain => 'Buy Again';
+
+  @override
+  String get continueShopping => 'Continue Shopping';
+
+  @override
+  String get orderTimeline => 'Order Timeline';
+
+  @override
+  String reasonLabel(String reason) {
+    return 'Reason: $reason';
+  }
+
+  @override
+  String get adminSignInRequired => 'Admin Sign In Required';
+
+  @override
+  String get adminSignInBody =>
+      'Access to the store management dashboard requires an authenticated Administrator account. Would you like to sign in as Admin?';
+
+  @override
+  String get signInAsAdmin => 'Sign In as Admin';
+
+  @override
+  String get employeeSignInRequired => 'Employee Sign In Required';
+
+  @override
+  String get employeeSignInBody =>
+      'Access to the order processing and packing portal requires staff credentials. Would you like to sign in as Employee?';
+
+  @override
+  String get signInAsStaff => 'Sign In as Staff';
+
+  @override
+  String get accessDeniedTitle => 'Access Denied';
+
+  @override
+  String accessDeniedBody(String account, String role) {
+    return 'Your active account ($account) does not have $role privileges. Please switch to an authorized $role account to continue.';
+  }
+
+  @override
+  String get switchAccount => 'Switch Account';
+
+  @override
+  String get selectAppMode => 'Select App Mode';
+
+  @override
+  String get chooseWorkspace => 'Choose your active portal and workspace';
+
+  @override
+  String get openRoleSelector => 'Open full-screen role selector';
+
+  @override
+  String get roleShopperUser => 'Shopper / User';
+
+  @override
+  String get roleShopperDesc =>
+      'Browse products, search, add to cart, checkout, and track orders.';
+
+  @override
+  String get roleAdminDesc =>
+      'Manage catalog, inventory, categories, banners, orders, and shop settings.';
+
+  @override
+  String get roleEmployeeDesc =>
+      'Order packing queue, status updates, fulfillment and staff workflow.';
+
+  @override
+  String get gpsOffTitle => 'GPS is Turned Off';
+
+  @override
+  String get gpsOffBody =>
+      'Location services (GPS) are turned off on your device. Please turn on GPS to fetch your accurate current location.';
+
+  @override
+  String get openGpsSettings => 'Open GPS Settings';
+
+  @override
+  String get permissionRequiredTitle => 'Permission Required';
+
+  @override
+  String get locPermDeniedForever =>
+      'Location permission is permanently denied. Please grant location access in App Settings to detect your delivery address.';
+
+  @override
+  String get openAppSettings => 'Open App Settings';
+
+  @override
+  String get locPermDenied =>
+      'Location permission was denied. Please allow location access to fetch your delivery address.';
+
+  @override
+  String get confirmDeliveryLocation => 'Confirm Delivery Location';
+
+  @override
+  String get accurateAddressGps => 'Accurate address detected via GPS';
+
+  @override
+  String get editDetails => 'Edit Details';
+
+  @override
+  String get allowLabel => 'Allow';
+
+  @override
+  String get productNotAtStore => 'Product Not Available at this Store';
+
+  @override
+  String get productOtherMerchant =>
+      'This product belongs to another merchant catalog.';
+
+  @override
+  String get backToStore => 'Back to Store';
+
+  @override
+  String soldByLabel(String name) {
+    return 'Sold by: $name';
+  }
+
+  @override
+  String get customerReviewsTitle => 'Customer reviews';
+
+  @override
+  String qtyExceedsStock(String stock) {
+    return 'Entered quantity exceeds available stock ($stock).';
+  }
+
+  @override
+  String get outOfStockCaps => 'OUT OF STOCK';
+
+  @override
+  String searchingInStore(String store) {
+    return 'Searching in $store';
+  }
+
+  @override
+  String get searchAllStores => 'Search all stores';
+
+  @override
+  String get couldNotLoadProducts =>
+      'Could not load products. Please try again.';
+
+  @override
+  String get searchInAllStores => 'Search in all stores';
+
+  @override
+  String couldntOpenTarget(String target) {
+    return 'Couldn\'t open $target';
+  }
+
+  @override
+  String voucherCopied(String code) {
+    return 'Voucher \"$code\" copied to clipboard! Apply at checkout';
+  }
+
+  @override
+  String get tapCopyToApply => 'Tap copy to apply code at checkout';
+
+  @override
+  String get checkBackPromotions =>
+      'Check back soon for special promotions & discounts';
+
+  @override
+  String discountPercentOff(String discount) {
+    return '$discount% OFF';
+  }
+
+  @override
+  String optionsCountLabel(String count) {
+    return '$count Options';
+  }
+
+  @override
+  String saveAmountLabel(String amount) {
+    return 'Save $amount';
+  }
+
+  @override
+  String get addCaps => 'ADD';
+
+  @override
+  String get trendingCategoryCaps => 'TRENDING CATEGORY';
+
+  @override
+  String get exploreProductsLabel => 'Explore Products';
+
+  @override
+  String get fromGallery => 'From Gallery';
+
+  @override
+  String get takePhoto => 'Take Photo';
+
+  @override
+  String get noImageSelected => 'No image selected';
+
+  @override
+  String get reviewsLoadError => 'Could not load reviews. Please try again.';
+
+  @override
+  String get loginToViewNotifications =>
+      'Please log in to view your notifications.';
 }

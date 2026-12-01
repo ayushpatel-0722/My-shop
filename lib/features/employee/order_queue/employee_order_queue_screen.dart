@@ -2,8 +2,10 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:myshop/core/cache/app_images.dart';
 import 'package:myshop/core/constants/app_spacing.dart';
 import 'package:myshop/core/widgets/app_toast.dart';
+import 'package:myshop/core/widgets/modern_shimmer.dart';
 
 import '../../../app/l10n/app_localizations.dart';
 import '../../../app/routes/app_router.dart';
@@ -133,9 +135,14 @@ class _EmployeeOrderQueueScreenState extends State<EmployeeOrderQueueScreen> {
                   );
                 }
                 if (!snap.hasData) {
-                  return const Center(
-                    key: Key('employee-loading'),
-                    child: CircularProgressIndicator(strokeWidth: 2),
+                  // Card-shaped placeholders instead of a bare spinner: the
+                  // page keeps its shape while the orders arrive.
+                  return ListView.builder(
+                    key: const Key('employee-loading'),
+                    physics: const NeverScrollableScrollPhysics(),
+                    padding: const EdgeInsets.all(16),
+                    itemCount: 4,
+                    itemBuilder: (_, _) => const M3OrderCardSkeleton(),
                   );
                 }
                 final mine = snap.data!
@@ -236,6 +243,9 @@ class _BodyState extends State<_Body> {
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 1400),
             child: CustomScrollView(
+              // Build a little beyond the screen: cards are ready before
+              // they scroll in.
+              scrollCacheExtent: const ScrollCacheExtent.pixels(800),
               slivers: [
                 SliverPadding(
                   padding: EdgeInsets.fromLTRB(
@@ -302,11 +312,14 @@ class _BodyState extends State<_Body> {
                         mainAxisSpacing: 14,
                       ),
                       itemCount: shown.length,
-                      itemBuilder: (_, i) => _OrderCard(
-                        order: shown[i],
-                        employeeId: employeeId,
-                        access: access,
-                        onMoved: onStage,
+                      itemBuilder: (_, i) => RepaintBoundary(
+                        child: _OrderCard(
+                          key: ValueKey(shown[i].id),
+                          order: shown[i],
+                          employeeId: employeeId,
+                          access: access,
+                          onMoved: onStage,
+                        ),
                       ),
                     ),
                   ),
@@ -465,6 +478,7 @@ class _OrderCard extends StatefulWidget {
   final EmployeeAccess access;
   final ValueChanged<PackingStage> onMoved;
   const _OrderCard({
+    super.key,
     required this.order,
     required this.employeeId,
     required this.access,
@@ -699,9 +713,14 @@ class _ItemStrip extends StatelessWidget {
                               color: scheme.outline,
                             ),
                           )
-                        : Image.network(
+                        : AppNetworkImage(
                             item.image,
+                            width: 44,
+                            height: 44,
                             fit: BoxFit.cover,
+                            placeholder: ColoredBox(
+                              color: scheme.surfaceContainerHighest,
+                            ),
                             errorBuilder: (_, _, _) => ColoredBox(
                               color: scheme.surfaceContainerHighest,
                               child: Icon(

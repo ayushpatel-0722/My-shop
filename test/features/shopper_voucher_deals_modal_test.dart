@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -19,6 +20,12 @@ void main() {
 
   setUp(() {
     TestHarness.setupPlatformChannels();
+    // A working clipboard: "copied" only shows once the copy really worked.
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(
+          SystemChannels.platform,
+          (call) async => null,
+        );
     TestHarness.useMockRepository();
     TestHarness.signIn(TestHarness.shopper);
     authCubit = AuthCubit();

@@ -108,7 +108,7 @@ class CustomerDetailsCard extends StatelessWidget {
                     ),
                     TextButton(
                       key: const Key('update-profile-link'),
-                      onPressed: () => context.go(AppRoutes.account),
+                      onPressed: () => context.push(AppRoutes.editProfile),
                       child: Text(AppLocalizations.of(context).updateProfile),
                     ),
                   ],

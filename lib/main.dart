@@ -140,24 +140,20 @@ Future<void> _initAppCheck() async {
     if (defaultTargetPlatform == TargetPlatform.android &&
         AppConfig.appCheckDebugTokenAndroid.isNotEmpty) {
       await FirebaseAppCheck.instance.activate(
-        // ignore: deprecated_member_use
-        androidProvider: AndroidProvider.debug,
+        providerAndroid: const AndroidDebugProvider(),
       );
       return;
     }
     if (defaultTargetPlatform == TargetPlatform.iOS &&
         AppConfig.appCheckDebugTokenApple.isNotEmpty) {
       await FirebaseAppCheck.instance.activate(
-        // ignore: deprecated_member_use
-        appleProvider: AppleProvider.debug,
+        providerApple: const AppleDebugProvider(),
       );
       return;
     }
     await FirebaseAppCheck.instance.activate(
-      // ignore: deprecated_member_use
-      androidProvider: AndroidProvider.playIntegrity,
-      // ignore: deprecated_member_use
-      appleProvider: AppleProvider.appAttest,
+      providerAndroid: const AndroidPlayIntegrityProvider(),
+      providerApple: const AppleAppAttestProvider(),
     );
   } catch (e) {
     debugPrint('App Check activation skipped: $e');

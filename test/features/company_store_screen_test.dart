@@ -280,22 +280,15 @@ void main() {
     }
   }
 
-  testWidgets('four reviews are not enough to show a rating', (tester) async {
-    await addReviews(3); // plus the one seeded review = 4
+  testWidgets('the shop page never shows shop-level reviews, even with many', (
+    tester,
+  ) async {
+    await addReviews(6);
     await pumpStore(tester);
     expect(find.byKey(const Key('store-rating-row')), findsNothing);
     expect(find.byKey(const Key('store-reviews-row')), findsNothing);
-  });
-
-  testWidgets('from five reviews the average and review count appear', (
-    tester,
-  ) async {
-    await addReviews(4); // 5, 4, 5, 4 plus the seeded 5 star = 5 reviews
-    await pumpStore(tester);
-    expect(find.byKey(const Key('store-rating-row')), findsOneWidget);
-    expect(find.text('4.6'), findsOneWidget);
-    expect(find.textContaining('5 reviews'), findsOneWidget);
-    expect(find.byKey(const Key('store-reviews-row')), findsOneWidget);
+    expect(find.textContaining('reviews'), findsNothing);
+    expect(find.byIcon(Icons.rate_review_outlined), findsNothing);
   });
 
   testWidgets('the full shop description is shown, not two lines', (
@@ -311,25 +304,6 @@ void main() {
     final text = tester.widget<Text>(find.text(long));
     expect(text.maxLines, isNull);
     expect(text.overflow, isNot(TextOverflow.ellipsis));
-  });
-
-  testWidgets('the rating row opens the reviews screen', (tester) async {
-    await addReviews(4);
-    await pumpStore(tester);
-
-    await tester.tap(find.byKey(const Key('store-rating-row')));
-    await tester.pumpAndSettle();
-    expect(find.text('Reviews c_organic'), findsOneWidget);
-  });
-
-  testWidgets('the app-bar reviews icon opens the reviews screen', (
-    tester,
-  ) async {
-    await pumpStore(tester);
-
-    await tester.tap(find.byIcon(Icons.rate_review_outlined));
-    await tester.pumpAndSettle();
-    expect(find.text('Reviews c_organic'), findsOneWidget);
   });
 
   testWidgets('quick-add puts the product in the cart and badges the icon', (

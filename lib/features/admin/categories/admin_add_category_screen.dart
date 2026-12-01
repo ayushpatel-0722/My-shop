@@ -520,7 +520,7 @@ class _AdminAddCategoryScreenState extends State<AdminAddCategoryScreen> {
     }
 
     return StreamBuilder<List<Category>>(
-      stream: repo.categories(companyId: _companyId),
+      stream: repo.categories(companyId: _companyId, includeHidden: true),
       builder: (context, catSnap) {
         final existingCategories = catSnap.data ?? const <Category>[];
 

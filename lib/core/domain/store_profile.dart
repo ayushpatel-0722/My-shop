@@ -187,13 +187,29 @@ class StoreStats {
 
   const StoreStats({this.averageRating = 0, this.reviewCount = 0});
 
-  /// Average over the **visible** reviews; 0 (not 5.0) when there are none.
+  /// The reviews that count: visible (the shop has not hidden them), with a
+  /// real 1-5 rating, and only once per order + product (a review is saved
+  /// under that id, so a second copy can only be a duplicate).
+  static List<Review> countable(Iterable<Review> reviews) {
+    final seen = <String>{};
+    final out = <Review>[];
+    for (final r in reviews) {
+      if (!r.isVisible || r.rating < 1 || r.rating > 5) continue;
+      final key =
+          '${r.companyId}|${Review.idFor(orderId: r.orderId, productId: r.productId)}';
+      if (r.orderId.isNotEmpty && !seen.add(key)) continue;
+      out.add(r);
+    }
+    return out;
+  }
+
+  /// Average over the [countable] reviews; 0 (not 5.0) when there are none.
   factory StoreStats.fromReviews(List<Review> reviews) {
-    final visible = reviews.where((r) => r.isVisible).toList();
-    final total = visible.fold<int>(0, (sum, r) => sum + r.rating);
+    final counted = countable(reviews);
+    final total = counted.fold<int>(0, (sum, r) => sum + r.rating);
     return StoreStats(
-      averageRating: visible.isEmpty ? 0 : total / visible.length,
-      reviewCount: visible.length,
+      averageRating: counted.isEmpty ? 0 : total / counted.length,
+      reviewCount: counted.length,
     );
   }
 

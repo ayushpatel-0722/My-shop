@@ -344,6 +344,11 @@ class Order {
   /// Delivery fee actually charged (0 after a free-shipping voucher).
   final double deliveryCharge;
 
+  /// Road distance (km) the delivery charge was worked out from, as shown at
+  /// checkout; kept so the order retains how it was priced. Null: self pickup,
+  /// or an order priced by pincode.
+  final double? deliveryDistanceKm;
+
   /// Amount the customer pays.
   final double totalAmount;
 
@@ -388,6 +393,7 @@ class Order {
     double? subtotal,
     this.discountAmount = 0,
     this.deliveryCharge = 0,
+    this.deliveryDistanceKm,
     double? totalAmount,
     this.address = '',
     this.pincode = '',
@@ -480,6 +486,9 @@ class Order {
         asDouble(map['discount']),
       ),
       deliveryCharge: asDouble(map['deliveryCharge']),
+      deliveryDistanceKm: map['deliveryDistanceKm'] is num
+          ? (map['deliveryDistanceKm'] as num).toDouble()
+          : null,
       // Legacy orders only stored `totalAmount`; keep it when the new fields
       // are missing instead of silently zeroing the receipt.
       totalAmount: asDouble(map['totalAmount'], subtotal),
@@ -554,6 +563,7 @@ class Order {
     'subtotal': subtotal,
     'discountAmount': discountAmount,
     'deliveryCharge': deliveryCharge,
+    if (deliveryDistanceKm != null) 'deliveryDistanceKm': deliveryDistanceKm,
     'totalAmount': totalAmount,
     'address': address,
     'pincode': pincode,
@@ -610,6 +620,7 @@ class Order {
     double? subtotal,
     double? discountAmount,
     double? deliveryCharge,
+    double? deliveryDistanceKm,
     double? totalAmount,
     DateTime? updatedAt,
     DateTime? cancelledAt,
@@ -628,6 +639,7 @@ class Order {
     subtotal: subtotal ?? this.subtotal,
     discountAmount: discountAmount ?? this.discountAmount,
     deliveryCharge: deliveryCharge ?? this.deliveryCharge,
+    deliveryDistanceKm: deliveryDistanceKm ?? this.deliveryDistanceKm,
     totalAmount: totalAmount ?? this.totalAmount,
     address: address ?? this.address,
     pincode: pincode ?? this.pincode,
@@ -668,6 +680,7 @@ class Order {
     subtotal: subtotal ?? this.subtotal,
     discountAmount: discountAmount,
     deliveryCharge: deliveryCharge,
+    deliveryDistanceKm: deliveryDistanceKm,
     totalAmount: totalAmount,
     address: address,
     pincode: pincode,

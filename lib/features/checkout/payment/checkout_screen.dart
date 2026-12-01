@@ -19,6 +19,7 @@ import '../../../core/models/customer.dart';
 import '../../../core/models/order.dart';
 import '../../../core/models/voucher.dart';
 import '../../../core/services/auth_session.dart';
+import '../../../core/services/delivery_quote_service.dart';
 import '../../../core/services/service_locator.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../core/utils/responsive_extensions.dart';
@@ -63,8 +64,23 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
   /// Why a code was rejected (per store), shown under the field.
   final Map<String, String> _voucherError = <String, String>{};
 
-  /// Pincode fee per store.
+  /// Delivery fee per store: by road distance when the shop has set distance
+  /// slabs, else the older per-pincode fee.
   final Map<String, double> _deliveryCharges = <String, double>{};
+
+  /// Road distance (km) each fee was worked out from, per store.
+  final Map<String, double> _deliveryDistances = <String, double>{};
+
+  /// Why a store cannot deliver to the chosen address, per store.
+  final Map<String, DeliveryQuoteStatus> _deliveryIssues =
+      <String, DeliveryQuoteStatus>{};
+
+  /// Stores whose delivery fee is being worked out right now.
+  final Set<String> _quoting = <String>{};
+
+  /// What each store's last quote was for (shop, address, slabs), so an
+  /// unchanged address is not looked up again.
+  final Map<String, String> _quoteKeys = <String, String>{};
 
   /// Delivery type per store.
   final Map<String, String> _deliveryTypes = <String, String>{};
@@ -141,6 +157,40 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
       _addresses = addresses;
       _selectedAddressId = (defaultAddr ?? addresses.firstOrNull)?.id;
     });
+    _syncAddressesFromAccount();
+    // The name and mobile number shown here come from the user's account.
+    _auth.refreshProfile();
+  }
+
+  /// The saved addresses are read again from the account: what this device
+  /// remembered may be older than what was saved.
+  Future<void> _syncAddressesFromAccount() async {
+    try {
+      await _auth.refreshAddresses();
+    } catch (_) {
+      return;
+    }
+    if (!mounted) return;
+    final user = _auth.currentUser ?? AuthSession.currentUser;
+    final fresh = List<AddressEntry>.from(user?.addresses ?? const []);
+    final same =
+        fresh.length == _addresses.length &&
+        [for (final a in fresh) a.id].join('|') ==
+            [for (final a in _addresses) a.id].join('|');
+    if (same) return;
+    setState(() {
+      _addresses = fresh;
+      if (!fresh.any((a) => a.id == _selectedAddressId)) {
+        _selectedAddressId =
+            (fresh.firstWhereOrNull((a) => a.isDefault) ?? fresh.firstOrNull)
+                ?.id;
+      }
+    });
+    _lookupDelivery(
+      _companiesOf(
+        CartState(items: _effectiveItems(context.read<CartCubit>().state)),
+      ),
+    );
   }
 
   List<CartItem> _effectiveItems(CartState state) {
@@ -152,7 +202,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
       CartState(items: _effectiveItems(cubitState));
 
   Future<void> _loadCompanies(List<CartItem> items) async {
-    final companies = await repo.companies().first;
+    final companies = await repo.companies(includeHidden: true).first;
     if (!mounted) return;
     setState(() {
       for (final c in companies) {
@@ -191,19 +241,179 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
   List<String> _companiesOf(CartState? state) =>
       state?.byCompany.keys.toList() ?? const <String>[];
 
-  Future<void> _lookupDelivery(List<String> companyIds) async {
-    final pincode = _selectedAddress()?.pincode ?? '';
-    final charges = <String, double>{};
+  Future<void> _lookupDelivery(
+    List<String> companyIds, {
+    bool force = false,
+  }) async {
+    final address = _selectedAddress();
     for (final companyId in companyIds) {
-      if (_deliveryTypes[companyId] != DeliveryType.homeDelivery) {
-        charges[companyId] = 0;
+      if (_deliveryTypes[companyId] != DeliveryType.homeDelivery ||
+          address == null) {
+        _clearQuote(companyId, charge: 0);
         continue;
       }
-      final charge = await repo.deliveryCharge(pincode, companyId);
-      charges[companyId] = charge?.charge ?? 0;
+      // The shop is read afresh: slabs the admin has just changed apply now.
+      final fresh = await repo.company(companyId);
+      if (!mounted) return;
+      // What the screen decides from (distance rows or not) is the same
+      // fresh shop the price is worked out from, never an older copy.
+      if (fresh != null) setState(() => _companies[companyId] = fresh);
+      final company = fresh ?? _companies[companyId];
+      if (company == null || company.deliverySlabs.isEmpty) {
+        // No distance slabs set: the older per-pincode fee.
+        final charge = await repo.deliveryCharge(address.pincode, companyId);
+        if (!mounted) return;
+        _clearQuote(companyId, charge: charge?.charge ?? 0);
+        continue;
+      }
+      await _quoteByDistance(company, address, force: force);
+      if (!mounted) return;
     }
-    if (!mounted) return;
-    setState(() => _deliveryCharges.addAll(charges));
+  }
+
+  void _clearQuote(String companyId, {required double charge}) {
+    setState(() {
+      _deliveryCharges[companyId] = charge;
+      _deliveryDistances.remove(companyId);
+      _deliveryIssues.remove(companyId);
+      _quoteKeys.remove(companyId);
+      _quoting.remove(companyId);
+    });
+  }
+
+  Future<void> _quoteByDistance(
+    Company company,
+    AddressEntry address, {
+    required bool force,
+  }) async {
+    final id = company.id;
+    final key = [
+      id,
+      address.id,
+      address.lat,
+      address.lng,
+      address.pincode,
+      address.address,
+      company.deliverySlabs.map((e) => '${e.distanceKm}:${e.charge}').join('|'),
+    ].join('~');
+    if (!force && _quoteKeys[id] == key && !_deliveryIssues.containsKey(id)) {
+      return; // Same shop, address and prices: nothing to ask again.
+    }
+    setState(() {
+      _quoting.add(id);
+      _quoteKeys[id] = key;
+    });
+    final result = await DeliveryQuoteService.instance.quote(
+      company: company,
+      address: address,
+    );
+    if (!mounted || _quoteKeys[id] != key) return; // The address moved on.
+    setState(() {
+      _quoting.remove(id);
+      if (result.isOk) {
+        _deliveryCharges[id] = result.charge;
+        _deliveryDistances[id] = result.distanceKm!;
+        _deliveryIssues.remove(id);
+      } else {
+        _deliveryCharges[id] = 0;
+        if (result.distanceKm != null) {
+          _deliveryDistances[id] = result.distanceKm!;
+        } else {
+          _deliveryDistances.remove(id);
+        }
+        _deliveryIssues[id] = result.status;
+        // A failure is not remembered: asking again must try again.
+        if (result.status != DeliveryQuoteStatus.outOfRange) {
+          _quoteKeys.remove(id);
+        }
+      }
+    });
+  }
+
+  /// Why delivery cannot go ahead for these stores, or null when it can.
+  String? _deliveryBlock(Iterable<String> companyIds, AppLocalizations l10n) {
+    for (final id in companyIds) {
+      if (_deliveryTypes[id] != DeliveryType.homeDelivery) continue;
+      if (_quoting.contains(id)) return l10n.deliveryCalculating;
+      final issue = _deliveryIssues[id];
+      if (issue != null) return _issueText(issue, _deliveryDistances[id], l10n);
+    }
+    return null;
+  }
+
+  String _issueText(
+    DeliveryQuoteStatus issue,
+    double? km,
+    AppLocalizations l10n,
+  ) => switch (issue) {
+    DeliveryQuoteStatus.outOfRange => l10n.deliveryOutOfRange(
+      (km ?? 0).toStringAsFixed(1),
+    ),
+    DeliveryQuoteStatus.noShopLocation => l10n.deliveryNoShopLocation,
+    DeliveryQuoteStatus.noCustomerLocation => l10n.deliveryNoCustomerLocation,
+    DeliveryQuoteStatus.routeUnavailable => l10n.deliveryRouteUnavailable,
+    DeliveryQuoteStatus.ok => '',
+  };
+
+  /// A note under the delivery type while the delivery charge is being worked
+  /// out, or when delivery cannot go ahead (and why). Nothing when all is
+  /// well, and nothing for self pickup or for shops still priced by pincode.
+  /// The charge itself is part of the bill rows and the total.
+  Widget? _storeDeliveryDetails(
+    String id,
+    OrderBill? bill,
+    AppLocalizations l10n,
+  ) {
+    if (_deliveryTypes[id] != DeliveryType.homeDelivery) return null;
+    if (_quoting.contains(id)) {
+      return _deliveryNote(
+        key: Key('checkout-delivery-calculating-$id'),
+        text: l10n.deliveryCalculating,
+      );
+    }
+    final issue = _deliveryIssues[id];
+    if (issue == null) return null;
+    return _deliveryNote(
+      key: Key('checkout-delivery-issue-$id'),
+      text: _issueText(issue, _deliveryDistances[id], l10n),
+      isError: true,
+      onRetry: issue == DeliveryQuoteStatus.outOfRange
+          ? null
+          : () => _lookupDelivery([id], force: true),
+    );
+  }
+
+  Widget _deliveryNote({
+    required Key key,
+    required String text,
+    bool isError = false,
+    VoidCallback? onRetry,
+  }) {
+    final color = isError ? AppColors.redAccent : AppColors.slate500;
+    return Padding(
+      key: key,
+      padding: const EdgeInsets.symmetric(vertical: 4),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(
+            isError ? Icons.info_outline : Icons.hourglass_bottom_rounded,
+            size: 16,
+            color: color,
+          ),
+          const SizedBox(width: 6),
+          Expanded(
+            child: Text(text, style: TextStyle(fontSize: 12.5, color: color)),
+          ),
+          if (onRetry != null)
+            TextButton(
+              key: const Key('checkout-delivery-retry'),
+              onPressed: onRetry,
+              child: Text(AppLocalizations.of(context).tryAgain),
+            ),
+        ],
+      ),
+    );
   }
 
   // ------------------------------------------------------- Re-validation --
@@ -471,6 +681,17 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
       return;
     }
 
+    // Home delivery has to be priced (and possible) before the order goes in.
+    // Re-checked now: the shop's slabs or the address may have changed since
+    // (an unchanged address and prices cost no new request).
+    await _lookupDelivery(state.byCompany.keys.toList());
+    if (!mounted) return;
+    final blocked = _deliveryBlock(state.byCompany.keys, l10n);
+    if (blocked != null) {
+      _snack(blocked);
+      return;
+    }
+
     // Critical write: refuse to continue when the device is offline.
     final isOnline = await connectivity.isOnline();
     if (!mounted) return;
@@ -595,6 +816,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
           subtotal: bill.subtotal,
           discountAmount: bill.discount,
           deliveryCharge: bill.deliveryCharge,
+          deliveryDistanceKm: isHome ? _deliveryDistances[companyId] : null,
           totalAmount: bill.total,
           // Address snapshot for home delivery; nothing for self pickup.
           address: isHome ? (address?.formattedAddress ?? '') : '',
@@ -1012,7 +1234,8 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                       _sectionHeading(
                         context: context,
                         step: '2',
-                        title: 'Review Ordered Items & Store Delivery',
+                        title: AppLocalizations.of(context)
+                            .reviewOrderedItemsDelivery,
                         icon: Icons.shopping_bag_outlined,
                         badge:
                             '${cartState.items.length} items from ${companies.length} ${companies.length == 1 ? 'store' : 'stores'}',
@@ -1026,6 +1249,11 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                               cartState.byCompany[companyId] ??
                               const <CartItem>[],
                           bill: bills[companyId],
+                          deliveryDetails: _storeDeliveryDetails(
+                            companyId,
+                            bills[companyId],
+                            l10n,
+                          ),
                           deliveryType:
                               _deliveryTypes[companyId] ??
                               DeliveryType.homeDelivery,
@@ -1064,7 +1292,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                       _sectionHeading(
                         context: context,
                         step: '3',
-                        title: 'Payment',
+                        title: AppLocalizations.of(context).paymentTitle,
                         icon: Icons.payments_outlined,
                       ),
                       _buildPaymentNoticeCard(context),
@@ -1090,7 +1318,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
-                                'Order Summary',
+                                AppLocalizations.of(context).orderSummaryTitle,
                                 style: Theme.of(context).textTheme.titleMedium
                                     ?.copyWith(
                                       fontWeight: FontWeight.bold,
@@ -1333,7 +1561,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
             _sectionHeading(
               context: context,
               step: '2',
-              title: 'Review Ordered Items & Store Delivery',
+              title: AppLocalizations.of(context).reviewOrderedItemsDelivery,
               icon: Icons.shopping_bag_outlined,
               badge: '${cartState.items.length} items',
             ),
@@ -1344,6 +1572,11 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                 company: _companies[companyId],
                 items: cartState.byCompany[companyId] ?? const <CartItem>[],
                 bill: bills[companyId],
+                deliveryDetails: _storeDeliveryDetails(
+                  companyId,
+                  bills[companyId],
+                  l10n,
+                ),
                 deliveryType:
                     _deliveryTypes[companyId] ?? DeliveryType.homeDelivery,
                 onDeliveryTypeChanged: (type) {
@@ -1381,7 +1614,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
             _sectionHeading(
               context: context,
               step: '3',
-              title: 'Payment',
+              title: AppLocalizations.of(context).paymentTitle,
               icon: Icons.payments_outlined,
             ),
             _buildPaymentNoticeCard(context),
@@ -1400,7 +1633,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'Order Summary',
+                      AppLocalizations.of(context).orderSummaryTitle,
                       style: Theme.of(context).textTheme.titleMedium
                           ?.copyWith(fontWeight: FontWeight.bold, fontSize: 17),
                     ),
@@ -1537,6 +1770,11 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                 company: _companies[companyId],
                 items: cartState.byCompany[companyId] ?? const <CartItem>[],
                 bill: bills[companyId],
+                deliveryDetails: _storeDeliveryDetails(
+                  companyId,
+                  bills[companyId],
+                  l10n,
+                ),
                 deliveryType:
                     _deliveryTypes[companyId] ?? DeliveryType.homeDelivery,
                 onDeliveryTypeChanged: (type) {
@@ -1648,13 +1886,16 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text(
-                  'Pay on Delivery / Pickup',
-                  style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
+                Text(
+                  AppLocalizations.of(context).payOnDeliveryPickup,
+                  style: const TextStyle(
+                    fontWeight: FontWeight.bold,
+                    fontSize: 14,
+                  ),
                 ),
                 AppSpacing.v3,
                 Text(
-                  'Pay via Cash or UPI when your order is delivered or at store counter. Store admin will verify and record the payment receipt upon delivery/pickup.',
+                  AppLocalizations.of(context).payOnDeliveryNote,
                   style: TextStyle(
                     fontSize: 12,
                     color: AppColors.grey.shade700,
@@ -1687,10 +1928,13 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                 color: AppColors.green.shade700,
               ),
               AppSpacing.h8,
-              const Expanded(
+              Expanded(
                 child: Text(
-                  '100% Safe & Secure Checkout',
-                  style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600),
+                  AppLocalizations.of(context).safeSecureCheckout,
+                  style: const TextStyle(
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w600,
+                  ),
                 ),
               ),
             ],
@@ -1704,23 +1948,33 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                 color: Theme.of(context).colorScheme.primary,
               ),
               AppSpacing.h8,
-              const Expanded(
+              Expanded(
                 child: Text(
-                  'Trackable Direct Store Delivery',
-                  style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600),
+                  AppLocalizations.of(context).trackableDelivery,
+                  style: const TextStyle(
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w600,
+                  ),
                 ),
               ),
             ],
           ),
           AppSpacing.v6,
-          const Row(
+          Row(
             children: [
-              Icon(Icons.store_outlined, size: 16, color: AppColors.secondary),
+              const Icon(
+                Icons.store_outlined,
+                size: 16,
+                color: AppColors.secondary,
+              ),
               AppSpacing.h8,
               Expanded(
                 child: Text(
-                  'Verified Quality Products',
-                  style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600),
+                  AppLocalizations.of(context).verifiedQualityProducts,
+                  style: const TextStyle(
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w600,
+                  ),
                 ),
               ),
             ],
@@ -1790,6 +2044,9 @@ class _StoreCheckoutCard extends StatelessWidget {
   final VoidCallback onRemove;
   final String applyLabel;
 
+  /// Distance and charge of the delivery (home delivery by distance only).
+  final Widget? deliveryDetails;
+
   const _StoreCheckoutCard({
     super.key,
     required this.companyId,
@@ -1803,6 +2060,7 @@ class _StoreCheckoutCard extends StatelessWidget {
     required this.onApply,
     required this.onRemove,
     required this.applyLabel,
+    this.deliveryDetails,
     this.voucherError,
   });
 
@@ -1894,7 +2152,9 @@ class _StoreCheckoutCard extends StatelessWidget {
                     AppSpacing.h8,
                     Expanded(
                       child: Text(
-                        'Minimum order value for delivery is ₹${company!.minOrderAmount.toInt()}. Please add more products to continue.',
+                        AppLocalizations.of(context).minOrderValueMsg(
+                          '${company!.minOrderAmount.toInt()}',
+                        ),
                         style: TextStyle(
                           fontSize: 12,
                           color: Theme.of(context).colorScheme.onErrorContainer,
@@ -1905,6 +2165,10 @@ class _StoreCheckoutCard extends StatelessWidget {
                   ],
                 ),
               ),
+            ],
+            if (isHome && deliveryDetails != null) ...[
+              AppSpacing.v8,
+              deliveryDetails!,
             ],
             AppSpacing.v12,
 
@@ -2062,7 +2326,9 @@ class _StoreCheckoutCard extends StatelessWidget {
                     if (isDesktop && item.qty > 1) ...[
                       AppSpacing.h8,
                       Text(
-                        '(${formatCurrency(item.unitPriceWithAddOns)} each)',
+                        AppLocalizations.of(context).priceEachSuffix(
+                          formatCurrency(item.unitPriceWithAddOns),
+                        ),
                         style: TextStyle(
                           fontSize: 12,
                           color: Theme.of(context).colorScheme.onSurface

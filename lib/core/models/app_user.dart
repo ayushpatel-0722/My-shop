@@ -1,6 +1,20 @@
 import '../domain/employee_roles.dart';
 import 'customer.dart';
-export 'customer.dart' show AddressEntry, Customer;
+export 'customer.dart' show AddressEntry, AddressLimitException, Customer;
+
+/// The contact details kept on a user's own account document (`users/{uid}`),
+/// whatever kind of account (shopper, admin, employee) is signed in.
+class UserProfileFields {
+  const UserProfileFields({
+    this.name = '',
+    this.mobileNumber = '',
+    this.email = '',
+  });
+
+  final String name;
+  final String mobileNumber;
+  final String email;
+}
 
 /// A signed-in actor in the system (Admin, Employee or Shopper).
 /// Mirrors /admins, /employees and /users plus the Firebase Auth token.

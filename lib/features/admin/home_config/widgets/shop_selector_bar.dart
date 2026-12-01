@@ -35,7 +35,7 @@ class ShopSelectorBar extends StatelessWidget {
       builder: (ctx) {
         return SafeArea(
           child: StreamBuilder<List<Company>>(
-            stream: repo.companies(),
+            stream: repo.companies(includeHidden: true),
             builder: (context, snap) {
               if (snap.connectionState == ConnectionState.waiting &&
                   !snap.hasData) {

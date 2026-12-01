@@ -133,7 +133,7 @@ class _AdminVouchersScreenState extends State<AdminVouchersScreen> {
           ),
           Expanded(
             child: StreamBuilder<List<Voucher>>(
-              stream: repo.vouchers(companyId),
+              stream: repo.vouchers(companyId, includeHidden: true),
               builder: (context, snap) {
                 final all = snap.data ?? const <Voucher>[];
                 final list = _applyFilters(all);
@@ -205,7 +205,7 @@ class _AdminVouchersScreenState extends State<AdminVouchersScreen> {
 
   Future<void> _openEditor(Voucher? voucher) async {
     // Existing codes are needed to keep codes unique inside the store.
-    final codes = (await repo.vouchers(_companyId).first)
+    final codes = (await repo.vouchers(_companyId, includeHidden: true).first)
         .where((v) => v.id != voucher?.id)
         .map((v) => v.normalizedCode)
         .toList();
@@ -1048,7 +1048,10 @@ class _CategoryPickerState extends State<_CategoryPicker> {
           ),
           AppSpacing.v6,
           StreamBuilder<List<Category>>(
-            stream: repo.categories(companyId: widget.companyId),
+            stream: repo.categories(
+              companyId: widget.companyId,
+              includeHidden: true,
+            ),
             builder: (context, snap) {
               final list = snap.data ?? const <Category>[];
               if (list.isEmpty) {

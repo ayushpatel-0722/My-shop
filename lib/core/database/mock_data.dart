@@ -26,8 +26,6 @@ class MockData {
       deliveryTypes: const ['self_pickup', 'home_delivery'],
       weeklyHours: Company.defaultWeek(),
       isVerified: true,
-      rating: 4.8,
-      reviewCount: 1240,
       handlingMinutes: 30,
       deliveryMinutes: 20,
     ),
@@ -47,8 +45,6 @@ class MockData {
       deliveryTypes: const ['home_delivery'],
       weeklyHours: Company.defaultWeek(),
       isVerified: false,
-      rating: 4.6,
-      reviewCount: 320,
     ),
   ];
 

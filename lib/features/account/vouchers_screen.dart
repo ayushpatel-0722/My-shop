@@ -1,10 +1,9 @@
-import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:myshop/core/constants/app_colors.dart';
 import 'package:myshop/core/constants/app_spacing.dart';
-import 'package:myshop/core/widgets/app_toast.dart';
+import 'package:myshop/core/widgets/voucher_copy.dart';
 
 import '../../app/l10n/app_localizations.dart';
 import '../../app/routes/app_router.dart';
@@ -33,18 +32,7 @@ class _VouchersScreenState extends State<VouchersScreen> {
     }
   }
 
-  void _copy(Voucher v) {
-    Clipboard.setData(ClipboardData(text: v.code));
-    final l10n = AppLocalizations.of(context);
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showAppToast(
-        SnackBar(
-          content: Text(l10n.voucherCopiedToClipboard(v.code)),
-          behavior: SnackBarBehavior.floating,
-        ),
-      );
-  }
+  void _copy(Voucher v) => copyVoucherCode(context, v.code);
 
   @override
   Widget build(BuildContext context) {

@@ -45,7 +45,9 @@ class _AdminSubscriptionScreenState extends State<AdminSubscriptionScreen> {
     final id = AuthSession.currentUser?.companyId ?? '';
     final company = await repo.company(id);
     final counts = await repo.productCounts(id);
-    final categories = (await repo.categories(companyId: id).first).length;
+    final categories =
+        (await repo.categories(companyId: id, includeHidden: true).first)
+            .length;
     return _Usage(company, counts, categories);
   }
 

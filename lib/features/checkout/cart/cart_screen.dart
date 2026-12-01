@@ -198,7 +198,8 @@ class CartScreen extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Text(
-                'Items (${state.totalItems}):',
+                AppLocalizations.of(context)
+                    .cartItemsLabel('${state.totalItems}'),
                 style: const TextStyle(fontSize: 14, color: AppColors.slate500),
               ),
               Text(
@@ -215,9 +216,12 @@ class CartScreen extends StatelessWidget {
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                const Text(
-                  'Discount:',
-                  style: TextStyle(fontSize: 14, color: Color(0xFF16A34A)),
+                Text(
+                  AppLocalizations.of(context).cartDiscountLabel,
+                  style: const TextStyle(
+                    fontSize: 14,
+                    color: Color(0xFF16A34A),
+                  ),
                 ),
                 Text(
                   '-${formatCurrency(summary.totalDiscount)}',
@@ -351,7 +355,7 @@ class CartScreen extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 8),
       child: StreamBuilder<List<Company>>(
-        stream: repo.companies(),
+        stream: repo.companies(includeHidden: true),
         builder: (context, snapshot) {
           final companies = snapshot.data ?? [];
           final comp = companies.where((c) => c.id == companyId).firstOrNull;
@@ -464,7 +468,8 @@ class CartScreen extends StatelessWidget {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(
-              '${item.product.name} requires a minimum quantity of ${item.minQty}.',
+              AppLocalizations.of(context)
+                  .cartMinQtyRequires(item.product.name, '${item.minQty}'),
             ),
             behavior: SnackBarBehavior.floating,
           ),
@@ -475,7 +480,8 @@ class CartScreen extends StatelessWidget {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(
-              '${item.product.name} is currently unavailable for its minimum required quantity (${item.minQty}).',
+              AppLocalizations.of(context)
+                  .cartMinQtyUnavailable(item.product.name, '${item.minQty}'),
             ),
             behavior: SnackBarBehavior.floating,
           ),
@@ -512,7 +518,7 @@ class _CartLineCard extends StatelessWidget {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
               content: Text(
-                'Minimum purchase quantity for this product is $minQ.',
+                AppLocalizations.of(context).minPurchaseQty('$minQ'),
               ),
               duration: const Duration(seconds: 2),
               behavior: SnackBarBehavior.floating,
@@ -525,19 +531,22 @@ class _CartLineCard extends StatelessWidget {
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(16),
               ),
-              title: const Text('Remove item?'),
-              content: Text('Remove "${item.product.name}" from your cart?'),
+              title: Text(AppLocalizations.of(context).removeItemTitle),
+              content: Text(
+                AppLocalizations.of(context)
+                    .removeItemConfirm(item.product.name),
+              ),
               actions: [
                 TextButton(
                   onPressed: () => Navigator.of(ctx).pop(false),
-                  child: const Text('Cancel'),
+                  child: Text(AppLocalizations.of(context).cancel),
                 ),
                 TextButton(
                   onPressed: () => Navigator.of(ctx).pop(true),
                   style: TextButton.styleFrom(
                     foregroundColor: AppColors.danger,
                   ),
-                  child: const Text('Remove'),
+                  child: Text(AppLocalizations.of(context).remove),
                 ),
               ],
             ),
@@ -570,22 +579,26 @@ class _CartLineCard extends StatelessWidget {
         color: AppColors.danger,
         borderRadius: BorderRadius.circular(14),
       ),
-      child: const Column(
+      child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         crossAxisAlignment: CrossAxisAlignment.end,
         children: [
-          Icon(Icons.bookmark_add_outlined, color: AppColors.white70, size: 16),
+          const Icon(
+            Icons.bookmark_add_outlined,
+            color: AppColors.white70,
+            size: 16,
+          ),
           AppSpacing.v2,
           Text(
-            'Move to Wishlist?',
-            style: TextStyle(color: AppColors.white70, fontSize: 10),
+            AppLocalizations.of(context).moveToWishlist,
+            style: const TextStyle(color: AppColors.white70, fontSize: 10),
           ),
           AppSpacing.v6,
-          Icon(Icons.delete_outline, color: AppColors.white, size: 26),
+          const Icon(Icons.delete_outline, color: AppColors.white, size: 26),
           AppSpacing.v2,
           Text(
-            'Remove',
-            style: TextStyle(
+            AppLocalizations.of(context).remove,
+            style: const TextStyle(
               color: AppColors.white,
               fontSize: 12,
               fontWeight: FontWeight.bold,
@@ -834,6 +847,8 @@ class _CartLineCard extends StatelessWidget {
   /// Removes the line and immediately offers the way to keep the product.
   void _removeWithOffers(BuildContext context, VoidCallback removeLine) {
     final messenger = ScaffoldMessenger.of(context);
+    // Read now: the snack bar action runs later, after this row is gone.
+    final l10n = AppLocalizations.of(context);
     // The row is gone once the line is removed; the navigator's context is not.
     final screenContext = Navigator.of(context).context;
     final wishlist = context.read<WishlistCubit>();
@@ -845,11 +860,11 @@ class _CartLineCard extends StatelessWidget {
       ..hideCurrentSnackBar()
       ..showAppToast(
         SnackBar(
-          content: Text('${removed.product.name} removed from cart'),
+          content: Text(l10n.cartItemRemoved(removed.product.name)),
           duration: const Duration(seconds: 4),
           behavior: SnackBarBehavior.floating,
           action: SnackBarAction(
-            label: 'MOVE TO WISHLIST',
+            label: l10n.moveToWishlist2,
             onPressed: () {
               FavoriteActions.add(
                 screenContext,
@@ -861,7 +876,7 @@ class _CartLineCard extends StatelessWidget {
                 ..showAppToast(
                   SnackBar(
                     content: Text(
-                      '${removed.product.name} saved to your wishlist',
+                      l10n.cartItemSavedWishlist(removed.product.name),
                     ),
                     duration: const Duration(seconds: 2),
                     behavior: SnackBarBehavior.floating,

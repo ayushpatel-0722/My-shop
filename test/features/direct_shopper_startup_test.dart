@@ -97,6 +97,128 @@ void main() {
     );
   });
 
+  group('Reopening the app restores the last active side', () {
+    /// A cold start: the saved mode is loaded from storage by the splash, the
+    /// session is whatever was restored.
+    Future<void> coldStart(
+      WidgetTester tester, {
+      required String? savedMode,
+      required AppUser? user,
+    }) async {
+      SharedPreferences.setMockInitialValues({'active_app_mode': ?savedMode});
+      // The singleton lives for the whole process: a new process starts at
+      // the default, then the splash loads what was saved.
+      await AppModeService.instance.setMode(AppMode.shopper);
+      SharedPreferences.setMockInitialValues({'active_app_mode': ?savedMode});
+      if (user != null) TestHarness.signIn(user);
+      tester.view.physicalSize = const Size(800, 1200);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      await tester.pumpWidget(
+        buildTestApp(
+          const SplashScreen(),
+          user: user,
+          extraRoutes: [
+            GoRoute(
+              path: AppRoutes.home,
+              builder: (_, _) => const Scaffold(body: Text('SHOPPER SIDE')),
+            ),
+            GoRoute(
+              path: AppRoutes.admin,
+              builder: (_, _) => const Scaffold(body: Text('ADMIN SIDE')),
+            ),
+            GoRoute(
+              path: AppRoutes.employeeHome,
+              builder: (_, _) => const Scaffold(body: Text('EMPLOYEE SIDE')),
+            ),
+            GoRoute(
+              path: AppRoutes.adminOrders,
+              builder: (_, _) => const Scaffold(body: Text('EMPLOYEE SIDE')),
+            ),
+          ],
+        ),
+      );
+      await tester.pump(const Duration(milliseconds: 5100));
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('a signed-in admin who left on the Admin side reopens it', (
+      tester,
+    ) async {
+      await coldStart(tester, savedMode: 'admin', user: TestHarness.admin);
+      expect(find.text('ADMIN SIDE'), findsOneWidget);
+    });
+
+    testWidgets('a signed-in admin who left on the Shopper side reopens it', (
+      tester,
+    ) async {
+      await coldStart(tester, savedMode: 'shopper', user: TestHarness.admin);
+      expect(find.text('SHOPPER SIDE'), findsOneWidget);
+    });
+
+    testWidgets('a fresh install (nothing saved) opens the Shopper side', (
+      tester,
+    ) async {
+      await coldStart(tester, savedMode: null, user: null);
+      expect(find.text('SHOPPER SIDE'), findsOneWidget);
+    });
+
+    testWidgets('Admin saved but the session is gone: Shopper, and forgotten', (
+      tester,
+    ) async {
+      await coldStart(tester, savedMode: 'admin', user: null);
+      expect(find.text('SHOPPER SIDE'), findsOneWidget);
+      expect(AppModeService.instance.currentMode, AppMode.shopper);
+      final prefs = await SharedPreferences.getInstance();
+      expect(prefs.getString('active_app_mode'), 'shopper');
+    });
+
+    testWidgets('Admin saved but the account is not an admin: Shopper', (
+      tester,
+    ) async {
+      await coldStart(tester, savedMode: 'admin', user: TestHarness.shopper);
+      expect(find.text('SHOPPER SIDE'), findsOneWidget);
+      expect(AppModeService.instance.currentMode, AppMode.shopper);
+    });
+
+    testWidgets('an unknown saved value is treated as Shopper', (tester) async {
+      await coldStart(tester, savedMode: 'superuser', user: TestHarness.admin);
+      expect(find.text('SHOPPER SIDE'), findsOneWidget);
+    });
+
+    testWidgets('an employee who left on the Employee side reopens it', (
+      tester,
+    ) async {
+      await coldStart(
+        tester,
+        savedMode: 'employee',
+        user: TestHarness.employee,
+      );
+      expect(find.text('EMPLOYEE SIDE'), findsOneWidget);
+    });
+
+    test('moving between the sides saves the mode straight away', () async {
+      SharedPreferences.setMockInitialValues({});
+      AuthSession.currentUser = TestHarness.admin;
+      AuthSession.hasCompletedInitialBoot = true;
+      await AppModeService.instance.setMode(AppMode.shopper);
+
+      appRouteRedirect(AppRoutes.admin);
+      await Future<void>.delayed(Duration.zero);
+      expect(AppModeService.instance.currentMode, AppMode.admin);
+      expect(
+        (await SharedPreferences.getInstance()).getString('active_app_mode'),
+        'admin',
+      );
+
+      appRouteRedirect(AppRoutes.home);
+      await Future<void>.delayed(Duration.zero);
+      expect(AppModeService.instance.currentMode, AppMode.shopper);
+    });
+  });
+
   group('Account & App Mode Settings Tests', () {
     testWidgets('AccountScreen has Account & App Mode section removed', (
       tester,

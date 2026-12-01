@@ -321,7 +321,7 @@ class _AdminOrderDetailsScreenState extends State<AdminOrderDetailsScreen> {
                       ),
                       AppSpacing.h6,
                       Text(
-                        order.isSelfPickup ? 'Self Pickup' : 'Home Delivery',
+                        order.isSelfPickup ? 'Self Pickup' : 'Delivery',
                         style: TextStyle(
                           fontSize: 12,
                           fontWeight: FontWeight.w600,
@@ -634,7 +634,7 @@ class _AdminOrderDetailsScreenState extends State<AdminOrderDetailsScreen> {
                         AppSpacing.h6,
                         Expanded(
                           child: Text(
-                            'Customer will collect order in-store. No home delivery address required.',
+                            'Customer will collect order in-store. No delivery address required.',
                             style: TextStyle(
                               fontSize: 12,
                               color: AppColors.blue,
@@ -674,7 +674,7 @@ class _AdminOrderDetailsScreenState extends State<AdminOrderDetailsScreen> {
                 ),
                 AppSpacing.h8,
                 Text(
-                  'Fulfillment: Home Delivery',
+                  'Fulfillment: Delivery',
                   style: theme.textTheme.titleMedium?.copyWith(
                     fontWeight: FontWeight.bold,
                   ),

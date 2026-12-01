@@ -842,10 +842,10 @@ class AppLocalizationsGu extends AppLocalizations {
   String get hierarchyNesting => 'દરજ્જો અને નેસ્ટિંગ';
 
   @override
-  String get homeDelivery => 'હોમ ડિલિવરી';
+  String get homeDelivery => 'ડિલિવરી';
 
   @override
-  String get homeDelivery2 => 'હોમ ડિલિવરી';
+  String get homeDelivery2 => 'ડિલિવરી';
 
   @override
   String get houseFlatFloorNo => 'મકાન / ફ્લેટ / માળ નં. *';
@@ -1090,10 +1090,149 @@ class AppLocalizationsGu extends AppLocalizations {
   String get noReviewsYet => 'હજી સુધી કોઈ સમીક્ષા નથી';
 
   @override
-  String get noSavedAddressesYet => 'હજી સુધી કોઈ સાચવેલા સરનામાં નથી';
+  String get noSavedAddressesYet =>
+      'હજી કોઈ સેવ કરેલું સરનામું નથી. સરનામું સેવ કરવા માટે \'લોકેશન ઉમેરો\' પસંદ કરો.';
 
   @override
-  String get noShopsAvailable => 'કોઈ દુકાન ઉપલબ્ધ નથી';
+  String get addressLimitReached => 'તમે વધુમાં વધુ 3 સરનામાં સાચવી શકો છો.';
+
+  @override
+  String get editProfile => 'પ્રોફાઇલ સંપાદિત કરો';
+
+  @override
+  String get editProfileSubtitle => 'નામ, મોબાઇલ, ઈમેલ અને ફોટો';
+
+  @override
+  String get profileUpdated => 'પ્રોફાઇલ સફળતાપૂર્વક અપડેટ થઈ.';
+
+  @override
+  String get profileUpdateFailed =>
+      'તમારી પ્રોફાઇલ અપડેટ થઈ શકી નથી. કૃપા કરીને ફરી પ્રયાસ કરો.';
+
+  @override
+  String get profileNameRequired =>
+      'કૃપા કરીને તમારું નામ દાખલ કરો (ઓછામાં ઓછા 2 અક્ષર).';
+
+  @override
+  String get profilePhoneInvalid =>
+      'કૃપા કરીને સાચો 10 અંકનો મોબાઇલ નંબર દાખલ કરો.';
+
+  @override
+  String get profileEmailInvalid => 'કૃપા કરીને સાચું ઈમેલ સરનામું દાખલ કરો.';
+
+  @override
+  String get profileLoginNumberLocked =>
+      'આ તમારો લૉગિન નંબર છે, તેથી તેને અહીં બદલી શકાતો નથી.';
+
+  @override
+  String get profileLoginEmailLocked =>
+      'આ તમારો સાઇન-ઇન ઈમેલ છે, તેથી તેને અહીં બદલી શકાતો નથી.';
+
+  @override
+  String get profileLoginRequired =>
+      'પ્રોફાઇલ સંપાદિત કરવા માટે કૃપા કરીને લૉગ ઇન કરો.';
+
+  @override
+  String get profilePhoneRequired => 'કૃપા કરીને તમારો મોબાઇલ નંબર દાખલ કરો.';
+
+  @override
+  String get profileEmailReadOnly => 'તમારું નોંધાયેલ ઈમેલ બદલી શકાતું નથી.';
+
+  @override
+  String get noShopsAvailable =>
+      'હાલમાં કોઈ દુકાન ઉપલબ્ધ નથી. કૃપા કરીને થોડીવાર પછી જુઓ.';
+
+  @override
+  String get voucherCodeCopiedSuccessfully => 'વાઉચર કોડ સફળતાપૂર્વક કૉપિ થયો.';
+
+  @override
+  String get deliveryDistance => 'ડિલિવરી અંતર';
+
+  @override
+  String get deliveryCalculating => 'ડિલિવરી ચાર્જની ગણતરી થઈ રહી છે…';
+
+  @override
+  String get deliveryNoShopLocation =>
+      'આ દુકાનનું સ્થાન સેટ નથી, તેથી ડિલિવરી ચાર્જ નક્કી થઈ શકતો નથી. કૃપા કરીને સેલ્ફ પિકઅપ પસંદ કરો અથવા દુકાનનો સંપર્ક કરો.';
+
+  @override
+  String get deliveryNoCustomerLocation =>
+      'આ સરનામું નકશા પર મળ્યું નથી. કૃપા કરીને સરનામું બદલો અથવા તમારું વર્તમાન સ્થાન વાપરો.';
+
+  @override
+  String get deliveryRouteUnavailable =>
+      'હાલમાં રસ્તાનું અંતર નક્કી થઈ શક્યું નથી. તમારું કનેક્શન તપાસો અને ફરી પ્રયાસ કરો.';
+
+  @override
+  String deliveryDistanceValue(String km) {
+    return '$km કિમી';
+  }
+
+  @override
+  String deliveryOutOfRange(String km) {
+    return 'આ સરનામું $km કિમી દૂર છે, જે આ દુકાનની ડિલિવરી મર્યાદાની બહાર છે.';
+  }
+
+  @override
+  String get slabsTitle => 'અંતર આધારિત ડિલિવરી ચાર્જ';
+
+  @override
+  String get slabsSubtitle =>
+      'તમારી દુકાનથી ગ્રાહક સુધીના રસ્તાના અંતર મુજબ ડિલિવરી ચાર્જ.';
+
+  @override
+  String get slabsAdd => 'અંતર સ્લેબ ઉમેરો';
+
+  @override
+  String get slabsEditTitle => 'અંતર સ્લેબ બદલો';
+
+  @override
+  String get slabsDistanceLabel => 'અંતર (કિમી)';
+
+  @override
+  String get slabsChargeLabel => 'ડિલિવરી ચાર્જ (₹)';
+
+  @override
+  String get slabsErrDistance => '0 થી વધુ અંતર નાખો';
+
+  @override
+  String get slabsErrCharge => '0 કે તેથી વધુ ચાર્જ નાખો';
+
+  @override
+  String get slabsErrDuplicate => 'આ અંતરનો સ્લેબ પહેલેથી છે';
+
+  @override
+  String get slabsSaved => 'ડિલિવરી દરો સાચવ્યા';
+
+  @override
+  String get slabsSaveFailed =>
+      'ડિલિવરી દરો સાચવી શકાયા નહીં. કૃપા કરીને ફરી પ્રયાસ કરો.';
+
+  @override
+  String get slabsSaveStarter => 'આ દરો સાચવો';
+
+  @override
+  String get slabsNotSaved =>
+      'હજી સાચવ્યું નથી: જ્યાં સુધી તમે આ દરો સાચવો નહીં ત્યાં સુધી ગ્રાહકો પાસેથી પિનકોડ મુજબ ચાર્જ લેવાય છે.';
+
+  @override
+  String get slabsRangeNote =>
+      'બે અંતરની વચ્ચે ચાર્જ પ્રમાણસર નક્કી થાય છે. છેલ્લા અંતર પછી ડિલિવરી ઉપલબ્ધ નથી.';
+
+  @override
+  String get slabsDeleteTitle => 'આ સ્લેબ કાઢી નાખવો?';
+
+  @override
+  String get slabsNone =>
+      'કોઈ અંતર સ્લેબ નથી. ગ્રાહકો પાસેથી પિનકોડ મુજબ ચાર્જ લેવાય છે.';
+
+  @override
+  String get addLocation => 'લોકેશન ઉમેરો';
+
+  @override
+  String slabsUpTo(String km) {
+    return '$km કિમી સુધી';
+  }
 
   @override
   String get noShopsRegisteredYet => 'હજી સુધી કોઈ દુકાન નોંધાયેલ નથી';
@@ -1606,7 +1745,7 @@ class AppLocalizationsGu extends AppLocalizations {
   String get thisOrderIsNoLongerAvailable => 'આ ઓર્ડર હવે ઉપલબ્ધ નથી.';
 
   @override
-  String get thisShopDoesNotOfferHomeDelivery => 'આ દુકાન હોમ ડિલિવરી આપતી નથી';
+  String get thisShopDoesNotOfferHomeDelivery => 'આ દુકાન ડિલિવરી આપતી નથી';
 
   @override
   String get thisStoreHasNoProductsYet => 'આ સ્ટોરમાં હજી સુધી કોઈ ઉત્પાદ નથી';
@@ -4050,7 +4189,7 @@ class AppLocalizationsGu extends AppLocalizations {
 
   @override
   String get homeDeliveryAvailableNoMinOrder =>
-      'હોમ ડિલિવરી ઉપલબ્ધ • કોઈ ન્યૂનતમ ઓર્ડર નથી';
+      'ડિલિવરી ઉપલબ્ધ • કોઈ ન્યૂનતમ ઓર્ડર નથી';
 
   @override
   String get storefrontService => 'સ્ટોરફ્રન્ટ સેવા';
@@ -4246,7 +4385,7 @@ class AppLocalizationsGu extends AppLocalizations {
 
   @override
   String homeDeliveryAvailableMinOrder(String minorderformatted) {
-    return 'હોમ ડિલિવરી ઉપલબ્ધ • ન્યૂનતમ ઓર્ડર $minorderformatted';
+    return 'ડિલિવરી ઉપલબ્ધ • ન્યૂનતમ ઓર્ડર $minorderformatted';
   }
 
   @override
@@ -4404,7 +4543,7 @@ class AppLocalizationsGu extends AppLocalizations {
   String get shopSelfPickup => 'દુકાનેથી જાતે પિકઅપ';
 
   @override
-  String get shopHomeDelivery => 'હોમ ડિલિવરી';
+  String get shopHomeDelivery => 'ડિલિવરી';
 
   @override
   String get shopChooseDeliveryOption =>
@@ -4509,6 +4648,13 @@ class AppLocalizationsGu extends AppLocalizations {
 
   @override
   String get shopStatusInactive => 'નિષ્ક્રિય';
+
+  @override
+  String get shopStatusClose => 'બંધ';
+
+  @override
+  String get shopStatusSwitchHint =>
+      'સક્રિય: દુકાન અને તેના ઉત્પાદનો ગ્રાહકોને દેખાય છે. બંધ: દુકાન ગ્રાહકોથી છુપાયેલી રહે છે.';
 
   @override
   String get reviewRateProductTitle => 'આ ઉત્પાદનને રેટ કરો';
@@ -5349,4 +5495,386 @@ class AppLocalizationsGu extends AppLocalizations {
 
   @override
   String get orderFilterStatus => 'સ્થિતિ';
+
+  @override
+  String cartItemsLabel(String count) {
+    return 'આઇટમ ($count):';
+  }
+
+  @override
+  String get cartDiscountLabel => 'ડિસ્કાઉન્ટ:';
+
+  @override
+  String cartMinQtyRequires(String name, String qty) {
+    return '$name માટે ઓછામાં ઓછી માત્રા $qty જરૂરી છે.';
+  }
+
+  @override
+  String cartMinQtyUnavailable(String name, String qty) {
+    return '$name હાલમાં તેની ઓછામાં ઓછી જરૂરી માત્રા ($qty) માટે ઉપલબ્ધ નથી.';
+  }
+
+  @override
+  String minPurchaseQty(String qty) {
+    return 'આ ઉત્પાદનની ન્યૂનતમ ખરીદી માત્રા $qty છે.';
+  }
+
+  @override
+  String get removeItemTitle => 'આઇટમ કાઢી નાખવી?';
+
+  @override
+  String removeItemConfirm(String name) {
+    return 'શું તમે \"$name\" ને તમારા કાર્ટમાંથી કાઢી નાખવા માંગો છો?';
+  }
+
+  @override
+  String cartItemRemoved(String name) {
+    return '$name કાર્ટમાંથી કાઢી નાખ્યું';
+  }
+
+  @override
+  String cartItemSavedWishlist(String name) {
+    return '$name તમારી વિશલિસ્ટમાં સાચવ્યું';
+  }
+
+  @override
+  String get orderSummaryTitle => 'ઓર્ડર સારાંશ';
+
+  @override
+  String get payOnDeliveryPickup => 'ડિલિવરી / પિકઅપ પર ચૂકવણી કરો';
+
+  @override
+  String get payOnDeliveryNote =>
+      'ઓર્ડર ડિલિવર થાય ત્યારે અથવા સ્ટોર કાઉન્ટર પર રોકડ અથવા UPI થી ચૂકવણી કરો. સ્ટોર એડમિન ડિલિવરી/પિકઅપ વખતે ચુકવણીની રસીદ ચકાસીને નોંધશે.';
+
+  @override
+  String get safeSecureCheckout => '100% સુરક્ષિત ચેકઆઉટ';
+
+  @override
+  String get trackableDelivery => 'ટ્રેક કરી શકાય તેવી સીધી સ્ટોર ડિલિવરી';
+
+  @override
+  String get verifiedQualityProducts => 'ચકાસાયેલ ગુણવત્તાવાળા ઉત્પાદનો';
+
+  @override
+  String minOrderValueMsg(String amount) {
+    return 'ડિલિવરી માટે ન્યૂનતમ ઓર્ડર મૂલ્ય ₹$amount છે. આગળ વધવા માટે કૃપા કરીને વધુ ઉત્પાદનો ઉમેરો.';
+  }
+
+  @override
+  String priceEachSuffix(String price) {
+    return '($price પ્રતિ)';
+  }
+
+  @override
+  String get reviewOrderedItemsDelivery =>
+      'ઓર્ડર કરેલ આઇટમ અને સ્ટોર ડિલિવરીની સમીક્ષા કરો';
+
+  @override
+  String get paymentTitle => 'ચુકવણી';
+
+  @override
+  String get cancelOrderTitle => 'ઓર્ડર રદ કરવો?';
+
+  @override
+  String get cancelOrderConfirm => 'શું તમે ખરેખર આ ઓર્ડર રદ કરવા માંગો છો?';
+
+  @override
+  String get keepOrder => 'ઓર્ડર રાખો';
+
+  @override
+  String get yesCancelOrder => 'હા, ઓર્ડર રદ કરો';
+
+  @override
+  String orderCancelledSuccess(String ref) {
+    return 'ઓર્ડર $ref સફળતાપૂર્વક રદ કરાયો.';
+  }
+
+  @override
+  String get unableLoadOrders => 'ઓર્ડર લોડ થઈ શક્યા નથી';
+
+  @override
+  String get tryAgain => 'ફરી પ્રયાસ કરો';
+
+  @override
+  String get orderPlacedCaps => 'ઓર્ડર આપ્યો';
+
+  @override
+  String get totalAmountCaps => 'કુલ રકમ';
+
+  @override
+  String get paymentStatusCaps => 'ચુકવણી સ્થિતિ';
+
+  @override
+  String get storeCaps => 'સ્ટોર';
+
+  @override
+  String get cancelledLabel => 'રદ';
+
+  @override
+  String cancelledWithReason(String reason) {
+    return 'રદ: $reason';
+  }
+
+  @override
+  String qtyLabel(String qty) {
+    return 'માત્રા: $qty';
+  }
+
+  @override
+  String get cancelOrderBtn => 'ઓર્ડર રદ કરો';
+
+  @override
+  String get inProgress => 'પ્રગતિમાં';
+
+  @override
+  String get rateExperienceItems => 'આ આઇટમ સાથેના તમારા અનુભવને રેટ કરો';
+
+  @override
+  String get totalAmountLabel => 'કુલ રકમ';
+
+  @override
+  String get unableReorder =>
+      'હમણાં ફરી ઓર્ડર થઈ શક્યો નથી. કૃપા કરીને ફરી પ્રયાસ કરો.';
+
+  @override
+  String get loginToViewOrders =>
+      'તમારા ઓર્ડર જોવા માટે કૃપા કરીને લૉગ ઇન કરો.';
+
+  @override
+  String orderCountPlural(num count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count ઓર્ડર',
+      one: '1 ઓર્ડર',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get orderNotFoundMsg =>
+      'અમે આ ઓર્ડર શોધી શક્યા નથી. તે હજી સિંક થઈ રહ્યો હોઈ શકે અથવા બીજા ખાતાનો હોઈ શકે.';
+
+  @override
+  String get viewAllOrders => 'બધા ઓર્ડર જુઓ';
+
+  @override
+  String orderRefTitle(String ref) {
+    return 'ઓર્ડર #$ref';
+  }
+
+  @override
+  String get storeVendor => 'સ્ટોર / વિક્રેતા';
+
+  @override
+  String get productNoLongerAvailable => 'આ ઉત્પાદન હવે ઉપલબ્ધ નથી.';
+
+  @override
+  String orderedItemsTitle(String count) {
+    return 'ઓર્ડર કરેલ આઇટમ ($count)';
+  }
+
+  @override
+  String get buyAgain => 'ફરી ખરીદો';
+
+  @override
+  String get continueShopping => 'ખરીદી ચાલુ રાખો';
+
+  @override
+  String get orderTimeline => 'ઓર્ડર ટાઇમલાઇન';
+
+  @override
+  String reasonLabel(String reason) {
+    return 'કારણ: $reason';
+  }
+
+  @override
+  String get adminSignInRequired => 'એડમિન સાઇન-ઇન જરૂરી છે';
+
+  @override
+  String get adminSignInBody =>
+      'સ્ટોર મેનેજમેન્ટ ડેશબોર્ડ ઍક્સેસ કરવા માટે પ્રમાણિત એડમિનિસ્ટ્રેટર ખાતું જરૂરી છે. શું તમે એડમિન તરીકે સાઇન ઇન કરવા માંગો છો?';
+
+  @override
+  String get signInAsAdmin => 'એડમિન તરીકે સાઇન ઇન કરો';
+
+  @override
+  String get employeeSignInRequired => 'કર્મચારી સાઇન-ઇન જરૂરી છે';
+
+  @override
+  String get employeeSignInBody =>
+      'ઓર્ડર પ્રોસેસિંગ અને પેકિંગ પોર્ટલ ઍક્સેસ કરવા માટે સ્ટાફ ક્રેડેન્શિયલ્સ જરૂરી છે. શું તમે કર્મચારી તરીકે સાઇન ઇન કરવા માંગો છો?';
+
+  @override
+  String get signInAsStaff => 'સ્ટાફ તરીકે સાઇન ઇન કરો';
+
+  @override
+  String get accessDeniedTitle => 'ઍક્સેસ નકારાઈ';
+
+  @override
+  String accessDeniedBody(String account, String role) {
+    return 'તમારા સક્રિય ખાતા ($account) પાસે $role ના અધિકારો નથી. આગળ વધવા માટે કૃપા કરીને અધિકૃત $role ખાતા પર સ્વિચ કરો.';
+  }
+
+  @override
+  String get switchAccount => 'ખાતું બદલો';
+
+  @override
+  String get selectAppMode => 'એપ મોડ પસંદ કરો';
+
+  @override
+  String get chooseWorkspace => 'તમારું સક્રિય પોર્ટલ અને વર્કસ્પેસ પસંદ કરો';
+
+  @override
+  String get openRoleSelector => 'ફુલ-સ્ક્રીન ભૂમિકા પસંદગીકાર ખોલો';
+
+  @override
+  String get roleShopperUser => 'ખરીદનાર / વપરાશકર્તા';
+
+  @override
+  String get roleShopperDesc =>
+      'ઉત્પાદનો બ્રાઉઝ કરો, શોધો, કાર્ટમાં ઉમેરો, ચેકઆઉટ કરો અને ઓર્ડર ટ્રૅક કરો.';
+
+  @override
+  String get roleAdminDesc =>
+      'કૅટલૉગ, ઇન્વેન્ટરી, શ્રેણીઓ, બેનર, ઓર્ડર અને શોપ સેટિંગ્સ મેનેજ કરો.';
+
+  @override
+  String get roleEmployeeDesc =>
+      'ઓર્ડર પેકિંગ કતાર, સ્ટેટસ અપડેટ, ફુલફિલમેન્ટ અને સ્ટાફ વર્કફ્લો.';
+
+  @override
+  String get gpsOffTitle => 'જીપીએસ બંધ છે';
+
+  @override
+  String get gpsOffBody =>
+      'તમારા ડિવાઇસ પર લોકેશન સેવાઓ (જીપીએસ) બંધ છે. તમારું ચોક્કસ વર્તમાન સ્થાન મેળવવા માટે કૃપા કરીને જીપીએસ ચાલુ કરો.';
+
+  @override
+  String get openGpsSettings => 'જીપીએસ સેટિંગ ખોલો';
+
+  @override
+  String get permissionRequiredTitle => 'પરવાનગી જરૂરી છે';
+
+  @override
+  String get locPermDeniedForever =>
+      'લોકેશન પરવાનગી કાયમ માટે નકારાઈ છે. તમારું ડિલિવરી સરનામું શોધવા માટે કૃપા કરીને એપ સેટિંગ્સમાં લોકેશન ઍક્સેસ આપો.';
+
+  @override
+  String get openAppSettings => 'એપ સેટિંગ ખોલો';
+
+  @override
+  String get locPermDenied =>
+      'લોકેશન પરવાનગી નકારાઈ હતી. તમારું ડિલિવરી સરનામું મેળવવા માટે કૃપા કરીને લોકેશન ઍક્સેસની મંજૂરી આપો.';
+
+  @override
+  String get confirmDeliveryLocation => 'ડિલિવરી લોકેશનની પુષ્ટિ કરો';
+
+  @override
+  String get accurateAddressGps => 'જીપીએસ દ્વારા ચોક્કસ સરનામું મળ્યું';
+
+  @override
+  String get editDetails => 'વિગતો સંપાદિત કરો';
+
+  @override
+  String get allowLabel => 'મંજૂરી આપો';
+
+  @override
+  String get productNotAtStore => 'આ ઉત્પાદન આ સ્ટોર પર ઉપલબ્ધ નથી';
+
+  @override
+  String get productOtherMerchant => 'આ ઉત્પાદન બીજા વેપારીના કૅટલૉગનું છે.';
+
+  @override
+  String get backToStore => 'સ્ટોર પર પાછા જાઓ';
+
+  @override
+  String soldByLabel(String name) {
+    return 'વેચનાર: $name';
+  }
+
+  @override
+  String get customerReviewsTitle => 'ગ્રાહક સમીક્ષાઓ';
+
+  @override
+  String qtyExceedsStock(String stock) {
+    return 'દાખલ કરેલ માત્રા ઉપલબ્ધ સ્ટોક ($stock) કરતાં વધુ છે.';
+  }
+
+  @override
+  String get outOfStockCaps => 'સ્ટોકમાં નથી';
+
+  @override
+  String searchingInStore(String store) {
+    return '$store માં શોધી રહ્યા છીએ';
+  }
+
+  @override
+  String get searchAllStores => 'બધા સ્ટોરમાં શોધો';
+
+  @override
+  String get couldNotLoadProducts =>
+      'ઉત્પાદનો લોડ થઈ શક્યા નથી. કૃપા કરીને ફરી પ્રયાસ કરો.';
+
+  @override
+  String get searchInAllStores => 'બધા સ્ટોરમાં શોધો';
+
+  @override
+  String couldntOpenTarget(String target) {
+    return '$target ખોલી શકાયું નથી';
+  }
+
+  @override
+  String voucherCopied(String code) {
+    return 'વાઉચર \"$code\" ક્લિપબોર્ડ પર કૉપિ થયું! ચેકઆઉટ વખતે લાગુ કરો';
+  }
+
+  @override
+  String get tapCopyToApply => 'ચેકઆઉટ વખતે કોડ લાગુ કરવા કૉપિ પર ટૅપ કરો';
+
+  @override
+  String get checkBackPromotions =>
+      'ખાસ પ્રમોશન અને ડિસ્કાઉન્ટ માટે ટૂંક સમયમાં ફરી જુઓ';
+
+  @override
+  String discountPercentOff(String discount) {
+    return '$discount% છૂટ';
+  }
+
+  @override
+  String optionsCountLabel(String count) {
+    return '$count વિકલ્પો';
+  }
+
+  @override
+  String saveAmountLabel(String amount) {
+    return '$amount બચાવો';
+  }
+
+  @override
+  String get addCaps => 'ઉમેરો';
+
+  @override
+  String get trendingCategoryCaps => 'ટ્રેન્ડિંગ શ્રેણી';
+
+  @override
+  String get exploreProductsLabel => 'ઉત્પાદનો જુઓ';
+
+  @override
+  String get fromGallery => 'ગૅલેરીમાંથી';
+
+  @override
+  String get takePhoto => 'ફોટો લો';
+
+  @override
+  String get noImageSelected => 'કોઈ છબી પસંદ કરી નથી';
+
+  @override
+  String get reviewsLoadError =>
+      'સમીક્ષાઓ લોડ થઈ શકી નથી. કૃપા કરીને ફરી પ્રયાસ કરો.';
+
+  @override
+  String get loginToViewNotifications =>
+      'તમારી સૂચનાઓ જોવા માટે કૃપા કરીને લૉગ ઇન કરો.';
 }

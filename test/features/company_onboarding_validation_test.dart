@@ -67,6 +67,51 @@ void main() {
   }
 
   group('CompanyOnboardingScreen Validation Tests', () {
+    testWidgets('the map link is optional but must be a link when given', (
+      tester,
+    ) async {
+      configureViewport(tester);
+      await tester.pumpWidget(wrapWithApp(const CompanyOnboardingScreen()));
+      await tester.pumpAndSettle();
+
+      for (final entry in {
+        'company_name_field': 'Test Cafe',
+        'store_category_field': 'Cafe',
+        'app_subtitle_field': 'Fresh coffee',
+        'store_address_field': '123 Main St',
+      }.entries) {
+        await tester.enterText(find.byKey(Key(entry.key)), entry.value);
+      }
+      expect(find.byKey(const Key('company_map_link_field')), findsOneWidget);
+
+      // Not a link: the step does not advance.
+      await tester.enterText(
+        find.byKey(const Key('company_map_link_field')),
+        'not a link',
+      );
+      await tester.tap(find.byKey(const Key('onboarding_next_button')));
+      await tester.pumpAndSettle();
+      expect(
+        find.text('The map link must start with http:// or https://'),
+        findsOneWidget,
+      );
+      expect(find.byKey(const Key('company_name_field')), findsOneWidget);
+
+      // Let the "fill in the required fields" toast go away: it covers the
+      // Next button.
+      await tester.pump(const Duration(seconds: 6));
+      await tester.pumpAndSettle();
+
+      // A real link goes through.
+      await tester.enterText(
+        find.byKey(const Key('company_map_link_field')),
+        'https://maps.google.com/?q=cafe',
+      );
+      await tester.tap(find.byKey(const Key('onboarding_next_button')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('company_name_field')), findsNothing);
+    });
+
     testWidgets(
       'Step 0 shows error for all required fields when Next is tapped with empty inputs',
       (tester) async {
@@ -118,6 +163,26 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Company name is required'), findsNothing);
+    });
+
+    testWidgets('Step 2 has the Active / Close switch, on by default', (
+      tester,
+    ) async {
+      configureViewport(tester);
+      await tester.pumpWidget(wrapWithApp(const CompanyOnboardingScreen()));
+      await tester.pumpAndSettle();
+      await navigateToStep2(tester);
+
+      final sw = find.descendant(
+        of: find.byKey(const Key('company_status_switch')),
+        matching: find.byType(Switch),
+      );
+      expect(tester.widget<Switch>(sw).value, isTrue);
+      expect(find.text('Active'), findsOneWidget);
+      await tester.tap(sw);
+      await tester.pumpAndSettle();
+      expect(tester.widget<Switch>(sw).value, isFalse);
+      expect(find.text('Close'), findsOneWidget);
     });
 
     testWidgets('Step 2 requires at least one delivery option', (tester) async {

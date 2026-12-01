@@ -52,6 +52,14 @@ class Customer {
   };
 }
 
+/// Raised when an account already holds [AddressEntry.maxAddresses] addresses
+/// and another one is added.
+class AddressLimitException implements Exception {
+  const AddressLimitException();
+  @override
+  String toString() => 'AddressLimitException';
+}
+
 class AddressEntry {
   final String id;
   final String name;

@@ -93,19 +93,43 @@ class _AddEditAddressSheetState extends State<AddEditAddressSheet> {
     }
   }
 
+  /// True for an address that was only detected (GPS "Current Location" or a
+  /// typed pincode), as opposed to one the user saved.
+  @visibleForTesting
+  static bool isDetectedPlace(AddressEntry a) =>
+      a.id == 'current_gps' || a.id.startsWith('pin_');
+
+  static String _firstFilled(List<String?> options) {
+    for (final o in options) {
+      if (o != null && o.trim().isNotEmpty) return o;
+    }
+    return '';
+  }
+
   @override
   void initState() {
     super.initState();
     final init = widget.initialAddress;
     final user = _effectiveAuthCubit?.currentUser ?? AuthSession.currentUser;
+    // A detected place (GPS "Current Location", or a typed pincode) is not a
+    // saved address: its `name` is only a label for the place ("Current
+    // Location", "Deliver to 380001"), never a person. Name and phone come
+    // from the profile, and only the place fields are taken from it.
+    final detected = init != null && isDetectedPlace(init);
 
-    _nameCtrl = TextEditingController(text: init?.name ?? user?.name ?? '');
+    _nameCtrl = TextEditingController(
+      text: _firstFilled([detected ? null : init?.name, user?.name]),
+    );
     _phoneCtrl = TextEditingController(
-      text: init?.phone ?? user?.mobileNumber ?? '',
+      text: _firstFilled([detected ? null : init?.phone, user?.mobileNumber]),
     );
     _pincodeCtrl = TextEditingController(text: init?.pincode ?? '');
     _houseNoCtrl = TextEditingController(text: init?.houseNo ?? '');
-    _streetCtrl = TextEditingController(text: init?.address ?? '');
+    // A pincode-only place carries just the city in its street line.
+    final pinOnly = init != null && init.id.startsWith('pin_');
+    _streetCtrl = TextEditingController(
+      text: pinOnly ? '' : (init?.address ?? ''),
+    );
     _landmarkCtrl = TextEditingController(text: init?.landmark ?? '');
     _cityCtrl = TextEditingController(text: init?.city ?? 'Ahmedabad');
     _stateCtrl = TextEditingController(text: init?.state ?? 'Gujarat');
@@ -254,10 +278,15 @@ class _AddEditAddressSheetState extends State<AddEditAddressSheet> {
     if (ok) {
       Navigator.of(context).pop(entry);
     } else {
+      final limit = cubit?.lastSaveHitLimit ?? false;
       ScaffoldMessenger.of(context).showAppToast(
         SnackBar(
           content: Text(
-            AppLocalizations.of(context).failedToSaveAddressPleaseTryAgain,
+            key: limit ? const Key('address-limit-message') : null,
+            limit
+                ? AppLocalizations.of(context).addressLimitReached
+                : AppLocalizations.of(context)
+                      .failedToSaveAddressPleaseTryAgain,
           ),
           backgroundColor: AppColors.redAccent,
         ),

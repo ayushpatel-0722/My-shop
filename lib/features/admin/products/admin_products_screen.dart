@@ -63,6 +63,7 @@ class _AdminProductsScreenState extends State<AdminProductsScreen> {
   );
   late final Stream<List<Category>> _categoriesStream = repo.categories(
     companyId: _companyId,
+    includeHidden: true,
   );
 
   @override

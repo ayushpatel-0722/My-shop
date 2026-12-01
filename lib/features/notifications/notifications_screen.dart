@@ -1,6 +1,7 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:myshop/core/constants/app_spacing.dart';
 
 import '../../app/l10n/app_localizations.dart';
 import '../../app/routes/app_router.dart';
@@ -10,6 +11,7 @@ import '../../core/utils/responsive_extensions.dart';
 import '../../core/widgets/back_to_admin_button.dart';
 import '../../core/widgets/modern_shimmer.dart';
 import '../auth/auth_cubit.dart';
+import '../auth/widgets/auth_bottom_sheet.dart';
 import '../marketplace/widgets/web_header.dart';
 
 /// In-app notification centre (Section 16).
@@ -48,7 +50,36 @@ class NotificationsScreen extends StatelessWidget {
               ),
         body: Builder(
           builder: (context) {
-            final userId = context.read<AuthCubit>().currentUser?.id ?? 'guest';
+            final currentUser = context.read<AuthCubit>().currentUser;
+            // Notifications belong to an account: a signed-out visitor (for
+            // example on a direct link) is asked to log in instead of seeing
+            // an empty list.
+            if (currentUser == null) {
+              return Center(
+                key: const Key('notifications-login-required'),
+                child: Padding(
+                  padding: const EdgeInsets.all(24),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(Icons.notifications_off_outlined, size: 44),
+                      AppSpacing.v12,
+                      Text(
+                        l10n.loginToViewNotifications,
+                        textAlign: TextAlign.center,
+                      ),
+                      AppSpacing.v16,
+                      FilledButton(
+                        key: const Key('notifications-login-button'),
+                        onPressed: () => AuthBottomSheet.show(context),
+                        child: Text(l10n.login),
+                      ),
+                    ],
+                  ),
+                ),
+              );
+            }
+            final userId = currentUser.id;
             return StreamBuilder<List<AppNotification>>(
               stream: repo.notifications(userId),
               builder: (context, snap) {

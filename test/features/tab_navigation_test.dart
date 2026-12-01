@@ -36,15 +36,18 @@ class CountingRepo extends MockAppRepository {
   void _hit(String k) => calls[k] = count(k) + 1;
 
   @override
-  Stream<List<Category>> categories({String companyId = ''}) {
+  Stream<List<Category>> categories({
+    String companyId = '',
+    bool includeHidden = false,
+  }) {
     _hit('categories');
     return super.categories(companyId: companyId);
   }
 
   @override
-  Stream<List<Company>> companies() {
+  Stream<List<Company>> companies({bool includeHidden = false}) {
     _hit('companies');
-    return super.companies();
+    return super.companies(includeHidden: includeHidden);
   }
 
   @override

@@ -43,7 +43,7 @@ class VoucherTargetLine extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
     final v = voucher;
     return ReplayStreamBuilder<List<Company>>(
-      stream: repo.companies(),
+      stream: repo.companies(includeHidden: true),
       builder: (context, shops) {
         var shopName = '';
         for (final c in shops.data ?? const <Company>[]) {
@@ -112,7 +112,10 @@ class VoucherTargetLine extends StatelessWidget {
 
         if (v.appliesTo == VoucherScope.specificCategory) {
           return ReplayStreamBuilder<List<Category>>(
-            stream: repo.categories(companyId: v.companyId),
+            stream: repo.categories(
+              companyId: v.companyId,
+              includeHidden: true,
+            ),
             builder: (context, cats) => text({
               for (final c in cats.data ?? const <Category>[]) c.id: c.name,
             }, const {}),

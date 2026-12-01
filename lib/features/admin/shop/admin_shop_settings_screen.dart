@@ -84,6 +84,9 @@ class _AdminShopSettingsScreenState extends State<AdminShopSettingsScreen> {
   List<WeeklyHours> _week = [];
   Set<String> _deliveryTypes = {};
 
+  /// The Active / Close switch: true = the shop is published.
+  bool _published = true;
+
   @override
   void initState() {
     super.initState();
@@ -157,6 +160,7 @@ class _AdminShopSettingsScreenState extends State<AdminShopSettingsScreen> {
     _banner.text = company.bannerUrl;
     _profile.text = company.profileImageUrl;
     _deliveryTypes = {...company.deliveryTypes};
+    _published = company.isActive;
     final defaults = WeeklyHours.defaultWeek();
     _week = [
       for (var i = 0; i < 7; i++)
@@ -169,6 +173,11 @@ class _AdminShopSettingsScreenState extends State<AdminShopSettingsScreen> {
 
   /// What the form currently says, as a company.
   Company _draft() => _saved!.copyWith(
+    // An untouched switch keeps the stored value (even a legacy
+    // `suspended`).
+    status: _published == _saved!.isActive
+        ? _saved!.status
+        : (_published ? 'active' : 'inactive'),
     category: _category.text.trim(),
     details: _details.text.trim(),
     address: _address.text.trim(),
@@ -589,10 +598,24 @@ class _AdminShopSettingsScreenState extends State<AdminShopSettingsScreen> {
       icon: Icons.storefront_outlined,
       title: l10n.shopDetailsTitle,
       subtitle: l10n.shopDetailsSubtitle,
-      trailing: Chip(
-        key: const Key('shop-status-chip'),
-        label: Text(_statusLabel(l10n, saved.status)),
-        visualDensity: VisualDensity.compact,
+      trailing: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Chip(
+            key: const Key('shop-status-chip'),
+            label: Text(_statusLabel(l10n, _draft().status)),
+            visualDensity: VisualDensity.compact,
+          ),
+          // Active / Close: closed shops are hidden from shoppers.
+          Tooltip(
+            message: l10n.shopStatusSwitchHint,
+            child: Switch(
+              key: const Key('shop-status-switch'),
+              value: _published,
+              onChanged: (v) => setState(() => _published = v),
+            ),
+          ),
+        ],
       ),
       children: [
         TextFormField(

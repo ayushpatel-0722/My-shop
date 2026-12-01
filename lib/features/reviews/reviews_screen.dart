@@ -5,6 +5,7 @@ import 'package:myshop/core/constants/app_spacing.dart';
 
 import '../../app/l10n/app_localizations.dart';
 import '../../app/routes/app_router.dart';
+import '../../core/domain/store_profile.dart';
 import '../../core/models/review.dart';
 import '../../core/services/service_locator.dart';
 import '../../core/widgets/modern_shimmer.dart';
@@ -41,9 +42,25 @@ class ReviewsScreen extends StatelessWidget {
               itemBuilder: (_, _) => const M3ListTileSkeleton(),
             );
           }
-          final list = (snap.data ?? const <Review>[])
-              .where((r) => r.isVisible)
-              .toList();
+          // A failed load must not look like "no reviews".
+          if (snap.hasError && !snap.hasData) {
+            return Center(
+              key: const Key('reviews-error'),
+              child: Padding(
+                padding: const EdgeInsets.all(24),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(Icons.cloud_off_outlined, size: 40),
+                    AppSpacing.v12,
+                    Text(l10n.reviewsLoadError, textAlign: TextAlign.center),
+                  ],
+                ),
+              ),
+            );
+          }
+          // Same rule as every count in the app: visible, valid, once each.
+          final list = StoreStats.countable(snap.data ?? const <Review>[]);
           if (list.isEmpty) {
             return Center(
               child: Text(AppLocalizations.of(context).noReviewsYet),

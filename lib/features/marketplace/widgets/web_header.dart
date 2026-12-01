@@ -600,7 +600,11 @@ class _NotificationButtonState extends State<_NotificationButton> {
       onExit: (_) => setState(() => _hovered = false),
       cursor: SystemMouseCursors.click,
       child: GestureDetector(
-        onTap: () => context.push(AppRoutes.notifications),
+        onTap: () => AuthGuard.runWithAuth(
+          context,
+          message: AppLocalizations.of(context).loginToViewNotifications,
+          onAuthenticated: () => context.push(AppRoutes.notifications),
+        ),
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 150),
           width: 40,

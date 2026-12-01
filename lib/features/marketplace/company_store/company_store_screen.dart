@@ -1,18 +1,18 @@
 import 'dart:async';
 
 import 'package:collection/collection.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:myshop/app/l10n/app_localizations.dart';
 import 'package:myshop/core/constants/app_colors.dart';
 import 'package:myshop/core/constants/app_spacing.dart';
-import 'package:myshop/core/widgets/app_toast.dart';
+import 'package:myshop/core/widgets/voucher_copy.dart';
 import 'package:myshop/features/product/widgets/add_on_sheet.dart';
 
 import '../../../app/routes/app_router.dart';
 import '../../../app/theme/app_theme.dart';
+import '../../../core/cache/app_images.dart';
 import '../../../core/domain/catalog.dart';
 import '../../../core/domain/category_tree.dart';
 import '../../../core/domain/store_profile.dart';
@@ -21,7 +21,6 @@ import '../../../core/models/category.dart';
 import '../../../core/models/company.dart';
 import '../../../core/models/order.dart';
 import '../../../core/models/product.dart';
-import '../../../core/models/review.dart';
 import '../../../core/models/voucher.dart';
 import '../../../core/services/auth_session.dart';
 import '../../../core/services/service_locator.dart';
@@ -51,11 +50,26 @@ import '../widgets/web_header.dart';
 ///     → All Products grid (Price / Rating / In-Stock pills, paginated)
 ///
 /// Everything is live Firestore data — no invented ratings, coupons or
-/// delivery times. Reviews live behind the rating row and the app-bar icon
-/// instead of a bottom block, so the page ends where the catalogue ends.
+/// delivery times. Reviews are shown only on each product's own details
+/// screen, never on the shop page.
 class CompanyStoreScreen extends StatefulWidget {
   final String slug;
-  const CompanyStoreScreen({super.key, required this.slug});
+
+  /// Shown inside another page (Home, when it is the only shop): just the
+  /// shop's content, with no app bar, bottom bar or back handling of its own,
+  /// and no scrolling of its own - the page around it scrolls.
+  final bool embedded;
+
+  /// The scroll controller of the page around an [embedded] store, so the
+  /// All Products grid keeps loading more as that page scrolls.
+  final ScrollController? scrollController;
+
+  const CompanyStoreScreen({
+    super.key,
+    required this.slug,
+    this.embedded = false,
+    this.scrollController,
+  });
 
   @override
   State<CompanyStoreScreen> createState() => _CompanyStoreScreenState();
@@ -80,7 +94,8 @@ class _CompanyStoreScreenState extends State<CompanyStoreScreen> {
   final PageController _carouselCtrl = PageController();
   int _carouselIndex = 0;
 
-  final ScrollController _scrollCtrl = ScrollController();
+  late final ScrollController _scrollCtrl =
+      widget.scrollController ?? ScrollController();
 
   // The store's streams are opened once, when the store is resolved. Calling
   // repo.*() inside build() would hand every StreamBuilder a new stream on
@@ -89,7 +104,6 @@ class _CompanyStoreScreenState extends State<CompanyStoreScreen> {
   Stream<List<Category>>? _categoriesStream;
   Stream<List<OfferBanner>>? _bannersStream;
   Stream<List<Voucher>>? _vouchersStream;
-  Stream<List<Review>>? _reviewsStream;
   Stream<List<Order>>? _ordersStream;
 
   @override
@@ -102,7 +116,8 @@ class _CompanyStoreScreenState extends State<CompanyStoreScreen> {
   @override
   void dispose() {
     _carouselCtrl.dispose();
-    _scrollCtrl.dispose();
+    _scrollCtrl.removeListener(_onScroll);
+    if (widget.scrollController == null) _scrollCtrl.dispose();
     super.dispose();
   }
 
@@ -130,7 +145,6 @@ class _CompanyStoreScreenState extends State<CompanyStoreScreen> {
         _categoriesStream = repo.categories(companyId: c.id);
         _bannersStream = repo.offerBanners(c.id);
         _vouchersStream = repo.vouchers(c.id);
-        _reviewsStream = repo.reviews(c.id);
         _ordersStream = repo.orders(companyId: c.id);
       }
       setState(() {
@@ -166,19 +180,7 @@ class _CompanyStoreScreenState extends State<CompanyStoreScreen> {
   }
 
   void _handleClaimVoucher(BuildContext context, String code) {
-    void doClaim() {
-      Clipboard.setData(ClipboardData(text: code));
-      ScaffoldMessenger.of(context).hideCurrentSnackBar();
-      ScaffoldMessenger.of(context).showAppToast(
-        SnackBar(
-          content: Text(
-            AppLocalizations.of(context).voucherCopiedToClipboard(code),
-          ),
-          duration: const Duration(seconds: 2),
-          behavior: SnackBarBehavior.floating,
-        ),
-      );
-    }
+    void doClaim() => copyVoucherCode(context, code);
 
     if (AuthSession.currentUser == null) {
       AuthBottomSheet.show(context, onAuthenticated: doClaim);
@@ -189,6 +191,7 @@ class _CompanyStoreScreenState extends State<CompanyStoreScreen> {
 
   @override
   Widget build(BuildContext context) {
+    if (widget.embedded) return _buildEmbedded(context);
     if (!_loadingStore && _company == null) {
       return Scaffold(
         backgroundColor: AppTheme.backgroundLight,
@@ -305,73 +308,70 @@ class _CompanyStoreScreenState extends State<CompanyStoreScreen> {
         bottomNavigationBar: context.isDesktop
             ? null
             : const MarketplaceBottomNav(currentIndex: 0),
-        body: StreamBuilder<List<Product>>(
-          stream: _productsStream,
-          builder: (context, productSnap) {
-            if (productSnap.connectionState == ConnectionState.waiting &&
-                !productSnap.hasData) {
-              return const SafeArea(
-                child: SingleChildScrollView(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      AppSpacing.v12,
-                      M3BannerSkeleton(),
-                      AppSpacing.v18,
-                      M3CategoryRailSkeleton(),
-                      AppSpacing.v18,
-                      M3ProductGridSkeleton(itemCount: 4),
-                    ],
-                  ),
-                ),
-              );
-            }
-            final allProducts = productSnap.data ?? const <Product>[];
-            return StreamBuilder<List<Category>>(
-              stream: _categoriesStream,
-              builder: (context, catSnap) {
-                // Admin-defined category order (Category.sortOrder per level).
-                final categories = CategoryHierarchy.sortedByOrder(
-                  catSnap.data ?? const <Category>[],
-                );
-                return StreamBuilder<List<OfferBanner>>(
-                  stream: _bannersStream,
-                  builder: (context, bannerSnap) {
-                    final offerBanners =
-                        bannerSnap.data ?? const <OfferBanner>[];
-                    return StreamBuilder<List<Voucher>>(
-                      stream: _vouchersStream,
-                      builder: (context, voucherSnap) {
-                        final activeVouchers =
-                            (voucherSnap.data ?? const <Voucher>[])
-                                .where(
-                                  (v) =>
-                                      v.isLiveAt(DateTime.now()) &&
-                                      !v.isExhausted,
-                                )
-                                .toList();
-                        return StreamBuilder<List<Review>>(
-                          stream: _reviewsStream,
-                          builder: (context, reviewSnap) {
-                            final reviews = reviewSnap.data ?? const <Review>[];
-                            return StreamBuilder<List<Order>>(
-                              stream: _ordersStream,
-                              builder: (context, orderSnap) {
-                                final orders =
-                                    orderSnap.data ?? const <Order>[];
-                                return _buildContent(
-                                  context,
-                                  company,
-                                  allProducts,
-                                  categories,
-                                  offerBanners,
-                                  activeVouchers,
-                                  reviews,
-                                  orders,
-                                );
-                              },
-                            );
-                          },
+        body: _storeStreams(),
+      ),
+    );
+  }
+
+  /// The store's content, following its streams (shared by the full screen
+  /// and the [embedded] one).
+  Widget _storeStreams() {
+    final company = _company!;
+    return StreamBuilder<List<Product>>(
+      stream: _productsStream,
+      builder: (context, productSnap) {
+        if (productSnap.connectionState == ConnectionState.waiting &&
+            !productSnap.hasData) {
+          return const SafeArea(
+            child: SingleChildScrollView(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  AppSpacing.v12,
+                  M3BannerSkeleton(),
+                  AppSpacing.v18,
+                  M3CategoryRailSkeleton(),
+                  AppSpacing.v18,
+                  M3ProductGridSkeleton(itemCount: 4),
+                ],
+              ),
+            ),
+          );
+        }
+        final allProducts = productSnap.data ?? const <Product>[];
+        return StreamBuilder<List<Category>>(
+          stream: _categoriesStream,
+          builder: (context, catSnap) {
+            // Admin-defined category order (Category.sortOrder per level).
+            final categories = CategoryHierarchy.sortedByOrder(
+              catSnap.data ?? const <Category>[],
+            );
+            return StreamBuilder<List<OfferBanner>>(
+              stream: _bannersStream,
+              builder: (context, bannerSnap) {
+                final offerBanners = bannerSnap.data ?? const <OfferBanner>[];
+                return StreamBuilder<List<Voucher>>(
+                  stream: _vouchersStream,
+                  builder: (context, voucherSnap) {
+                    final activeVouchers =
+                        (voucherSnap.data ?? const <Voucher>[])
+                            .where(
+                              (v) =>
+                                  v.isLiveAt(DateTime.now()) && !v.isExhausted,
+                            )
+                            .toList();
+                    return StreamBuilder<List<Order>>(
+                      stream: _ordersStream,
+                      builder: (context, orderSnap) {
+                        final orders = orderSnap.data ?? const <Order>[];
+                        return _buildContent(
+                          context,
+                          company,
+                          allProducts,
+                          categories,
+                          offerBanners,
+                          activeVouchers,
+                          orders,
                         );
                       },
                     );
@@ -380,13 +380,36 @@ class _CompanyStoreScreenState extends State<CompanyStoreScreen> {
               },
             );
           },
-        ),
-      ),
+        );
+      },
     );
   }
 
+  /// The store as a part of another page: the content only.
+  Widget _buildEmbedded(BuildContext context) {
+    if (_company == null) {
+      // Loading, or the shop went away: nothing to add to the page around it.
+      return _loadingStore
+          ? const Padding(
+              padding: EdgeInsets.only(top: 12),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  M3BannerSkeleton(),
+                  AppSpacing.v18,
+                  M3CategoryRailSkeleton(),
+                  AppSpacing.v18,
+                  M3ProductGridSkeleton(itemCount: 4),
+                ],
+              ),
+            )
+          : const SizedBox.shrink();
+    }
+    return _storeStreams();
+  }
+
   // ---------------------------------------------------------------------------
-  // 1. Top App Bar — clean white app bar with search, reviews, and cart
+  // 1. Top App Bar — clean white app bar with search and cart
   // ---------------------------------------------------------------------------
   PreferredSizeWidget _buildAppBar(BuildContext context, Company company) {
     return AppBar(
@@ -425,16 +448,6 @@ class _CompanyStoreScreenState extends State<CompanyStoreScreen> {
           tooltip: AppLocalizations.of(context).searchInThisStore,
           onPressed: () => context.push(
             '${AppRoutes.search}?companyId=${company.id}&name=${Uri.encodeComponent(company.name)}',
-          ),
-        ),
-        IconButton(
-          icon: const Icon(
-            Icons.rate_review_outlined,
-            color: AppColors.textPrimary,
-          ),
-          tooltip: AppLocalizations.of(context).storeReviews,
-          onPressed: () => context.push(
-            AppRoutes.reviews.replaceFirst(':companyId', company.id),
           ),
         ),
         BlocBuilder<CartCubit, CartState>(
@@ -484,167 +497,175 @@ class _CompanyStoreScreenState extends State<CompanyStoreScreen> {
     List<Category> categories,
     List<OfferBanner> offerBanners,
     List<Voucher> vouchers,
-    List<Review> reviews,
     List<Order> orders,
   ) {
-    return ListView(
-      controller: _scrollCtrl,
-      scrollCacheExtent: const ScrollCacheExtent.pixels(1000),
-      padding: const EdgeInsets.only(bottom: 24),
-      children: [
-        if (context.isDesktop)
-          Padding(
-            padding: const EdgeInsets.fromLTRB(24, 16, 24, 8),
-            child: Row(
-              children: [
-                InkWell(
-                  onTap: () {
-                    if (context.canPop()) {
-                      context.pop();
-                    } else {
-                      context.go(AppRoutes.home);
-                    }
-                  },
-                  child: const Row(
+    final children = <Widget>[
+      if (context.isDesktop && !widget.embedded)
+        Padding(
+          padding: const EdgeInsets.fromLTRB(24, 16, 24, 8),
+          child: Row(
+            children: [
+              InkWell(
+                onTap: () {
+                  if (context.canPop()) {
+                    context.pop();
+                  } else {
+                    context.go(AppRoutes.home);
+                  }
+                },
+                child: const Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(
+                      Icons.arrow_back_rounded,
+                      size: 16,
+                      color: AppColors.slate500,
+                    ),
+                    AppSpacing.h4,
+                    Text(
+                      'Back',
+                      style: TextStyle(
+                        color: AppColors.slate500,
+                        fontWeight: FontWeight.w600,
+                        fontSize: 13,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const Padding(
+                padding: EdgeInsets.symmetric(horizontal: 10),
+                child: Text('•', style: TextStyle(color: AppColors.slate300)),
+              ),
+              InkWell(
+                onTap: () => context.go(AppRoutes.home),
+                child: const Text(
+                  'Home',
+                  style: TextStyle(
+                    color: AppColors.slate500,
+                    fontSize: 13,
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+              ),
+              const Padding(
+                padding: EdgeInsets.symmetric(horizontal: 6),
+                child: Icon(
+                  Icons.chevron_right,
+                  size: 15,
+                  color: AppColors.slate400,
+                ),
+              ),
+              Text(
+                company.name,
+                style: const TextStyle(
+                  color: AppColors.textPrimary,
+                  fontSize: 13,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              const Spacer(),
+              InkWell(
+                onTap: () => context.push(
+                  '${AppRoutes.search}?companyId=${company.id}&name=${Uri.encodeComponent(company.name)}',
+                ),
+                borderRadius: BorderRadius.circular(20),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 6,
+                  ),
+                  decoration: BoxDecoration(
+                    color: AppColors.slate100,
+                    borderRadius: BorderRadius.circular(20),
+                    border: Border.all(color: AppColors.slate200),
+                  ),
+                  child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Icon(
-                        Icons.arrow_back_rounded,
+                      const Icon(
+                        Icons.search,
                         size: 16,
-                        color: AppColors.slate500,
+                        color: AppColors.primary,
                       ),
-                      AppSpacing.h4,
+                      AppSpacing.h6,
                       Text(
-                        'Back',
-                        style: TextStyle(
+                        'Search in ${company.name}',
+                        style: const TextStyle(
+                          fontSize: 12.5,
                           color: AppColors.slate500,
                           fontWeight: FontWeight.w600,
-                          fontSize: 13,
                         ),
                       ),
                     ],
                   ),
                 ),
-                const Padding(
-                  padding: EdgeInsets.symmetric(horizontal: 10),
-                  child: Text('•', style: TextStyle(color: AppColors.slate300)),
-                ),
-                InkWell(
-                  onTap: () => context.go(AppRoutes.home),
-                  child: const Text(
-                    'Home',
-                    style: TextStyle(
-                      color: AppColors.slate500,
-                      fontSize: 13,
-                      fontWeight: FontWeight.w500,
-                    ),
-                  ),
-                ),
-                const Padding(
-                  padding: EdgeInsets.symmetric(horizontal: 6),
-                  child: Icon(
-                    Icons.chevron_right,
-                    size: 15,
-                    color: AppColors.slate400,
-                  ),
-                ),
-                Text(
-                  company.name,
-                  style: const TextStyle(
-                    color: AppColors.textPrimary,
-                    fontSize: 13,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-                const Spacer(),
-                InkWell(
-                  onTap: () => context.push(
-                    '${AppRoutes.search}?companyId=${company.id}&name=${Uri.encodeComponent(company.name)}',
-                  ),
-                  borderRadius: BorderRadius.circular(20),
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 14,
-                      vertical: 6,
-                    ),
-                    decoration: BoxDecoration(
-                      color: AppColors.slate100,
-                      borderRadius: BorderRadius.circular(20),
-                      border: Border.all(color: AppColors.slate200),
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        const Icon(
-                          Icons.search,
-                          size: 16,
-                          color: AppColors.primary,
-                        ),
-                        AppSpacing.h6,
-                        Text(
-                          'Search in ${company.name}',
-                          style: const TextStyle(
-                            fontSize: 12.5,
-                            color: AppColors.slate500,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ],
-            ),
+              ),
+            ],
           ),
-
-        // 1. Shop details block (banner + logo + meta).
-        _ShopDetailsBlock(
-          company: company,
-          bannerImage: _bannerImage(company, offerBanners),
-          stats: StoreStats.fromReviews(reviews),
         ),
 
+      // 1. Shop details block (banner + logo + meta).
+      _ShopDetailsBlock(
+        company: company,
+        bannerImage: _bannerImage(company, offerBanners),
+      ),
+
+      AppSpacing.v16,
+
+      // 2. Company offer banner carousel.
+      if (offerBanners.any((b) => b.image.trim().isNotEmpty) ||
+          vouchers.isNotEmpty) ...[
+        _OfferCarousel(
+          banners: offerBanners
+              .where((b) => b.image.trim().isNotEmpty)
+              .toList(),
+          vouchers: vouchers,
+          controller: _carouselCtrl,
+          page: _carouselIndex,
+          // The carousel paints its own dots; no need to rebuild the whole page.
+          onPageChanged: (i) => _carouselIndex = i,
+          onClaimVoucher: (code) => _handleClaimVoucher(context, code),
+          onBannerTap: (banner) => _openBannerTarget(context, banner),
+        ),
         AppSpacing.v16,
-
-        // 2. Company offer banner carousel.
-        if (offerBanners.any((b) => b.image.trim().isNotEmpty) ||
-            vouchers.isNotEmpty) ...[
-          _OfferCarousel(
-            banners: offerBanners
-                .where((b) => b.image.trim().isNotEmpty)
-                .toList(),
-            vouchers: vouchers,
-            controller: _carouselCtrl,
-            page: _carouselIndex,
-            // The carousel paints its own dots; no need to rebuild the whole page.
-            onPageChanged: (i) => _carouselIndex = i,
-            onClaimVoucher: (code) => _handleClaimVoucher(context, code),
-            onBannerTap: (banner) => _openBannerTarget(context, banner),
-          ),
-          AppSpacing.v16,
-        ],
-
-        // 3. Offers from this store coupon row.
-        if (vouchers.isNotEmpty) ...[
-          _StoreCouponsSection(
-            vouchers: vouchers,
-            onClaimVoucher: (code) => _handleClaimVoucher(context, code),
-          ),
-          AppSpacing.v16,
-        ],
-
-        // 4. Horizontal category filter pills row (All, Category 1, Category 2, ...).
-        _buildCategoryChips(context, categories, allProducts),
-
-        // 5. Category shelves (one shelf per category this store sells in).
-        _buildCategoryShelves(context, company, categories, allProducts),
-
-        // 6. Trending Now — this store's own order velocity.
-        _buildTrendingShelf(context, company, allProducts, orders),
-
-        // 7. All Products grid with filter pills.
-        _buildAllProducts(context, company, allProducts),
       ],
+
+      // 3. Offers from this store coupon row.
+      if (vouchers.isNotEmpty) ...[
+        _StoreCouponsSection(
+          vouchers: vouchers,
+          onClaimVoucher: (code) => _handleClaimVoucher(context, code),
+        ),
+        AppSpacing.v16,
+      ],
+
+      // 4. Horizontal category filter pills row (All, Category 1, Category 2, ...).
+      _buildCategoryChips(context, categories, allProducts),
+
+      // 5. Category shelves (one shelf per category this store sells in).
+      _buildCategoryShelves(context, company, categories, allProducts),
+
+      // 6. Trending Now — this store's own order velocity.
+      _buildTrendingShelf(context, company, allProducts, orders),
+
+      // 7. All Products grid with filter pills.
+      _buildAllProducts(context, company, allProducts),
+    ];
+    if (widget.embedded) {
+      return Padding(
+        padding: const EdgeInsets.only(bottom: 24),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: children,
+        ),
+      );
+    }
+    return ListView(
+      controller: _scrollCtrl,
+      scrollCacheExtent: const ScrollCacheExtent.pixels(1000),
+      padding: const EdgeInsets.only(bottom: 24),
+      children: children,
     );
   }
 
@@ -1089,12 +1110,11 @@ class _CompanyStoreScreenState extends State<CompanyStoreScreen> {
 // Building blocks
 // =============================================================================
 
-/// Location (with Directions), call and reviews of a shop, as tappable rows.
+/// Location (with Directions) and call of a shop, as tappable rows.
 class _ShopInfoCard extends StatelessWidget {
   final Company company;
-  final StoreStats stats;
 
-  const _ShopInfoCard({required this.company, required this.stats});
+  const _ShopInfoCard({required this.company});
 
   @override
   Widget build(BuildContext context) {
@@ -1178,20 +1198,6 @@ class _ShopInfoCard extends StatelessWidget {
           trailing: Text(l10n.shopCallShop, style: actionStyle),
           onTap: () => callShop(context, phone),
         ),
-      if (stats.showReviews)
-        row(
-          key: const Key('store-reviews-row'),
-          icon: Icons.star_outline_rounded,
-          label: Text(l10n.shopSeeReviews, style: labelStyle),
-          trailing: const Icon(
-            Icons.chevron_right,
-            size: 20,
-            color: AppColors.slate400,
-          ),
-          onTap: () => context.push(
-            AppRoutes.reviews.replaceFirst(':companyId', company.id),
-          ),
-        ),
     ];
 
     return Container(
@@ -1211,13 +1217,8 @@ class _ShopInfoCard extends StatelessWidget {
 class _ShopDetailsBlock extends StatelessWidget {
   final Company company;
   final String? bannerImage;
-  final StoreStats stats;
 
-  const _ShopDetailsBlock({
-    required this.company,
-    required this.bannerImage,
-    required this.stats,
-  });
+  const _ShopDetailsBlock({required this.company, required this.bannerImage});
 
   @override
   Widget build(BuildContext context) {
@@ -1238,9 +1239,11 @@ class _ShopDetailsBlock extends StatelessWidget {
               height: 160,
               width: double.infinity,
               child: bannerImage != null
-                  ? Image.network(
+                  ? AppNetworkImage(
                       bannerImage!,
                       fit: BoxFit.cover,
+                      decodeWidth: MediaQuery.sizeOf(context).width,
+                      showLoading: true,
                       errorBuilder: (_, _, _) => _bannerFallback(),
                     )
                   : _bannerFallback(),
@@ -1284,11 +1287,12 @@ class _ShopDetailsBlock extends StatelessWidget {
                       backgroundColor: AppColors.primarySoft,
                       child: ClipOval(
                         child: hasLogo
-                            ? Image.network(
+                            ? AppNetworkImage(
                                 company.logoUrl.trim(),
                                 fit: BoxFit.cover,
                                 width: 75,
                                 height: 75,
+                                showLoading: true,
                                 errorBuilder: (_, _, _) => _logoFallback(),
                               )
                             : _logoFallback(),
@@ -1384,7 +1388,7 @@ class _ShopDetailsBlock extends StatelessWidget {
           ),
         AppSpacing.v6,
 
-        // Rating row (tappable → all reviews) • Open/Closed pill (Left-Aligned).
+        // Open/Closed pill (Left-Aligned).
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16),
           child: Wrap(
@@ -1392,47 +1396,6 @@ class _ShopDetailsBlock extends StatelessWidget {
             spacing: 6,
             runSpacing: 5,
             children: [
-              if (stats.showReviews) ...[
-                InkWell(
-                  key: const Key('store-rating-row'),
-                  borderRadius: BorderRadius.circular(6),
-                  onTap: () => context.push(
-                    AppRoutes.reviews.replaceFirst(':companyId', company.id),
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      const Icon(
-                        Icons.star_rounded,
-                        size: 16.5,
-                        color: Color(0xFFFFB800),
-                      ),
-                      AppSpacing.h3,
-                      Text(
-                        stats.ratingLabel,
-                        style: const TextStyle(
-                          fontWeight: FontWeight.w800,
-                          fontSize: 13,
-                          color: AppColors.textPrimary,
-                        ),
-                      ),
-                      Text(
-                        AppLocalizations.of(context)
-                            .reviewsCount(stats.reviewCount),
-                        style: const TextStyle(
-                          color: Color(0xFF6C757D),
-                          fontSize: 12,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                const Text(
-                  '•',
-                  style: TextStyle(color: AppColors.slate300, fontSize: 13),
-                ),
-              ],
-
               // Open / Closed pill, driven by weekly hours.
               Container(
                 key: const Key('open-closed-pill'),
@@ -1484,7 +1447,7 @@ class _ShopDetailsBlock extends StatelessWidget {
         // from what the shop admin entered in Shop Settings.
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
-          child: _ShopInfoCard(company: company, stats: stats),
+          child: _ShopInfoCard(company: company),
         ),
       ],
     );
@@ -1646,7 +1609,7 @@ class _OfferCarousel extends StatelessWidget {
             final banner = banners[i];
             return Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16),
-              child: _bannerPage(banner),
+              child: _bannerPage(context, banner),
             );
           }
           return Padding(
@@ -1658,17 +1621,19 @@ class _OfferCarousel extends StatelessWidget {
     );
   }
 
-  Widget _bannerPage(OfferBanner banner) {
+  Widget _bannerPage(BuildContext context, OfferBanner banner) {
     return InkWell(
       borderRadius: BorderRadius.circular(16),
       onTap: () => onBannerTap(banner),
       child: ClipRRect(
         borderRadius: BorderRadius.circular(16),
-        child: Image.network(
+        child: AppNetworkImage(
           banner.image.trim(),
           width: double.infinity,
           height: double.infinity,
           fit: BoxFit.cover,
+          decodeWidth: MediaQuery.sizeOf(context).width,
+          showLoading: true,
           errorBuilder: (_, _, _) => Container(
             decoration: const BoxDecoration(
               gradient: LinearGradient(

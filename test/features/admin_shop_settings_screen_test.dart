@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:myshop/core/database/mock_app_repository.dart';
+import 'package:myshop/core/models/app_user.dart';
 import 'package:myshop/core/models/company.dart';
 import 'package:myshop/features/admin/shop/admin_shop_settings_screen.dart';
 
@@ -46,8 +47,11 @@ void main() {
 
   tearDown(() => TestHarness.signOut());
 
-  Future<void> open(WidgetTester tester) =>
-      pumpTestApp(tester, const AdminShopSettingsScreen());
+  Future<void> open(WidgetTester tester, {AppUser? user}) => pumpTestApp(
+    tester,
+    const AdminShopSettingsScreen(),
+    user: user ?? TestHarness.admin.copyWith(companyId: 'c_shop'),
+  );
 
   Finder field(String key) => find.byKey(Key(key));
 
@@ -97,6 +101,30 @@ void main() {
       tester.widget<TextFormField>(field('shop-name-field')).enabled,
       isFalse,
     );
+  });
+
+  testWidgets('the Active / Close switch saves and is shown again on reopen', (
+    tester,
+  ) async {
+    await open(tester);
+    Switch sw() => tester.widget<Switch>(field('shop-status-switch'));
+    expect(sw().value, isTrue);
+    expect(saveEnabled(tester), isFalse);
+
+    await tapKey(tester, 'shop-status-switch');
+    expect(sw().value, isFalse);
+    expect(saveEnabled(tester), isTrue);
+    await tapKey(tester, 'shop-save-button');
+    expect((await saved()).isActive, isFalse);
+    // Closed shops are gone for shoppers.
+    expect(
+      (await repo.companies().first).map((c) => c.id),
+      isNot(contains('c_shop')),
+    );
+
+    // Reopen the screen: the switch shows the saved state.
+    await open(tester);
+    expect(sw().value, isFalse);
   });
 
   testWidgets('editing details enables Save and saves them', (tester) async {
@@ -346,8 +374,7 @@ void main() {
   });
 
   testWidgets('an account with no shop shows a clear message', (tester) async {
-    TestHarness.signIn(TestHarness.admin.copyWith(companyId: ''));
-    await open(tester);
+    await open(tester, user: TestHarness.admin.copyWith(companyId: ''));
     expect(find.text('No shop is linked to this account.'), findsOneWidget);
     expect(field('shop-save-button'), findsNothing);
   });
@@ -517,6 +544,7 @@ void main() {
           child: const AdminShopSettingsScreen(),
         ),
       ),
+      user: TestHarness.admin.copyWith(companyId: 'c_shop'),
     );
 
     testWidgets('Hindi', (tester) async {

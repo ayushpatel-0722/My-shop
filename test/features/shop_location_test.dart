@@ -3,7 +3,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:myshop/core/database/mock_app_repository.dart';
 import 'package:myshop/core/models/company.dart';
-import 'package:myshop/core/models/review.dart';
 import 'package:myshop/core/widgets/shop_map.dart';
 import 'package:myshop/features/marketplace/company_store/company_store_screen.dart';
 
@@ -156,27 +155,6 @@ void main() {
   testWidgets('no phone: no call row', (tester) async {
     await openStore(tester);
     expect(find.byKey(const Key('store-phone-row')), findsNothing);
-  });
-
-  testWidgets('the reviews row appears with five reviews and opens them', (
-    tester,
-  ) async {
-    for (var i = 0; i < 4; i++) {
-      await repo.submitReview(
-        Review(
-          id: 'x$i',
-          orderId: 'xo$i',
-          userId: 'xu$i',
-          companyId: 'c_organic',
-          rating: 5,
-        ),
-      );
-    }
-    await openStore(tester);
-    expect(find.text('See all reviews'), findsOneWidget);
-    await tester.tap(find.byKey(const Key('store-reviews-row')));
-    await tester.pumpAndSettle();
-    expect(find.byKey(const Key('store-reviews-row')), findsNothing);
   });
 
   testWidgets('a shop with few reviews shows no review text at all', (
