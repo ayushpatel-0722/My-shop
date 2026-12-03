@@ -3,7 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../l10n/locale_cubit.dart';
 
-/// Compact language picker (English / Gujarati / Hindi).
+/// Compact language picker showing each language's full name.
 class LanguageSelector extends StatelessWidget {
   const LanguageSelector({super.key});
 
@@ -13,11 +13,13 @@ class LanguageSelector extends StatelessWidget {
     return BlocBuilder<LocaleCubit, Locale>(
       builder: (context, locale) {
         return Wrap(
+          alignment: WrapAlignment.center,
           spacing: 8,
+          runSpacing: 8,
           children: [
-            _lang(context, cubit, 'en', 'EN', locale),
-            _lang(context, cubit, 'gu', 'ગુ', locale),
-            _lang(context, cubit, 'hi', 'हि', locale),
+            _lang(context, cubit, 'en', 'English', locale),
+            _lang(context, cubit, 'gu', 'Gujarati', locale),
+            _lang(context, cubit, 'hi', 'Hindi', locale),
           ],
         );
       },

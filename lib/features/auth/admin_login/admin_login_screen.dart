@@ -75,6 +75,7 @@ class _AdminLoginScreenState extends State<AdminLoginScreen> {
           title: l10n.adminLogin,
           subtitle: l10n.authAdminSubtitle,
           icon: Icons.admin_panel_settings,
+          centerOnPhone: true,
           badge: l10n.authRoleAdmin,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,

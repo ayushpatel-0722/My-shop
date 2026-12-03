@@ -66,6 +66,7 @@ class _EmployeeLoginScreenState extends State<EmployeeLoginScreen> {
           title: l10n.employeeLogin,
           subtitle: l10n.authEmployeeSubtitle,
           icon: Icons.inventory_2_outlined,
+          centerOnPhone: true,
           badge: l10n.authRoleEmployee,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,

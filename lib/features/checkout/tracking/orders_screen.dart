@@ -24,6 +24,7 @@ import '../../../core/widgets/order_status_badge.dart';
 import '../../auth/auth_cubit.dart';
 import '../../auth/widgets/auth_bottom_sheet.dart';
 import '../../checkout/cart/cart_cubit.dart';
+import '../../marketplace/widgets/app_bar_cart_button.dart';
 import '../../marketplace/widgets/marketplace_bottom_nav.dart';
 import '../../marketplace/widgets/web_header.dart';
 import '../../reviews/widgets/order_review_section.dart';
@@ -165,7 +166,11 @@ class _OrdersScreenState extends State<OrdersScreen> {
                 backgroundColor: AppColors.white,
                 elevation: 0,
                 scrolledUnderElevation: 1,
-                actions: const [BackToAdminButton()],
+                actions: const [
+                  BackToAdminButton(),
+                  AppBarCartButton(),
+                  AppSpacing.h8,
+                ],
               ),
         body: !isLoggedIn
             ? _buildGuestView(context)
@@ -1273,21 +1278,17 @@ class _OrdersScreenState extends State<OrdersScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Top row: Order ID + Date/Time + Store on left, Order Status badge on right.
+          // Row 1: the order (reference and date) with its status.
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              _StoreAvatar(
-                logoUrl: company?.logoUrl ?? '',
-                name: order.companyName,
-              ),
-              AppSpacing.h10,
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
                       l10n.order3(order.reference),
+                      key: Key('order-ref-${order.id}'),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
@@ -1298,7 +1299,7 @@ class _OrdersScreenState extends State<OrdersScreen> {
                     ),
                     AppSpacing.v2,
                     Text(
-                      '${order.companyName.isEmpty ? l10n.store2 : order.companyName} • ${formatDate(order.createdAt)}',
+                      formatDate(order.createdAt),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
@@ -1313,6 +1314,34 @@ class _OrdersScreenState extends State<OrdersScreen> {
               AppSpacing.h8,
               OrderStatusBadge(status: order.orderStatus),
             ],
+          ),
+
+          // Row 2: the shop's logo, centred.
+          AppSpacing.v12,
+          Center(
+            child: _StoreAvatar(
+              key: Key('order-shop-logo-${order.id}'),
+              logoUrl: company?.logoUrl ?? '',
+              name: order.companyName,
+              radius: 28,
+            ),
+          ),
+
+          // Row 3: the shop's name, on its own line under the logo.
+          AppSpacing.v8,
+          Center(
+            child: Text(
+              order.companyName.isEmpty ? l10n.store2 : order.companyName,
+              key: Key('order-shop-name-${order.id}'),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontWeight: FontWeight.w700,
+                fontSize: 14,
+                color: isDark ? AppColors.white : AppColors.textPrimary,
+              ),
+            ),
           ),
 
           // Divider 1: between Header and Items
@@ -1541,35 +1570,33 @@ class _OrdersScreenState extends State<OrdersScreen> {
           // Divider 2: between Items/Reviews/OpenActions and Amount/Reorder
           Divider(height: 24, thickness: 1, color: dividerColor),
 
-          // Bottom section: Total Amount & Payment Status + Re-order button.
-          Wrap(
-            alignment: WrapAlignment.spaceBetween,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            runSpacing: 12,
-            spacing: 12,
+          // Bottom section: Total Amount, Payment Status and Re-order in one
+          // row that uses the card's whole width.
+          Row(
+            key: Key('order-bottom-row-${order.id}'),
+            crossAxisAlignment: CrossAxisAlignment.center,
             children: [
-              Wrap(
-                spacing: 20,
-                runSpacing: 8,
-                crossAxisAlignment: WrapCrossAlignment.center,
-                children: [
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        AppLocalizations.of(context).totalAmountLabel,
-                        style: TextStyle(
-                          fontSize: 11,
-                          fontWeight: FontWeight.w600,
-                          color: isDark
-                              ? AppColors.slate400
-                              : AppColors.slate500,
-                          letterSpacing: 0.3,
-                        ),
+              Expanded(
+                flex: 3,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      AppLocalizations.of(context).totalAmountLabel,
+                      style: TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w600,
+                        color: isDark ? AppColors.slate400 : AppColors.slate500,
+                        letterSpacing: 0.3,
                       ),
-                      AppSpacing.v3,
-                      Text(
+                    ),
+                    AppSpacing.v3,
+                    FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerLeft,
+                      child: Text(
                         formatCurrency(order.totalAmount),
+                        key: Key('order-total-${order.id}'),
                         style: TextStyle(
                           fontWeight: FontWeight.bold,
                           fontSize: 16,
@@ -1578,32 +1605,42 @@ class _OrdersScreenState extends State<OrdersScreen> {
                               : AppColors.textPrimary,
                         ),
                       ),
-                    ],
-                  ),
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        AppLocalizations.of(context).paymentStatus,
-                        style: TextStyle(
-                          fontSize: 11,
-                          fontWeight: FontWeight.w600,
-                          color: isDark
-                              ? AppColors.slate400
-                              : AppColors.slate500,
-                          letterSpacing: 0.3,
-                        ),
+                    ),
+                  ],
+                ),
+              ),
+              AppSpacing.h12,
+              Expanded(
+                flex: 4,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      AppLocalizations.of(context).paymentStatus,
+                      style: TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w600,
+                        color: isDark ? AppColors.slate400 : AppColors.slate500,
+                        letterSpacing: 0.3,
                       ),
-                      AppSpacing.v3,
-                      _PaymentChip(
+                    ),
+                    AppSpacing.v3,
+                    FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerLeft,
+                      child: _PaymentChip(
                         paid: order.isPaid,
                         paymentStatus: order.paymentStatus,
                       ),
-                    ],
-                  ),
-                ],
+                    ),
+                  ],
+                ),
               ),
-              _ReorderButton(order: order),
+              AppSpacing.h12,
+              Expanded(
+                flex: 4,
+                child: _ReorderButton(order: order, expanded: true),
+              ),
             ],
           ),
         ],
@@ -1641,12 +1678,19 @@ class _OrdersScreenState extends State<OrdersScreen> {
   }
 }
 
-/// Circular store logo with a letter fallback.
+/// Circular store logo with a letter fallback. [radius] 14 is the small one
+/// beside a name; the order card's header uses a larger one.
 class _StoreAvatar extends StatelessWidget {
   final String logoUrl;
   final String name;
+  final double radius;
 
-  const _StoreAvatar({required this.logoUrl, required this.name});
+  const _StoreAvatar({
+    super.key,
+    required this.logoUrl,
+    required this.name,
+    this.radius = 14,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -1654,32 +1698,24 @@ class _StoreAvatar extends StatelessWidget {
     final initial = name.trim().isNotEmpty
         ? name.trim().substring(0, 1).toUpperCase()
         : 'S';
+    final letter = Text(
+      initial,
+      style: TextStyle(fontSize: radius * 0.86, fontWeight: FontWeight.bold),
+    );
     return CircleAvatar(
-      radius: 14,
+      radius: radius,
       backgroundColor: AppColors.primarySoft,
       foregroundColor: AppColors.errorDeep,
       child: ClipOval(
         child: hasLogo
             ? Image.network(
                 logoUrl.trim(),
-                width: 28,
-                height: 28,
+                width: radius * 2,
+                height: radius * 2,
                 fit: BoxFit.cover,
-                errorBuilder: (_, _, _) => Text(
-                  initial,
-                  style: const TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
+                errorBuilder: (_, _, _) => letter,
               )
-            : Text(
-                initial,
-                style: const TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
+            : letter,
       ),
     );
   }
@@ -2014,9 +2050,12 @@ class _ReorderButtonState extends State<_ReorderButton> {
               ),
             )
           : const Icon(Icons.refresh_rounded, size: 15),
-      label: Text(
-        _loading ? 'Adding...' : 'Re-order',
-        style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700),
+      label: FittedBox(
+        fit: BoxFit.scaleDown,
+        child: Text(
+          _loading ? 'Adding...' : 'Re-order',
+          style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700),
+        ),
       ),
     );
     return widget.expanded

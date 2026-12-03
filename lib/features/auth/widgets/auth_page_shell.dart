@@ -24,6 +24,7 @@ class AuthPageShell extends StatelessWidget {
     this.maxWidth = 460,
     this.showBack = true,
     this.footer,
+    this.centerOnPhone = false,
   });
 
   final String title;
@@ -38,6 +39,10 @@ class AuthPageShell extends StatelessWidget {
   final bool showBack;
   final Widget child;
   final Widget? footer;
+
+  /// Centres the icon, badge, title and subtitle on phones too (wide screens
+  /// are always centred).
+  final bool centerOnPhone;
 
   static bool isWide(BuildContext context) =>
       MediaQuery.sizeOf(context).width >= 600;
@@ -55,9 +60,10 @@ class AuthPageShell extends StatelessWidget {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     final wide = isWide(context);
+    final centerHeader = wide || centerOnPhone;
 
     final header = Column(
-      crossAxisAlignment: wide
+      crossAxisAlignment: centerHeader
           ? CrossAxisAlignment.center
           : CrossAxisAlignment.start,
       children: [
@@ -91,7 +97,7 @@ class AuthPageShell extends StatelessWidget {
         AppSpacing.v16,
         Text(
           title,
-          textAlign: wide ? TextAlign.center : TextAlign.start,
+          textAlign: centerHeader ? TextAlign.center : TextAlign.start,
           style: theme.textTheme.headlineSmall?.copyWith(
             fontWeight: FontWeight.w800,
             letterSpacing: -0.3,
@@ -101,7 +107,7 @@ class AuthPageShell extends StatelessWidget {
           AppSpacing.v6,
           Text(
             subtitle!,
-            textAlign: wide ? TextAlign.center : TextAlign.start,
+            textAlign: centerHeader ? TextAlign.center : TextAlign.start,
             style: theme.textTheme.bodyMedium?.copyWith(
               color: scheme.onSurfaceVariant,
             ),
@@ -115,7 +121,7 @@ class AuthPageShell extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Align(
-          alignment: wide ? Alignment.center : Alignment.centerLeft,
+          alignment: centerHeader ? Alignment.center : Alignment.centerLeft,
           child: header,
         ),
         child,

@@ -22,7 +22,11 @@ class WebHeader extends StatefulWidget {
   /// 0=Home, 1=Categories, 2=Orders, 3=Account, –1=none
   final int currentIndex;
 
-  const WebHeader({super.key, this.currentIndex = -1});
+  /// Called when Home is tapped while Home is already the page shown (the Home
+  /// screen passes "scroll to top"), instead of going to Home again.
+  final VoidCallback? onHomeReselect;
+
+  const WebHeader({super.key, this.currentIndex = -1, this.onHomeReselect});
 
   @override
   State<WebHeader> createState() => _WebHeaderState();
@@ -163,6 +167,7 @@ class _WebHeaderState extends State<WebHeader> {
                 // ── Right: Nav links + Cart + Account ───────────────────
                 _NavActions(
                   currentIndex: widget.currentIndex,
+                  onHomeReselect: widget.onHomeReselect,
                   user: user,
                   isDark: isDark,
                   accent: accent,
@@ -429,6 +434,7 @@ class _SearchBar extends StatelessWidget {
 class _NavActions extends StatelessWidget {
   const _NavActions({
     required this.currentIndex,
+    this.onHomeReselect,
     required this.user,
     required this.isDark,
     required this.accent,
@@ -436,6 +442,7 @@ class _NavActions extends StatelessWidget {
   });
 
   final int currentIndex;
+  final VoidCallback? onHomeReselect;
   final dynamic user;
   final bool isDark;
   final Color accent;
@@ -457,7 +464,13 @@ class _NavActions extends StatelessWidget {
           labelColor: labelColor,
           activeColor: activeColor,
           isDark: isDark,
-          onTap: () => context.go(AppRoutes.home),
+          onTap: () {
+            if (currentIndex == 0 && onHomeReselect != null) {
+              onHomeReselect!();
+            } else {
+              context.go(AppRoutes.home);
+            }
+          },
         ),
         _NavItem(
           icon: Icons.grid_view_outlined,

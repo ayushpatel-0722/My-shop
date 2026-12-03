@@ -12,9 +12,17 @@ import '../../../core/utils/auth_guard.dart';
 /// 3. Orders
 /// 4. Account
 class MarketplaceBottomNav extends StatelessWidget {
-  const MarketplaceBottomNav({super.key, required this.currentIndex});
+  const MarketplaceBottomNav({
+    super.key,
+    required this.currentIndex,
+    this.onReselect,
+  });
 
   final int currentIndex;
+
+  /// Called when the Home tab is tapped while Home is already the screen
+  /// shown (the Home screen passes "scroll to top"). Nothing else happens.
+  final VoidCallback? onReselect;
 
   /// Brings tab [index] to the front. Inside the tab shell that keeps the
   /// tab's own state; from a page outside it (a shop page, say) it navigates
@@ -65,10 +73,14 @@ class MarketplaceBottomNav extends StatelessWidget {
                 ? const Color(0xFF332022)
                 : AppColors.primarySoft,
             onDestinationSelected: (index) {
-              // Tapping the tab you are on does nothing; the others are only
-              // brought to the front (their screens were kept alive), so they
-              // show what they already have instead of starting again.
-              if (index == currentIndex) return;
+              // Tapping the tab you are on does nothing (on Home it brings the
+              // page back to the top); the others are only brought to the
+              // front (their screens were kept alive), so they show what they
+              // already have instead of starting again.
+              if (index == currentIndex) {
+                if (index == 0) onReselect?.call();
+                return;
+              }
               switch (index) {
                 case 0:
                   _openTab(context, 0, AppRoutes.home);

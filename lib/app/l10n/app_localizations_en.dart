@@ -1136,12 +1136,16 @@ class AppLocalizationsEn extends AppLocalizations {
   String get profileEmailReadOnly => 'Your registered email can\'t be changed.';
 
   @override
-  String get noShopsAvailable =>
-      'No shops are available right now. Please check back soon.';
+  String get checkoutShopClosed =>
+      'Some items can\'t be ordered because their shop is closed right now. Please review your cart.';
 
   @override
-  String get voucherCodeCopiedSuccessfully =>
-      'Voucher code copied successfully.';
+  String get checkoutCartChanged =>
+      'Your cart changed: some items are no longer available. Please review it and try again.';
+
+  @override
+  String get noShopsAvailable =>
+      'No shops are available right now. Please check back soon.';
 
   @override
   String get deliveryDistance => 'Delivery Distance';

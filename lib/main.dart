@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_app_check/firebase_app_check.dart';
 import 'package:firebase_core/firebase_core.dart';
@@ -5,6 +7,7 @@ import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'app/app.dart';
 import 'app/l10n/locale_cubit.dart';
@@ -18,12 +21,111 @@ import 'core/config/environment.dart';
 import 'core/services/auth_session.dart';
 import 'core/services/notification_service.dart';
 import 'core/services/service_locator.dart';
+import 'core/services/supabase_storage_service.dart';
+import 'core/utils/orientation_lock.dart';
+import 'core/utils/startup_trace.dart';
 import 'features/auth/auth_cubit.dart';
 import 'features/checkout/cart/cart_cubit.dart';
 import 'features/checkout/cart/wishlist_cubit.dart';
+import 'features/splash/splash_screen.dart';
 
 Future<void> main() async {
+  StartupTrace.mark('main');
   WidgetsFlutterBinding.ensureInitialized();
+  // Phones stay upright (tablets and the web rotate freely).
+  unawaited(OrientationLock.apply());
+  // The splash is the very first thing drawn: nothing is awaited before it.
+  // The services start behind it (see [StartupApp]).
+  runApp(const StartupApp());
+}
+
+/// Shows the splash at once, starts the app's services behind it, and swaps
+/// in the real app (with the same splash carrying on) when they are ready.
+///
+/// Before this, `main()` waited for Firebase, App Check, Supabase and the
+/// cache set-up before the first frame, so the shopper looked at a blank
+/// launch window for a second or more.
+class StartupApp extends StatefulWidget {
+  const StartupApp({super.key, this.initialize, this.appBuilder});
+
+  /// How the services are started (replaced in tests).
+  final Future<bool> Function()? initialize;
+
+  /// Builds the real app once the services are ready (replaced in tests).
+  final Widget Function(bool firebaseReady)? appBuilder;
+
+  @override
+  State<StartupApp> createState() => _StartupAppState();
+}
+
+class _StartupAppState extends State<StartupApp> {
+  bool? _firebaseReady; // null: still starting
+
+  @override
+  void initState() {
+    super.initState();
+    // The services start only once the splash's first frame has been drawn:
+    // Firebase's own start-up holds the platform thread for a while, and it
+    // must not be what the first frame waits for.
+    WidgetsBinding.instance.addPostFrameCallback((_) => _start());
+  }
+
+  Future<void> _start() async {
+    // One more turn of the event loop: the first frame is on its way to the
+    // screen before the heavy work begins.
+    await Future<void>.delayed(Duration.zero);
+    bool ready;
+    try {
+      ready = await (widget.initialize ?? _initializeServices)();
+    } catch (e) {
+      debugPrint('Start-up warning: $e');
+      ready = false;
+    }
+    if (!mounted) return;
+    StartupTrace.mark('app ready');
+    setState(() => _firebaseReady = ready);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final ready = _firebaseReady;
+    if (ready == null) {
+      // Only the splash's look: it has nothing to wait on, so it draws at
+      // once. The router's splash screen carries on from this moment.
+      return const MaterialApp(
+        debugShowCheckedModeBanner: false,
+        home: SplashScreen(preview: true),
+      );
+    }
+    return widget.appBuilder?.call(ready) ?? Bootstrap(firebaseReady: ready);
+  }
+}
+
+/// Starts everything the app needs before its first real screen. Returns
+/// whether Firebase is ready (false: the app runs on the in-memory data).
+///
+/// The independent steps run together, not one after another: the storage and
+/// preference set-up start at once, next to Firebase; App Check (which must
+/// come before the first Firestore read) and the Firestore cache clean-up
+/// follow Firebase together.
+Future<bool> _initializeServices() async {
+  // Independent of Firebase: started straight away.
+  final supabaseReady = _guard(
+    SupabaseStorageService.instance.init,
+    'Supabase Storage init warning',
+  );
+  final prefsWarm = _guard(
+    SharedPreferences.getInstance,
+    'Preferences warm-up skipped',
+  );
+  var storedConsent = CacheConsent.undecided;
+  final consentRead = kIsWeb
+      ? _guard(() async {
+          storedConsent = await CacheConsentStore().read();
+          return null;
+        }, 'Consent read skipped')
+      : Future<void>.value();
+  AppImages.init();
 
   // ------------------------------------------------------------------
   // Firebase initialization
@@ -45,16 +147,10 @@ Future<void> main() async {
       }
     }
     firebaseReady = true;
+    StartupTrace.mark('firebase ready');
     debugPrint(
       '\u2705 Firebase initialized for ${EnvironmentConfig.current.name.toUpperCase()} environment.',
     );
-
-    // App Check (blocks non-genuine clients). Skip on web (needs reCAPTCHA).
-    try {
-      await _initAppCheck();
-    } catch (appCheckErr) {
-      debugPrint('App Check init warning: $appCheckErr');
-    }
 
     // FCM background handler (works even when the app is terminated).
     if (!kIsWeb) {
@@ -78,47 +174,30 @@ Future<void> main() async {
   // Dependency wiring
   // ------------------------------------------------------------------
   ServiceLocator.instance.init(firebaseReady: firebaseReady);
+  StartupTrace.mark('services wired');
+
+  // The force-update flags are fetched in the background: the app is not held
+  // up for the network. The update gate checks them as soon as they arrive.
   if (firebaseReady) {
-    try {
-      await ServiceLocator.instance.remoteConfigService?.init().timeout(
-        const Duration(seconds: 2),
-        onTimeout: () {
-          debugPrint('RemoteConfig init timed out, using defaults.');
-        },
-      );
-    } catch (e) {
-      debugPrint('RemoteConfig init error: $e');
-    }
+    unawaited(ServiceLocator.instance.remoteConfigService?.start());
   }
 
-  // ------------------------------------------------------------------
-  // Supabase Storage initialization
-  // ------------------------------------------------------------------
-  try {
-    await ServiceLocator.instance.supabaseStorageService.init();
-  } catch (supabaseErr) {
-    debugPrint('Supabase Storage init warning: $supabaseErr');
-  }
+  await Future.wait<void>([
+    if (firebaseReady) _guard(_initAppCheck, 'App Check init warning'),
+    if (firebaseReady)
+      _guard(
+        () => FirestoreCache.clearIfPending(FirebaseFirestore.instance),
+        'Cache clear skipped',
+      ),
+    supabaseReady,
+    prefsWarm,
+    consentRead,
+  ]);
+  StartupTrace.mark('set-up done');
 
-  // ------------------------------------------------------------------
-  // Caching: Firestore's bounded on-device cache, the image disk cache and,
-  // on the web, the one-time storage consent. The cache is configured before
-  // the first read; on the web that waits for the shopper's answer.
-  // ------------------------------------------------------------------
-  AppImages.init();
-  var storedConsent = CacheConsent.undecided;
-  if (firebaseReady) {
-    try {
-      await FirestoreCache.clearIfPending(FirebaseFirestore.instance);
-    } catch (e) {
-      debugPrint('Cache clear skipped: $e');
-    }
-  }
-  if (kIsWeb) storedConsent = await CacheConsentStore().read();
-
-  // The app starts right away. On the web, a first-time visitor is asked over
-  // the running app (see CacheConsentPrompt); until answered nothing is kept
-  // on disk. Everyone else gets their stored answer applied now.
+  // On the web, a first-time visitor is asked over the running app (see
+  // CacheConsentPrompt); until answered nothing is kept on disk. Everyone
+  // else gets their stored answer applied now.
   final consentController = CacheConsentController(
     initial: storedConsent,
     isWeb: kIsWeb,
@@ -131,7 +210,16 @@ Future<void> main() async {
   CacheConsentController.instance = consentController;
   consentController.start();
 
-  runApp(Bootstrap(firebaseReady: firebaseReady));
+  return firebaseReady;
+}
+
+/// Runs one start-up step; a failure is logged and never stops the start.
+Future<void> _guard(FutureOr<Object?> Function() step, String label) async {
+  try {
+    await step();
+  } catch (e) {
+    debugPrint('$label: $e');
+  }
 }
 
 Future<void> _initAppCheck() async {

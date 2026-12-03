@@ -15,6 +15,7 @@ import '../../core/widgets/back_to_admin_button.dart';
 import '../auth/auth_cubit.dart';
 import '../auth/widgets/auth_bottom_sheet.dart';
 import '../checkout/cart/cart_cubit.dart';
+import '../marketplace/widgets/app_bar_cart_button.dart';
 import '../marketplace/widgets/location_picker_sheet.dart';
 import '../marketplace/widgets/marketplace_bottom_nav.dart';
 import '../marketplace/widgets/web_header.dart';
@@ -147,7 +148,11 @@ class AccountScreen extends StatelessWidget {
                 backgroundColor: AppColors.white,
                 elevation: 0,
                 scrolledUnderElevation: 1,
-                actions: const [BackToAdminButton()],
+                actions: const [
+                  BackToAdminButton(),
+                  AppBarCartButton(),
+                  AppSpacing.h8,
+                ],
               ),
         body: ListView(
           padding: EdgeInsets.symmetric(

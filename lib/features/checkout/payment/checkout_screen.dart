@@ -137,6 +137,12 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
   }
 
   Future<void> _bootstrap() async {
+    // The saved cart is checked against the shops and products first.
+    if (!_isDirectBuy && mounted) {
+      try {
+        await context.read<CartCubit>().revalidate();
+      } catch (_) {}
+    }
     final initialItems = _effectiveItems(
       _isDirectBuy
           ? CartState(items: widget.directItems!)
@@ -703,6 +709,35 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
     setState(() => _placing = true);
 
     try {
+      // 2b. Shop status, read afresh: nothing from a shop that is closed (or
+      // whose plan has expired) can be ordered, for the cart and for a direct
+      // buy alike. A status that changed while this screen was open is caught
+      // here, and the cart is brought in line before the shopper tries again.
+      for (final id in {for (final e in state.items) e.companyId}) {
+        final shop = await repo.company(id);
+        if (!mounted) return;
+        if (shop != null && !shop.isVisibleToShoppers()) {
+          if (!_isDirectBuy) await context.read<CartCubit>().revalidate();
+          if (!mounted) return;
+          setState(() => _placing = false);
+          _snack(l10n.checkoutShopClosed);
+          return;
+        }
+      }
+      if (!_isDirectBuy) {
+        // Products removed from the shop meanwhile leave the cart too.
+        final cart = context.read<CartCubit>();
+        final before = {for (final e in state.items) e.cartKey};
+        await cart.revalidate();
+        if (!mounted) return;
+        final after = {for (final e in cart.state.items) e.cartKey};
+        if (!after.containsAll(before)) {
+          setState(() => _placing = false);
+          _snack(l10n.checkoutCartChanged);
+          return;
+        }
+      }
+
       // 3. Re-check prices/stock and the shop delivery settings at submit.
       await _revalidate(state.items);
       if (!mounted) return;
@@ -844,7 +879,8 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
 
       if (!mounted) return;
       if (!_isDirectBuy) {
-        context.read<CartCubit>().clear();
+        // What was bought leaves the cart; lines held for a closed shop stay.
+        context.read<CartCubit>().clearAvailable();
       }
       ScaffoldMessenger.of(context)
           .showAppToast(SnackBar(content: Text(l10n.orderPlaced)));

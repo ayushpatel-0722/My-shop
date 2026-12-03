@@ -1062,102 +1062,146 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
         ],
       ),
       child: SafeArea(
-        child: Row(
-          children: [
-            _qtyPicker(enabled: canPurchase),
-            AppSpacing.h12,
-            Expanded(
-              child: OutlinedButton(
-                onPressed: canPurchase
-                    ? () {
-                        Future<void> doAddToCart() async {
-                          final currentVariant =
-                              _selectedVariant ?? selectedVariant;
-                          final choice = await AddOnSheet.pick(
-                            context,
-                            product: p,
-                            variant: currentVariant,
-                            qty: _qty,
-                            symbol: symbol,
-                          );
-                          if (choice == null || !mounted) return;
-                          context.read<CartCubit>().add(
-                            p,
-                            variant: currentVariant,
-                            company: _company,
-                            qty: choice.qty,
-                            addOns: choice.addOns,
-                          );
-                          final label = currentVariant?.label ?? '';
-                          showAddToCartNotification(
-                            context,
-                            productName: p.name,
-                            variantLabel: label,
-                          );
-                        }
-
-                        if (AuthSession.currentUser == null) {
-                          AuthBottomSheet.show(
-                            context,
-                            onAuthenticated: doAddToCart,
-                          );
-                        } else {
-                          doAddToCart();
-                        }
-                      }
-                    : null,
-                child: Text(!canPurchase ? l10n.outOfStock2 : l10n.addToCart),
+        // One height for the three controls, so the quantity box, Add to Cart
+        // and Buy Now line up; the two buttons share what the quantity box
+        // leaves, and their labels stay on one line.
+        child: SizedBox(
+          height: _bottomBarControlHeight,
+          child: Row(
+            children: [
+              _qtyPicker(
+                enabled: canPurchase,
+                height: _bottomBarControlHeight,
+                compact: true,
               ),
-            ),
-            AppSpacing.h8,
-            Expanded(
-              child: FilledButton(
-                onPressed: canPurchase
-                    ? () {
-                        Future<void> doBuyNow() async {
-                          final currentVariant =
-                              _selectedVariant ?? selectedVariant;
-                          final choice = await AddOnSheet.pick(
-                            context,
-                            product: p,
-                            variant: currentVariant,
-                            qty: _qty,
-                            symbol: symbol,
-                            action: AddOnAction.buyNow,
-                          );
-                          if (choice == null || !mounted) return;
-                          // Direct order carries the SELECTED variant snapshot.
-                          final directItem = CartItem.fromSelection(
-                            companyId: _company?.id ?? p.companyId,
-                            companyName: _company?.name ?? '',
-                            product: p,
-                            selectedVariant: currentVariant,
-                            qty: choice.qty,
-                            addOns: choice.addOns,
-                          );
-                          context.push(AppRoutes.checkout, extra: directItem);
-                        }
+              AppSpacing.h10,
+              Expanded(
+                child: OutlinedButton(
+                  style: _bottomBarButtonStyle(),
+                  onPressed: canPurchase
+                      ? () {
+                          Future<void> doAddToCart() async {
+                            final currentVariant =
+                                _selectedVariant ?? selectedVariant;
+                            final choice = await AddOnSheet.pick(
+                              context,
+                              product: p,
+                              variant: currentVariant,
+                              qty: _qty,
+                              symbol: symbol,
+                            );
+                            if (choice == null || !mounted) return;
+                            context.read<CartCubit>().add(
+                              p,
+                              variant: currentVariant,
+                              company: _company,
+                              qty: choice.qty,
+                              addOns: choice.addOns,
+                            );
+                            final label = currentVariant?.label ?? '';
+                            showAddToCartNotification(
+                              context,
+                              productName: p.name,
+                              variantLabel: label,
+                            );
+                          }
 
-                        if (AuthSession.currentUser == null) {
-                          AuthBottomSheet.show(
-                            context,
-                            onAuthenticated: doBuyNow,
-                          );
-                        } else {
-                          doBuyNow();
+                          if (AuthSession.currentUser == null) {
+                            AuthBottomSheet.show(
+                              context,
+                              onAuthenticated: doAddToCart,
+                            );
+                          } else {
+                            doAddToCart();
+                          }
                         }
-                      }
-                    : null,
-                child: Text(l10n.buyNow),
+                      : null,
+                  child: _bottomBarLabel(
+                    !canPurchase ? l10n.outOfStock2 : l10n.addToCart,
+                  ),
+                ),
               ),
-            ),
-          ],
+              AppSpacing.h8,
+              Expanded(
+                child: FilledButton(
+                  style: _bottomBarButtonStyle(),
+                  onPressed: canPurchase
+                      ? () {
+                          Future<void> doBuyNow() async {
+                            final currentVariant =
+                                _selectedVariant ?? selectedVariant;
+                            final choice = await AddOnSheet.pick(
+                              context,
+                              product: p,
+                              variant: currentVariant,
+                              qty: _qty,
+                              symbol: symbol,
+                              action: AddOnAction.buyNow,
+                            );
+                            if (choice == null || !mounted) return;
+                            // Direct order carries the SELECTED variant snapshot.
+                            final directItem = CartItem.fromSelection(
+                              companyId: _company?.id ?? p.companyId,
+                              companyName: _company?.name ?? '',
+                              product: p,
+                              selectedVariant: currentVariant,
+                              qty: choice.qty,
+                              addOns: choice.addOns,
+                            );
+                            context.push(AppRoutes.checkout, extra: directItem);
+                          }
+
+                          if (AuthSession.currentUser == null) {
+                            AuthBottomSheet.show(
+                              context,
+                              onAuthenticated: doBuyNow,
+                            );
+                          } else {
+                            doBuyNow();
+                          }
+                        }
+                      : null,
+                  child: _bottomBarLabel(l10n.buyNow),
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
   }
 
-  Widget _qtyPicker({bool enabled = true}) {
+  /// Height shared by the quantity box and the two buttons of the bottom bar.
+  static const double _bottomBarControlHeight = 52;
+
+  ButtonStyle _bottomBarButtonStyle() => ButtonStyle(
+    minimumSize: const WidgetStatePropertyAll(Size(0, _bottomBarControlHeight)),
+    maximumSize: const WidgetStatePropertyAll(
+      Size(double.infinity, _bottomBarControlHeight),
+    ),
+    padding: const WidgetStatePropertyAll(EdgeInsets.symmetric(horizontal: 8)),
+    shape: WidgetStatePropertyAll(
+      RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+    ),
+  );
+
+  /// A button label that stays on one line: it shrinks a little before it
+  /// would wrap.
+  Widget _bottomBarLabel(String text) => FittedBox(
+    fit: BoxFit.scaleDown,
+    child: Text(
+      text,
+      maxLines: 1,
+      softWrap: false,
+      style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15),
+    ),
+  );
+
+  Widget _qtyPicker({
+    bool enabled = true,
+    double? height,
+    bool compact = false,
+  }) {
     final p = _product;
     final minQty = p != null && p.minimumQuantity > 0 ? p.minimumQuantity : 1;
     final maxStock = p != null && !p.isUnlimitedStock ? p.stock : null;
@@ -1169,7 +1213,16 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
     final iconColor = enabled ? null : AppColors.grey.shade400;
     final textColor = enabled ? AppColors.black87 : AppColors.grey.shade400;
 
+    // The compact form (the phone's bottom bar) is a little narrower, so the
+    // two buttons beside it keep room for their labels.
+    final stepperPadding = compact ? EdgeInsets.zero : null;
+    final stepperSize = compact
+        ? const BoxConstraints.tightFor(width: 38, height: 38)
+        : null;
+
     return Container(
+      height: height,
+      alignment: height == null ? null : Alignment.center,
       decoration: BoxDecoration(
         color: bgColor,
         border: Border.all(color: borderColor),
@@ -1180,6 +1233,8 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
         children: [
           IconButton(
             key: const Key('quantity-decrement-btn'),
+            padding: stepperPadding,
+            constraints: stepperSize,
             icon: Icon(Icons.remove, color: iconColor),
             onPressed: enabled
                 ? () {
@@ -1218,7 +1273,10 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
                   }
                 : null,
             child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+              padding: EdgeInsets.symmetric(
+                horizontal: compact ? 4 : 10,
+                vertical: 8,
+              ),
               child: Text(
                 '$_qty',
                 key: const Key('product-details-qty-value'),
@@ -1232,6 +1290,8 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
           ),
           IconButton(
             key: const Key('quantity-increment-btn'),
+            padding: stepperPadding,
+            constraints: stepperSize,
             icon: Icon(Icons.add, color: iconColor),
             onPressed: enabled
                 ? () {

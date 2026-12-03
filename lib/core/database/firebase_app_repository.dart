@@ -666,18 +666,39 @@ class FirebaseAppRepository implements AppRepository {
     }, SetOptions(merge: true));
   }
 
+  /// Reads in flight of a user's own document. The profile refresh and the
+  /// address refresh at start-up ask for the same document at the same time:
+  /// they share one read. An entry is dropped as soon as its read ends, and
+  /// by every write to the document, so a read never serves older data than
+  /// a save that came before it.
+  final Map<String, Future<DocumentSnapshot<Map<String, dynamic>>>>
+  _userDocReads = {};
+
+  Future<DocumentSnapshot<Map<String, dynamic>>> _readUserDoc(String uid) {
+    final inFlight = _userDocReads[uid];
+    if (inFlight != null) return inFlight;
+    final ref = _db.collection('users').doc(uid);
+    final read = () async {
+      try {
+        // The server's copy: never a device-cached older one.
+        return await ref.get(const GetOptions(source: Source.server));
+      } catch (_) {
+        return ref.get();
+      }
+    }();
+    _userDocReads[uid] = read;
+    read.whenComplete(() {
+      if (identical(_userDocReads[uid], read)) _userDocReads.remove(uid);
+    });
+    return read;
+  }
+
   @override
   Future<UserProfileFields?> userProfile(String userId) async {
     final uid = userId.isNotEmpty ? userId : (_auth.currentUser?.uid ?? '');
     if (uid.isEmpty) return null;
     try {
-      final ref = _db.collection('users').doc(uid);
-      DocumentSnapshot<Map<String, dynamic>> doc;
-      try {
-        doc = await ref.get(const GetOptions(source: Source.server));
-      } catch (_) {
-        doc = await ref.get();
-      }
+      final doc = await _readUserDoc(uid);
       final data = doc.data();
       if (!doc.exists || data == null) return null;
       String text(Object? v) => v?.toString().trim() ?? '';
@@ -709,7 +730,9 @@ class FirebaseAppRepository implements AppRepository {
       'mobileNumber': ?mobileNumber,
     };
     if (fields.isEmpty) return;
+    _userDocReads.remove(uid);
     await _db.collection('users').doc(uid).set(fields, SetOptions(merge: true));
+    _userDocReads.remove(uid);
   }
 
   @override
@@ -717,14 +740,7 @@ class FirebaseAppRepository implements AppRepository {
     final uid = userId.isNotEmpty ? userId : (_auth.currentUser?.uid ?? '');
     if (uid.isEmpty) return null;
     try {
-      final ref = _db.collection('users').doc(uid);
-      DocumentSnapshot<Map<String, dynamic>> doc;
-      try {
-        // The server's copy: never a device-cached older one.
-        doc = await ref.get(const GetOptions(source: Source.server));
-      } catch (_) {
-        doc = await ref.get();
-      }
+      final doc = await _readUserDoc(uid);
       if (!doc.exists) return null;
       final raw = doc.data()?['addresses'];
       if (raw is! List) return const <AddressEntry>[];
@@ -754,12 +770,15 @@ class FirebaseAppRepository implements AppRepository {
     List<dynamic> Function(List<dynamic> current) change,
   ) {
     final ref = _db.collection('users').doc(uid);
-    return _db.runTransaction((tx) async {
-      final snap = await tx.get(ref);
-      final raw = snap.data()?['addresses'];
-      final current = raw is List ? List<dynamic>.from(raw) : <dynamic>[];
-      tx.set(ref, {'addresses': change(current)}, SetOptions(merge: true));
-    });
+    _userDocReads.remove(uid);
+    return _db
+        .runTransaction((tx) async {
+          final snap = await tx.get(ref);
+          final raw = snap.data()?['addresses'];
+          final current = raw is List ? List<dynamic>.from(raw) : <dynamic>[];
+          tx.set(ref, {'addresses': change(current)}, SetOptions(merge: true));
+        })
+        .whenComplete(() => _userDocReads.remove(uid));
   }
 
   @override

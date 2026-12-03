@@ -1139,11 +1139,16 @@ class AppLocalizationsGu extends AppLocalizations {
   String get profileEmailReadOnly => 'તમારું નોંધાયેલ ઈમેલ બદલી શકાતું નથી.';
 
   @override
-  String get noShopsAvailable =>
-      'હાલમાં કોઈ દુકાન ઉપલબ્ધ નથી. કૃપા કરીને થોડીવાર પછી જુઓ.';
+  String get checkoutShopClosed =>
+      'કેટલીક આઇટમ ઓર્ડર થઈ શકતી નથી કારણ કે તેમની દુકાન હાલ બંધ છે. કૃપા કરીને તમારી કાર્ટ તપાસો.';
 
   @override
-  String get voucherCodeCopiedSuccessfully => 'વાઉચર કોડ સફળતાપૂર્વક કૉપિ થયો.';
+  String get checkoutCartChanged =>
+      'તમારી કાર્ટ બદલાઈ ગઈ: કેટલીક આઇટમ હવે ઉપલબ્ધ નથી. કૃપા કરીને તપાસીને ફરી પ્રયાસ કરો.';
+
+  @override
+  String get noShopsAvailable =>
+      'હાલમાં કોઈ દુકાન ઉપલબ્ધ નથી. કૃપા કરીને થોડીવાર પછી જુઓ.';
 
   @override
   String get deliveryDistance => 'ડિલિવરી અંતર';

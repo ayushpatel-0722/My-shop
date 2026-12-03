@@ -1138,12 +1138,16 @@ class AppLocalizationsHi extends AppLocalizations {
   String get profileEmailReadOnly => 'आपका पंजीकृत ईमेल बदला नहीं जा सकता।';
 
   @override
-  String get noShopsAvailable =>
-      'अभी कोई दुकान उपलब्ध नहीं है। कृपया बाद में देखें।';
+  String get checkoutShopClosed =>
+      'कुछ आइटम ऑर्डर नहीं हो सकते क्योंकि उनकी दुकान अभी बंद है। कृपया अपना कार्ट देखें।';
 
   @override
-  String get voucherCodeCopiedSuccessfully =>
-      'वाउचर कोड सफलतापूर्वक कॉपी हो गया।';
+  String get checkoutCartChanged =>
+      'आपका कार्ट बदल गया: कुछ आइटम अब उपलब्ध नहीं हैं। कृपया उसे देखकर फिर कोशिश करें।';
+
+  @override
+  String get noShopsAvailable =>
+      'अभी कोई दुकान उपलब्ध नहीं है। कृपया बाद में देखें।';
 
   @override
   String get deliveryDistance => 'डिलीवरी दूरी';

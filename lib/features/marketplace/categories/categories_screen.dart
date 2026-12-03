@@ -1,4 +1,3 @@
-import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:myshop/app/l10n/app_localizations.dart';
@@ -13,14 +12,12 @@ import '../../../core/domain/category_tree.dart';
 import '../../../core/models/category.dart';
 import '../../../core/models/company.dart';
 import '../../../core/models/order.dart' show DeliveryType;
-import '../../../core/services/auth_session.dart';
 import '../../../core/services/service_locator.dart';
 import '../../../core/utils/responsive_extensions.dart';
 import '../../../core/widgets/back_to_admin_button.dart';
 import '../../../core/widgets/modern_shimmer.dart';
 import '../../../core/widgets/replay_stream_builder.dart';
-import '../../auth/widgets/auth_bottom_sheet.dart';
-import '../../checkout/cart/cart_cubit.dart';
+import '../widgets/app_bar_cart_button.dart';
 import '../widgets/marketplace_bottom_nav.dart';
 import '../widgets/section_header.dart';
 import '../widgets/web_header.dart';
@@ -121,39 +118,7 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
                     ),
                     onPressed: () => context.push(AppRoutes.search),
                   ),
-                  BlocBuilder<CartCubit, CartState>(
-                    builder: (context, state) {
-                      final count = state.totalItems;
-                      return IconButton(
-                        icon: Badge(
-                          isLabelVisible: count > 0,
-                          label: Text(
-                            '$count',
-                            style: const TextStyle(
-                              color: AppColors.white,
-                              fontWeight: FontWeight.bold,
-                              fontSize: 10,
-                            ),
-                          ),
-                          backgroundColor: AppColors.primary,
-                          child: const Icon(
-                            Icons.shopping_cart_outlined,
-                            color: AppColors.textPrimary,
-                          ),
-                        ),
-                        onPressed: () async {
-                          if (AuthSession.currentUser == null) {
-                            final ok = await AuthBottomSheet.show(context);
-                            if (ok && context.mounted) {
-                              context.push(AppRoutes.cart);
-                            }
-                            return;
-                          }
-                          context.push(AppRoutes.cart);
-                        },
-                      );
-                    },
-                  ),
+                  const AppBarCartButton(),
                   AppSpacing.h8,
                 ],
               ),

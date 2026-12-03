@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:collection/collection.dart';
+import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:uuid/uuid.dart';
 
 import '../../app/l10n/l10n_service.dart';
@@ -165,6 +166,16 @@ class MockAppRepository implements AppRepository {
   }
 
   // -------------------------------------------------------------- Push ----
+
+  /// Test hook: replaces a shop as the database would hold it (fields the app
+  /// cannot edit, like `plan_expired`).
+  @visibleForTesting
+  void replaceCompanyForTest(Company company) {
+    final i = _companies.indexWhere((c) => c.id == company.id);
+    if (i == -1) return;
+    _companies[i] = company;
+    _pushCompanies();
+  }
 
   /// A shop opening, closing or expiring also changes what shoppers see of
   /// its catalogue, so those lists are refreshed too.

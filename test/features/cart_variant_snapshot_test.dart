@@ -20,16 +20,6 @@ void main() {
   late CartCubit cart;
   late WishlistCubit wishlist;
 
-  setUp(() {
-    TestHarness.setupPlatformChannels();
-    repo = TestHarness.bootServiceLocator();
-    TestHarness.signIn(TestHarness.shopperWithAddresses);
-    cart = CartCubit();
-    wishlist = WishlistCubit();
-  });
-
-  tearDown(() => TestHarness.signOut());
-
   // Three packs of one product; the 1 kg pack is the default (product unit).
   const rice = Product(
     id: 'p_rice',
@@ -72,6 +62,19 @@ void main() {
       ),
     ],
   );
+
+  setUp(() async {
+    TestHarness.setupPlatformChannels();
+    repo = TestHarness.bootServiceLocator();
+    // The product is in the shop's catalogue, as a real cart line's is: a
+    // line whose product does not exist is removed from the cart.
+    await repo.saveProduct(rice);
+    TestHarness.signIn(TestHarness.shopperWithAddresses);
+    cart = CartCubit();
+    wishlist = WishlistCubit();
+  });
+
+  tearDown(() => TestHarness.signOut());
 
   ProductVariant variantOf(String sku) =>
       rice.variants.firstWhere((v) => v.sku == sku);

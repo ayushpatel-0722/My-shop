@@ -33,6 +33,7 @@ import '../../../core/utils/auth_guard.dart';
 import '../../../core/utils/cart_notification.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../core/utils/responsive_extensions.dart';
+import '../../../core/utils/startup_trace.dart';
 import '../../../core/widgets/app_product_image.dart';
 import '../../../core/widgets/back_to_admin_button.dart';
 import '../../../core/widgets/modern_shimmer.dart';
@@ -136,6 +137,22 @@ class _HomeScreenState extends State<HomeScreen> {
 
   bool get _hasMore => _trendingTotal > _limit || _recommendedTotal > _limit;
 
+  /// Home tapped again while Home is shown: slide back to the top. The same
+  /// scroll controller the page already has; nothing is reloaded. Already at
+  /// the top: nothing happens.
+  void _scrollToTop() {
+    if (!_scrollCtrl.hasClients) return;
+    final offset = _scrollCtrl.offset;
+    if (offset <= 1) return;
+    // A longer way takes a little longer, but never feels slow.
+    final ms = (offset / 4).clamp(300, 650).round();
+    _scrollCtrl.animateTo(
+      0,
+      duration: Duration(milliseconds: ms),
+      curve: Curves.easeOutCubic,
+    );
+  }
+
   void _onScroll() {
     if (!_scrollCtrl.hasClients || !_hasMore) return;
     final pos = _scrollCtrl.position;
@@ -172,6 +189,9 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addPostFrameCallback(
+      (_) => StartupTrace.mark('home shown'),
+    );
     _selectedShopId = widget.shopId;
     _scrollCtrl.addListener(_onScroll);
     _recs.refresh();
@@ -256,9 +276,9 @@ class _HomeScreenState extends State<HomeScreen> {
       backgroundColor: AppTheme.backgroundLight,
       // Desktop sticky header replaces the mobile coral header
       appBar: isDesktop
-          ? const PreferredSize(
-              preferredSize: Size.fromHeight(64),
-              child: WebHeader(currentIndex: 0),
+          ? PreferredSize(
+              preferredSize: const Size.fromHeight(64),
+              child: WebHeader(currentIndex: 0, onHomeReselect: _scrollToTop),
             )
           : null,
       body: SafeArea(
@@ -313,7 +333,7 @@ class _HomeScreenState extends State<HomeScreen> {
       // Bottom Navigation Bar — hidden on desktop
       bottomNavigationBar: isDesktop
           ? null
-          : const MarketplaceBottomNav(currentIndex: 0),
+          : MarketplaceBottomNav(currentIndex: 0, onReselect: _scrollToTop),
     );
   }
 

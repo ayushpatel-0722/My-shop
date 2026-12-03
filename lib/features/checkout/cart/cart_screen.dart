@@ -85,38 +85,72 @@ class CartScreen extends StatelessWidget {
                 ),
                 actions: const [BackToAdminButton()],
               ),
-        body: BlocBuilder<CartCubit, CartState>(
-          builder: (context, state) {
-            if (state.items.isEmpty) {
-              return Center(
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    const Icon(Icons.shopping_cart_outlined, size: 64),
-                    AppSpacing.v12,
-                    Text(AppLocalizations.of(context).yourCartIsEmpty),
-                    AppSpacing.v12,
-                    FilledButton(
-                      onPressed: () => context.go(AppRoutes.home),
-                      child: Text(l10n.home),
+        body: Stack(
+          fit: StackFit.expand,
+          children: [
+            const _CartRefresher(),
+            BlocBuilder<CartCubit, CartState>(
+              builder: (context, state) {
+                if (state.items.isEmpty) {
+                  return Center(
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        const Icon(Icons.shopping_cart_outlined, size: 64),
+                        AppSpacing.v12,
+                        Text(AppLocalizations.of(context).yourCartIsEmpty),
+                        AppSpacing.v12,
+                        FilledButton(
+                          onPressed: () => context.go(AppRoutes.home),
+                          child: Text(l10n.home),
+                        ),
+                      ],
                     ),
-                  ],
-                ),
-              );
-            }
-            if (context.isDesktop) {
-              return Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 24,
-                  vertical: 20,
-                ),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+                  );
+                }
+                if (context.isDesktop) {
+                  return Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 24,
+                      vertical: 20,
+                    ),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Expanded(
+                          flex: 7,
+                          child: ListView(
+                            padding: EdgeInsets.zero,
+                            children: [
+                              for (final entry in state.byCompany.entries) ...[
+                                _companyHeader(entry.key),
+                                for (final item in entry.value)
+                                  _CartLineCard(
+                                    item: item,
+                                    companyId: entry.key,
+                                  ),
+                                AppSpacing.v12,
+                              ],
+                            ],
+                          ),
+                        ),
+                        AppSpacing.h24,
+                        SizedBox(
+                          width: 360,
+                          child: _desktopCartSummary(context, state),
+                        ),
+                      ],
+                    ),
+                  );
+                }
+                return Column(
                   children: [
                     Expanded(
-                      flex: 7,
                       child: ListView(
-                        padding: EdgeInsets.zero,
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 16,
+                          vertical: 16,
+                        ),
                         children: [
                           for (final entry in state.byCompany.entries) ...[
                             _companyHeader(entry.key),
@@ -127,37 +161,12 @@ class CartScreen extends StatelessWidget {
                         ],
                       ),
                     ),
-                    AppSpacing.h24,
-                    SizedBox(
-                      width: 360,
-                      child: _desktopCartSummary(context, state),
-                    ),
+                    _checkoutBar(context, state),
                   ],
-                ),
-              );
-            }
-            return Column(
-              children: [
-                Expanded(
-                  child: ListView(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 16,
-                      vertical: 16,
-                    ),
-                    children: [
-                      for (final entry in state.byCompany.entries) ...[
-                        _companyHeader(entry.key),
-                        for (final item in entry.value)
-                          _CartLineCard(item: item, companyId: entry.key),
-                        AppSpacing.v12,
-                      ],
-                    ],
-                  ),
-                ),
-                _checkoutBar(context, state),
-              ],
-            );
-          },
+                );
+              },
+            ),
+          ],
         ),
       ),
     );
@@ -973,4 +982,33 @@ class _Stepper extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Asks the cart to check its shops and products when the cart screen opens
+/// (a shop may have closed, reopened or removed a product since it was
+/// filled); the cart then follows the shops live while it is open.
+class _CartRefresher extends StatefulWidget {
+  const _CartRefresher();
+
+  @override
+  State<_CartRefresher> createState() => _CartRefresherState();
+}
+
+class _CartRefresherState extends State<_CartRefresher> {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      try {
+        final cart = context.read<CartCubit>();
+        cart
+          ..ensureShopSync()
+          ..revalidate();
+      } catch (_) {}
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) => const SizedBox.shrink();
 }

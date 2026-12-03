@@ -35,6 +35,10 @@ class _ForceUpdateGateState extends State<ForceUpdateGate> {
   Future<bool> _check() async {
     final rc = widget.remoteConfig;
     if (rc == null) return false;
+    // The app is already showing while the flags arrive; the check runs as
+    // soon as they do, and an update that is required takes over the screen
+    // then (so it is still enforced, without holding the start-up back).
+    await rc.ready;
     if (!rc.forceUpdate) return false;
     final info = await PackageInfo.fromPlatform();
     return _compareVersions(info.version, rc.minSupportedVersion) < 0;

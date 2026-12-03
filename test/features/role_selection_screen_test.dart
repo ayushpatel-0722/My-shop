@@ -101,6 +101,9 @@ void main() {
 
       // Language selector
       expect(find.byType(LanguageSelector), findsOneWidget);
+      for (final name in ['English', 'Gujarati', 'Hindi']) {
+        expect(find.text(name), findsOneWidget);
+      }
     });
 
     testWidgets('tapping "I\'m an Admin" navigates to Admin Login', (
@@ -167,5 +170,26 @@ void main() {
         expect(find.text('Company Onboarding Screen'), findsOneWidget);
       },
     );
+
+    testWidgets('"Create a New Company" is hidden when not a debug build', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        MultiBlocProvider(
+          providers: [BlocProvider<LocaleCubit>.value(value: LocaleCubit())],
+          child: const MaterialApp(
+            localizationsDelegates: appLocalizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            home: RoleSelectionScreen(showCreateCompany: false),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Create a New Company'), findsNothing);
+      expect(find.byIcon(Icons.add_business), findsNothing);
+      expect(find.text("I'm an Admin"), findsOneWidget);
+      expect(find.text("I'm an Employee"), findsOneWidget);
+      expect(find.text("I'm a Shopper"), findsOneWidget);
+    });
   });
 }

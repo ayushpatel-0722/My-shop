@@ -11,6 +11,24 @@ class RemoteConfigService {
   static const _keyForceUpdate = 'forceUpdate';
   static const _keyUpdateMessage = 'updateMessage';
 
+  Future<void>? _ready;
+
+  /// Completes when the flags have been fetched (or the fetch timed out /
+  /// failed, and the defaults stand). Starts the fetch the first time it is
+  /// asked, so nothing has to wait for it at startup.
+  Future<void> get ready => _ready ??= start();
+
+  /// Starts fetching the flags in the background. Never throws.
+  Future<void> start({Duration timeout = const Duration(seconds: 2)}) {
+    return _ready ??= () async {
+      try {
+        await init().timeout(timeout);
+      } catch (_) {
+        // Timed out or failed: the defaults stand (nothing blocks on this).
+      }
+    }();
+  }
+
   Future<void> init() async {
     await _rc.setDefaults({
       _keyMinVersion: AppConfig.minSupportedVersion,

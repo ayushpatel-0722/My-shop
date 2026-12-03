@@ -2212,17 +2212,23 @@ abstract class AppLocalizations {
   /// **'Your registered email can\'t be changed.'**
   String get profileEmailReadOnly;
 
+  /// No description provided for @checkoutShopClosed.
+  ///
+  /// In en, this message translates to:
+  /// **'Some items can\'t be ordered because their shop is closed right now. Please review your cart.'**
+  String get checkoutShopClosed;
+
+  /// No description provided for @checkoutCartChanged.
+  ///
+  /// In en, this message translates to:
+  /// **'Your cart changed: some items are no longer available. Please review it and try again.'**
+  String get checkoutCartChanged;
+
   /// No description provided for @noShopsAvailable.
   ///
   /// In en, this message translates to:
   /// **'No shops are available right now. Please check back soon.'**
   String get noShopsAvailable;
-
-  /// No description provided for @voucherCodeCopiedSuccessfully.
-  ///
-  /// In en, this message translates to:
-  /// **'Voucher code copied successfully.'**
-  String get voucherCodeCopiedSuccessfully;
 
   /// No description provided for @deliveryDistance.
   ///

@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:myshop/core/constants/app_spacing.dart';
@@ -13,7 +14,11 @@ import '../auth/widgets/auth_page_shell.dart';
 /// Phone: a single column of large, easy-to-tap role cards. Wide screens:
 /// the same cards in a centred, width-limited card.
 class RoleSelectionScreen extends StatelessWidget {
-  const RoleSelectionScreen({super.key});
+  const RoleSelectionScreen({super.key, this.showCreateCompany = kDebugMode});
+
+  /// "Create a New Company" is a development tool: shown in debug builds only
+  /// (hidden in profile and release, on every flavor).
+  final bool showCreateCompany;
 
   @override
   Widget build(BuildContext context) {
@@ -25,6 +30,7 @@ class RoleSelectionScreen extends StatelessWidget {
       title: l10n.continueAs,
       subtitle: l10n.selectRole,
       showBack: false,
+      centerOnPhone: true,
       maxWidth: 480,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -46,28 +52,30 @@ class RoleSelectionScreen extends StatelessWidget {
             label: l10n.iAmShopper,
             onTap: () => context.go(AppRoutes.home),
           ),
-          AppSpacing.v20,
-          Row(
-            children: [
-              Expanded(child: Divider(color: scheme.outlineVariant)),
-              AppSpacing.h12,
-              Icon(Icons.business_outlined, size: 16, color: scheme.outline),
-              AppSpacing.h12,
-              Expanded(child: Divider(color: scheme.outlineVariant)),
-            ],
-          ),
-          AppSpacing.v20,
-          OutlinedButton.icon(
-            style: OutlinedButton.styleFrom(
-              minimumSize: const Size.fromHeight(52),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(14),
-              ),
+          if (showCreateCompany) ...[
+            AppSpacing.v20,
+            Row(
+              children: [
+                Expanded(child: Divider(color: scheme.outlineVariant)),
+                AppSpacing.h12,
+                Icon(Icons.business_outlined, size: 16, color: scheme.outline),
+                AppSpacing.h12,
+                Expanded(child: Divider(color: scheme.outlineVariant)),
+              ],
             ),
-            onPressed: () => context.go(AppRoutes.companyOnboarding),
-            icon: const Icon(Icons.add_business),
-            label: Text(l10n.createNewCompany),
-          ),
+            AppSpacing.v20,
+            OutlinedButton.icon(
+              style: OutlinedButton.styleFrom(
+                minimumSize: const Size.fromHeight(52),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(14),
+                ),
+              ),
+              onPressed: () => context.go(AppRoutes.companyOnboarding),
+              icon: const Icon(Icons.add_business),
+              label: Text(l10n.createNewCompany),
+            ),
+          ],
           AppSpacing.v28,
           const Center(child: LanguageSelector()),
         ],

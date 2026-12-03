@@ -1,10 +1,10 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:myshop/app/l10n/app_delegates.dart';
-import 'package:myshop/app/l10n/app_localizations.dart';
 import 'package:myshop/core/widgets/voucher_copy.dart';
 
+/// Copying a voucher code shows no toast or snackbar of its own: the caller
+/// shows an inline COPIED state, only after a copy that worked.
 void main() {
   final copied = <String>[];
   var failCopy = false;
@@ -23,55 +23,43 @@ void main() {
         });
   });
 
-  Future<void> pumpButton(WidgetTester tester) => tester.pumpWidget(
-    MaterialApp(
-      localizationsDelegates: appLocalizationsDelegates,
-      supportedLocales: AppLocalizations.supportedLocales,
-      home: Scaffold(
-        body: Builder(
-          builder: (context) => TextButton(
-            onPressed: () => copyVoucherCode(context, 'SAVE10'),
-            child: const Text('copy'),
+  Future<bool?> tapCopy(WidgetTester tester) async {
+    bool? result;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: Builder(
+            builder: (context) => TextButton(
+              onPressed: () async {
+                result = await copyVoucherCode(context, 'SAVE10');
+              },
+              child: const Text('copy'),
+            ),
           ),
         ),
       ),
-    ),
-  );
-
-  testWidgets('copies, then shows the success message once', (tester) async {
-    await pumpButton(tester);
-    expect(find.text('Voucher code copied successfully.'), findsNothing);
-
+    );
     await tester.tap(find.text('copy'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
+    return result;
+  }
 
-    expect(copied, ['SAVE10']);
-    expect(find.text('Voucher code copied successfully.'), findsOneWidget);
-  });
-
-  testWidgets('a second tap replaces the message instead of stacking', (
+  testWidgets('a successful copy reports true and shows no toast', (
     tester,
   ) async {
-    await pumpButton(tester);
-    for (var i = 0; i < 2; i++) {
-      await tester.tap(find.text('copy'));
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 400));
-    }
-    await tester.pump(const Duration(seconds: 1));
-    expect(find.text('Voucher code copied successfully.'), findsOneWidget);
+    expect(await tapCopy(tester), isTrue);
+    expect(copied, ['SAVE10']);
+    expect(find.byType(SnackBar), findsNothing);
+    expect(find.textContaining('copied'), findsNothing);
   });
 
-  testWidgets('no success message when the copy fails', (tester) async {
+  testWidgets('a failed copy reports false, with no message at all', (
+    tester,
+  ) async {
     failCopy = true;
-    await pumpButton(tester);
-    await tester.tap(find.text('copy'));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 400));
-
+    expect(await tapCopy(tester), isFalse);
     expect(copied, isEmpty);
-    expect(find.text('Voucher code copied successfully.'), findsNothing);
     expect(find.byType(SnackBar), findsNothing);
   });
 }
