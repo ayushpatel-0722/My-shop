@@ -354,9 +354,21 @@ class _SearchScreenState extends State<SearchScreen> {
       child: Scaffold(
         backgroundColor: AppColors.slate50,
         appBar: isDesktop
-            ? const PreferredSize(
-                preferredSize: Size.fromHeight(64),
-                child: WebHeader(),
+            ? PreferredSize(
+                preferredSize: const Size.fromHeight(64),
+                child: WebHeader(
+                  searchController: _textCtrl,
+                  searchFieldKey: const Key('search-input-field'),
+                  searchHintText: scoped
+                      ? AppLocalizations.of(context).searchIn(storeName)
+                      : l10n.searchProductsCategoriesOrStores,
+                  onSearchChanged: _onQueryChanged,
+                  onSearchSubmitted: _onQueryChanged,
+                  onSearchCleared: () {
+                    _textCtrl.clear();
+                    _onQueryChanged('');
+                  },
+                ),
               )
             : AppBar(
                 backgroundColor: AppColors.white,
@@ -364,49 +376,59 @@ class _SearchScreenState extends State<SearchScreen> {
                 scrolledUnderElevation: 1,
                 leading: BackButton(onPressed: _handleBack),
                 title: Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 10,
-                    vertical: 4,
-                  ),
+                  height: 44,
+                  padding: const EdgeInsets.symmetric(horizontal: 14),
                   decoration: BoxDecoration(
-                    color: AppColors.slate100,
-                    borderRadius: BorderRadius.circular(20),
+                    color: AppColors.slate50,
+                    borderRadius: BorderRadius.circular(22),
                     border: Border.all(color: AppColors.slate200),
                   ),
                   child: Row(
                     children: [
                       const Icon(
-                        Icons.search,
+                        Icons.search_rounded,
                         size: 20,
-                        color: AppColors.slate400,
+                        color: AppColors.primary,
                       ),
-                      AppSpacing.h6,
+                      AppSpacing.h10,
                       Expanded(
                         child: TextField(
                           key: const Key('search-input-field'),
                           controller: _textCtrl,
                           autofocus: true,
                           textInputAction: TextInputAction.search,
+                          textAlignVertical: TextAlignVertical.center,
                           decoration: InputDecoration(
                             isDense: true,
                             contentPadding: const EdgeInsets.symmetric(
-                              vertical: 8,
+                              horizontal: 4,
+                              vertical: 10,
                             ),
                             hintText: scoped
                                 ? AppLocalizations.of(context)
                                       .searchIn(storeName)
                                 : l10n.searchHint,
+                            filled: false,
+                            fillColor: Colors.transparent,
+                            hoverColor: Colors.transparent,
                             border: InputBorder.none,
+                            enabledBorder: InputBorder.none,
+                            focusedBorder: InputBorder.none,
+                            disabledBorder: InputBorder.none,
+                            errorBorder: InputBorder.none,
+                            focusedErrorBorder: InputBorder.none,
                             hintStyle: const TextStyle(
                               color: AppColors.slate400,
-                              fontSize: 14,
+                              fontSize: 13.5,
                             ),
                           ),
                           onChanged: _onQueryChanged,
                         ),
                       ),
-                      if (_query.isNotEmpty)
+                      if (_query.isNotEmpty) ...[
+                        AppSpacing.h4,
                         IconButton(
+                          tooltip: 'Clear',
                           icon: const Icon(
                             Icons.close_rounded,
                             size: 18,
@@ -423,6 +445,7 @@ class _SearchScreenState extends State<SearchScreen> {
                             _onQueryChanged('');
                           },
                         ),
+                      ],
                     ],
                   ),
                 ),
@@ -705,94 +728,15 @@ class _SearchScreenState extends State<SearchScreen> {
                   color: AppColors.slate400,
                 ),
               ),
-              Text(
-                _query.isNotEmpty ? 'Search: "$_query"' : 'Search Products',
-                style: const TextStyle(
-                  color: AppColors.slate800,
-                  fontSize: 13,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-            ],
-          ),
-
-          AppSpacing.v12,
-
-          // Search Input Bar
-          Row(
-            children: [
-              Expanded(
-                child: Container(
-                  height: 48,
-                  decoration: BoxDecoration(
-                    color: AppColors.slate50,
-                    borderRadius: BorderRadius.circular(10),
-                    border: Border.all(color: AppColors.slate300, width: 1.2),
-                  ),
-                  padding: const EdgeInsets.symmetric(horizontal: 14),
-                  child: Row(
-                    children: [
-                      const Icon(
-                        Icons.search,
-                        color: AppColors.primary,
-                        size: 22,
-                      ),
-                      AppSpacing.h10,
-                      Expanded(
-                        child: TextField(
-                          key: const Key('search-input-field'),
-                          controller: _textCtrl,
-                          onChanged: _onQueryChanged,
-                          onSubmitted: (val) => _onQueryChanged(val),
-                          style: const TextStyle(
-                            fontSize: 15,
-                            fontWeight: FontWeight.w500,
-                          ),
-                          decoration: InputDecoration(
-                            hintText: scoped
-                                ? 'Search products in $storeName...'
-                                : 'Search products, categories, or brands...',
-                            hintStyle: const TextStyle(
-                              color: AppColors.slate400,
-                              fontSize: 14,
-                            ),
-                            border: InputBorder.none,
-                            isDense: true,
-                          ),
-                        ),
-                      ),
-                      if (_query.isNotEmpty)
-                        IconButton(
-                          icon: const Icon(
-                            Icons.close_rounded,
-                            size: 20,
-                            color: AppColors.slate500,
-                          ),
-                          splashRadius: 18,
-                          onPressed: () {
-                            _textCtrl.clear();
-                            _onQueryChanged('');
-                          },
-                        ),
-                    ],
-                  ),
-                ),
-              ),
-              AppSpacing.h12,
-              SizedBox(
-                height: 48,
-                child: FilledButton.icon(
-                  onPressed: () => _onQueryChanged(_textCtrl.text),
-                  icon: const Icon(Icons.search, size: 18),
-                  label: Text(
-                    AppLocalizations.of(context).search,
-                    style: const TextStyle(fontWeight: FontWeight.bold),
-                  ),
-                  style: FilledButton.styleFrom(
-                    backgroundColor: AppColors.primary,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(10),
-                    ),
+              Flexible(
+                child: Text(
+                  _query.isNotEmpty ? 'Search: "$_query"' : 'Search Products',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    color: AppColors.slate800,
+                    fontSize: 13,
+                    fontWeight: FontWeight.w700,
                   ),
                 ),
               ),

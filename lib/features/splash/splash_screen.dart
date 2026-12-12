@@ -16,13 +16,13 @@ import '../../core/services/auth_session.dart';
 import '../../core/utils/startup_trace.dart';
 import '../auth/auth_cubit.dart';
 
-/// Modern, attractive splash screen for Bynora.
+/// Modern, attractive splash screen for Mega Basket Hub.
 ///
 /// Features:
 /// - Deep multi-stop gradient background with ambient light spheres.
 /// - Floating decorative shopping elements with gentle sine-wave animation.
 /// - Branded logo entrance with scale, bounce and soft shadow glow.
-/// - Stylized "Bynora" typography with gradient shader mask.
+/// - Stylized "Mega Basket Hub" typography with gradient shader mask.
 /// - Consistent 5-second display, counted from its first frame.
 /// - Automatic navigation to the Shopper Home Screen (`/home`).
 /// - Graceful error and retry handling so the user is never stuck.
@@ -491,20 +491,28 @@ class _SplashScreenState extends State<SplashScreen>
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        ShaderMask(
-          shaderCallback: (bounds) => const LinearGradient(
-            colors: [AppColors.white, Color(0xFFFFF1F0), Color(0xFFFF8B82)],
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-          ).createShader(bounds),
-          child: Text(
-            AppConstants.appName,
-            style: TextStyle(
-              fontSize: m.titleSize,
-              fontWeight: FontWeight.w900,
-              color: AppColors.white,
-              letterSpacing: 1.2,
-              height: 1.15,
+        Padding(
+          padding: EdgeInsets.symmetric(horizontal: m.hPad),
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: ShaderMask(
+              shaderCallback: (bounds) => const LinearGradient(
+                colors: [AppColors.white, Color(0xFFFFF1F0), Color(0xFFFF8B82)],
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+              ).createShader(bounds),
+              child: Text(
+                AppConstants.appName,
+                maxLines: 1,
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontSize: m.titleSize,
+                  fontWeight: FontWeight.w900,
+                  color: AppColors.white,
+                  letterSpacing: 1.2,
+                  height: 1.15,
+                ),
+              ),
             ),
           ),
         ),
@@ -555,7 +563,7 @@ class _SplashScreenState extends State<SplashScreen>
             opacity: _textFade,
             child: Center(
               child: Text(
-                'BYNORA COMMERCE',
+                'MEGA BASKET HUB COMMERCE',
                 key: const Key('splash-brand'),
                 style: style,
               ),
@@ -590,10 +598,10 @@ class _SplashScreenState extends State<SplashScreen>
               ),
               const SizedBox(width: 12),
               Text(
-                'Bynora Web',
+                'Mega Basket Hub Web',
                 key: const Key('splash-brand'),
                 style: TextStyle(
-                  fontSize: 16,
+                  fontSize: m.width < 900 ? 14 : 16,
                   fontWeight: FontWeight.w600,
                   color: AppColors.white.withValues(alpha: 0.9),
                 ),
@@ -613,7 +621,7 @@ class _SplashScreenState extends State<SplashScreen>
         child: FadeTransition(
           opacity: _textFade,
           child: Text(
-            'Bynora Commerce Platform',
+            'Mega Basket Hub Commerce Platform',
             style: style.copyWith(letterSpacing: 0.6),
           ),
         ),

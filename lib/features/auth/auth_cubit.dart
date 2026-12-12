@@ -5,6 +5,7 @@ import 'package:google_sign_in/google_sign_in.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/l10n/l10n_service.dart';
+import '../../core/config/environment.dart';
 import '../../core/models/admin.dart';
 import '../../core/models/app_user.dart';
 import '../../core/models/company.dart';
@@ -614,7 +615,18 @@ class AuthCubit extends Cubit<AuthState> {
         // be initialised once, then `authenticate()`; the Firebase credential
         // needs only the ID token).
         final gsi = GoogleSignIn.instance;
-        await (_googleSignInReady ??= gsi.initialize());
+        final androidServerClientId =
+            defaultTargetPlatform == TargetPlatform.android
+            ? EnvironmentConfig.googleServerClientId
+            : null;
+        try {
+          await (_googleSignInReady ??= gsi.initialize(
+            serverClientId: androidServerClientId,
+          ));
+        } catch (_) {
+          _googleSignInReady = null;
+          rethrow;
+        }
         final GoogleSignInAccount account;
         try {
           account = await gsi.authenticate();

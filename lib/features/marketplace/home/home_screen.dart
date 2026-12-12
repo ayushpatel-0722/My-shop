@@ -8,7 +8,7 @@ import 'package:myshop/core/constants/app_colors.dart';
 import 'package:myshop/core/constants/app_spacing.dart';
 import 'package:myshop/core/widgets/app_toast.dart';
 import 'package:myshop/core/widgets/category_image.dart';
-import 'package:myshop/core/widgets/voucher_copy.dart';
+import 'package:myshop/core/widgets/store_voucher_card.dart';
 import 'package:myshop/features/product/widgets/add_on_sheet.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -20,6 +20,7 @@ import '../../../core/cache/cache_policy.dart';
 import '../../../core/cache/refreshable.dart';
 import '../../../core/domain/category_lookup.dart';
 import '../../../core/domain/category_tree.dart';
+import '../../../core/domain/product_pricing.dart';
 import '../../../core/models/banner.dart';
 import '../../../core/models/category.dart';
 import '../../../core/models/company.dart';
@@ -38,7 +39,7 @@ import '../../../core/widgets/app_product_image.dart';
 import '../../../core/widgets/back_to_admin_button.dart';
 import '../../../core/widgets/modern_shimmer.dart';
 import '../../../core/widgets/replay_stream_builder.dart';
-import '../../../core/widgets/voucher_target_line.dart';
+import '../../../core/widgets/shops_coming_soon_view.dart';
 import '../../auth/auth_cubit.dart';
 import '../../auth/widgets/auth_bottom_sheet.dart';
 import '../../checkout/cart/cart_cubit.dart';
@@ -85,8 +86,8 @@ class _HomeScreenState extends State<HomeScreen> {
 
   // The data sources are opened once, not on every rebuild (a rebuild used to
   // open every query again). Shop-dependent ones follow the selected shop.
-  late final Stream<List<Company>> _companies = repo.companies();
-  late final Stream<List<Category>> _categories = repo.categories();
+  late Stream<List<Company>> _companies = repo.companies();
+  late Stream<List<Category>> _categories = repo.categories();
   // The ads banners of the shop being viewed (reopened when the shop changes).
   Stream<List<AdBanner>>? _adsStream;
   String? _adsShopId;
@@ -117,10 +118,27 @@ class _HomeScreenState extends State<HomeScreen> {
     }
   }
 
-  late final Stream<List<Product>> _allProducts = repo.products();
-  late final Stream<List<Voucher>> _vouchers = repo.vouchers('');
-  late final Stream<List<HomeExploreCategory>> _exploreDynamic = repo
+  late Stream<List<Product>> _allProducts = repo.products();
+  late Stream<List<Voucher>> _vouchers = repo.vouchers('');
+  late Stream<List<HomeExploreCategory>> _exploreDynamic = repo
       .homeExploreCategories(activeOnly: true);
+
+  void _refreshCatalog() {
+    if (!mounted) return;
+    setState(() {
+      _companies = repo.companies();
+      _categories = repo.categories();
+      _allProducts = repo.products();
+      _vouchers = repo.vouchers('');
+      _exploreDynamic = repo.homeExploreCategories(activeOnly: true);
+    });
+    _recs.refresh();
+    AppToast.info(
+      context,
+      AppLocalizations.of(context).comingSoonRefreshedNote,
+    );
+  }
+
   String? _boundShopId;
   Stream<List<HomeTrendingItem>>? _trendingDynamic;
   Stream<List<Product>>? _trendingProducts;
@@ -308,8 +326,28 @@ class _HomeScreenState extends State<HomeScreen> {
                     stream: companies,
                     builder: (context, shopsSnap) {
                       final shops = shopsSnap.data ?? const <Company>[];
-                      if ((widget.shopId ?? '').isEmpty && shops.length == 1) {
-                        final shop = shops.first;
+                      final openShops = shops
+                          .where(
+                            (c) =>
+                                c.status != 'inactive' &&
+                                c.status != 'suspended',
+                          )
+                          .toList();
+                      final isWaitingForShops =
+                          shopsSnap.connectionState ==
+                              ConnectionState.waiting &&
+                          !shopsSnap.hasData;
+                      if ((widget.shopId ?? '').isEmpty &&
+                          !isWaitingForShops &&
+                          openShops.isEmpty) {
+                        return ShopsComingSoonView(
+                          key: const Key('home-no-shops'),
+                          onRefresh: _refreshCatalog,
+                        );
+                      }
+                      if ((widget.shopId ?? '').isEmpty &&
+                          openShops.length == 1) {
+                        final shop = openShops.first;
                         return Padding(
                           padding: EdgeInsets.only(top: isDesktop ? 12 : 0),
                           child: CompanyStoreScreen(
@@ -390,52 +428,94 @@ class _HomeScreenState extends State<HomeScreen> {
                   // Top Row: Delivery Location + Notification + Cart + User Avatar
                   Row(
                     children: [
-                      const Icon(
-                        Icons.location_on,
-                        color: AppColors.white,
-                        size: 20,
-                      ),
-                      AppSpacing.h6,
                       Expanded(
-                        child: InkWell(
-                          onTap: () => _showLocationPicker(context),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Text(
-                                deliverToTitle,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(
-                                  color: Color(0xFFFFDAD6),
-                                  fontSize: 11,
-                                  fontWeight: FontWeight.w500,
+                        child: ListenableBuilder(
+                          listenable: AuthSession.instance,
+                          builder: (context, _) {
+                            final currentAddress = AuthSession.activeAddress;
+                            final currentTitle =
+                                currentAddress != null &&
+                                    currentAddress.name.isNotEmpty
+                                ? AppLocalizations.of(context)
+                                      .deliverTo(currentAddress.name)
+                                : currentAddress != null &&
+                                      currentAddress.label.isNotEmpty
+                                ? AppLocalizations.of(context)
+                                      .deliverTo(currentAddress.label)
+                                : deliverToTitle;
+                            final currentAddressLabel = currentAddress != null
+                                ? (currentAddress.shortLocation.isNotEmpty
+                                      ? currentAddress.shortLocation
+                                      : currentAddress.formattedAddress)
+                                : deliverToAddress;
+                            return InkWell(
+                              key: const Key('home-location-button'),
+                              borderRadius: BorderRadius.circular(10),
+                              onTap: () => _showLocationPicker(context),
+                              child: Padding(
+                                padding: const EdgeInsets.symmetric(
+                                  vertical: 2,
                                 ),
-                              ),
-                              Row(
-                                children: [
-                                  Flexible(
-                                    child: Text(
-                                      deliverToAddress,
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: const TextStyle(
-                                        color: AppColors.white,
-                                        fontSize: 13.5,
-                                        fontWeight: FontWeight.bold,
+                                child: Row(
+                                  children: [
+                                    const Icon(
+                                      Icons.location_on,
+                                      color: AppColors.white,
+                                      size: 20,
+                                    ),
+                                    AppSpacing.h6,
+                                    Expanded(
+                                      child: Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          Text(
+                                            currentTitle,
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: const TextStyle(
+                                              color: Color(0xFFFFDAD6),
+                                              fontSize: 11,
+                                              fontWeight: FontWeight.w500,
+                                            ),
+                                          ),
+                                          Row(
+                                            children: [
+                                              Flexible(
+                                                child: Text(
+                                                  currentAddressLabel,
+                                                  key: const Key(
+                                                    'home-location-text',
+                                                  ),
+                                                  maxLines: 1,
+                                                  overflow:
+                                                      TextOverflow.ellipsis,
+                                                  style: const TextStyle(
+                                                    color: AppColors.white,
+                                                    fontSize: 13.5,
+                                                    fontWeight: FontWeight.bold,
+                                                  ),
+                                                ),
+                                              ),
+                                              const Icon(
+                                                Icons.keyboard_arrow_down,
+                                                key: Key(
+                                                  'home-location-dropdown',
+                                                ),
+                                                color: AppColors.white,
+                                                size: 16,
+                                              ),
+                                            ],
+                                          ),
+                                        ],
                                       ),
                                     ),
-                                  ),
-                                  const Icon(
-                                    Icons.keyboard_arrow_down,
-                                    color: AppColors.white,
-                                    size: 16,
-                                  ),
-                                ],
+                                  ],
+                                ),
                               ),
-                            ],
-                          ),
+                            );
+                          },
                         ),
                       ),
 
@@ -519,20 +599,19 @@ class _HomeScreenState extends State<HomeScreen> {
 
                   // Search Bar Pill
                   InkWell(
+                    key: const Key('home-search-pill'),
                     onTap: () => context.push(AppRoutes.search),
-                    borderRadius: BorderRadius.circular(28),
+                    borderRadius: BorderRadius.circular(24),
                     child: Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 14,
-                        vertical: 10,
-                      ),
+                      height: 46,
+                      padding: const EdgeInsets.fromLTRB(14, 6, 6, 6),
                       decoration: BoxDecoration(
                         color: AppColors.white,
-                        borderRadius: BorderRadius.circular(28),
+                        borderRadius: BorderRadius.circular(24),
                         boxShadow: const [
                           BoxShadow(
-                            color: Color.fromRGBO(0, 0, 0, 0.08),
-                            blurRadius: 10,
+                            color: Color.fromRGBO(0, 0, 0, 0.1),
+                            blurRadius: 12,
                             offset: Offset(0, 4),
                           ),
                         ],
@@ -540,31 +619,34 @@ class _HomeScreenState extends State<HomeScreen> {
                       child: Row(
                         children: [
                           const Icon(
-                            Icons.search,
+                            Icons.search_rounded,
                             color: AppColors.primary,
-                            size: 22,
+                            size: 20,
                           ),
-                          AppSpacing.h8,
+                          AppSpacing.h10,
                           Expanded(
                             child: Text(
                               AppLocalizations.of(context)
                                   .searchProductsCategoriesOrStores,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
                               style: const TextStyle(
-                                color: AppColors.gray400,
-                                fontSize: 14,
+                                color: AppColors.slate400,
+                                fontSize: 13.5,
                               ),
                             ),
                           ),
                           Container(
-                            padding: const EdgeInsets.all(4),
+                            width: 34,
+                            height: 34,
                             decoration: BoxDecoration(
-                              color: const Color(0xFFF3F4F6),
-                              borderRadius: BorderRadius.circular(16),
+                              color: AppColors.primarySoft,
+                              borderRadius: BorderRadius.circular(18),
                             ),
                             child: const Icon(
-                              Icons.tune,
-                              size: 16,
-                              color: AppColors.gray600,
+                              Icons.tune_rounded,
+                              size: 17,
+                              color: AppColors.primary,
                             ),
                           ),
                         ],
@@ -598,13 +680,13 @@ class _HomeScreenState extends State<HomeScreen> {
     return ReplayStreamBuilder<List<AdBanner>>(
       stream: ads,
       builder: (context, snap) {
-        final list = [...(snap.data ?? const <AdBanner>[])]
-          ..sort((a, b) => b.priority.compareTo(a.priority));
+        final list = AdBanner.sortList(snap.data ?? const <AdBanner>[]);
         // Only the banners saved in the database; nothing when there are none.
         if (list.isEmpty) return const SizedBox.shrink();
         final totalCards = list.length;
 
         return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             LayoutBuilder(
               builder: (context, constraints) {
@@ -1109,21 +1191,11 @@ class _HomeScreenState extends State<HomeScreen> {
             .toList();
 
         if (list.isEmpty) {
-          // No shop is open to shoppers right now (closed or plan expired).
-          return Padding(
-            key: const Key('home-no-shops'),
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
-            child: Center(
-              child: Text(
-                AppLocalizations.of(context).noShopsAvailable,
-                textAlign: TextAlign.center,
-                style: const TextStyle(color: AppColors.slate500),
-              ),
-            ),
-          );
+          return const SizedBox.shrink();
         }
 
         return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -1143,16 +1215,21 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Widget _vouchersRailContent(List<Voucher> list) {
-    return SizedBox(
-      // Room for the extra "shop · applies to" line on each card.
-      height: 152,
-      child: ListView.separated(
-        scrollDirection: Axis.horizontal,
-        padding: const EdgeInsets.symmetric(horizontal: 16),
-        itemCount: list.length,
-        separatorBuilder: (_, _) => AppSpacing.h12,
-        itemBuilder: (context, i) => _voucherCard(context, list[i]),
-      ),
+    final l10n = AppLocalizations.of(context);
+    return ResponsiveVoucherCollection(
+      vouchers: list,
+      claimedVoucherIds: _claimedVouchers,
+      showShopName: true,
+      singleRowOnWide: true,
+      copyLabel: l10n.copy,
+      copiedLabel: l10n.copied,
+      onVoucherCopied: (v) {
+        if (!mounted) return;
+        setState(() {
+          _claimedVouchers.clear();
+          _claimedVouchers.add(v.id);
+        });
+      },
     );
   }
 
@@ -1162,199 +1239,23 @@ class _HomeScreenState extends State<HomeScreen> {
     bool isSheet = false,
     VoidCallback? onClaimed,
   }) {
-    final isClaimed = _claimedVouchers.contains(v.id);
-    final discountStr = v.discountLabel;
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-
-    // Copy sits beside the discount, so the rows under it (shop, applies to,
-    // code) get the card's full width instead of sharing it with the button.
-    final copyButton = InkWell(
-      onTap: () async {
-        // "Copied" (the button and the message) only once it really is.
-        final copied = await copyVoucherCode(context, v.code);
-        if (!copied || !mounted) return;
+    final l10n = AppLocalizations.of(context);
+    return StoreVoucherCard(
+      voucher: v,
+      isCopied: _claimedVouchers.contains(v.id),
+      showShopName: true,
+      showExtendedMeta: true,
+      width: isSheet ? null : 296,
+      copyLabel: l10n.copy,
+      copiedLabel: l10n.copied,
+      onCopied: () {
+        if (!mounted) return;
         setState(() {
           _claimedVouchers.clear();
           _claimedVouchers.add(v.id);
         });
         onClaimed?.call();
       },
-      borderRadius: BorderRadius.circular(20),
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-        decoration: BoxDecoration(
-          color: isClaimed ? const Color(0xFFEFFAF5) : AppColors.primary,
-          borderRadius: BorderRadius.circular(20),
-          border: isClaimed ? Border.all(color: AppColors.success) : null,
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(
-              isClaimed ? Icons.check : Icons.copy_rounded,
-              size: 12,
-              color: isClaimed ? AppColors.success : AppColors.white,
-            ),
-            AppSpacing.h4,
-            Text(
-              isClaimed
-                  ? AppLocalizations.of(context).copied
-                  : AppLocalizations.of(context).copy,
-              style: TextStyle(
-                color: isClaimed ? AppColors.success : AppColors.white,
-                fontSize: 10,
-                fontWeight: FontWeight.bold,
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-
-    return Container(
-      width: isSheet ? double.infinity : 292,
-      padding: EdgeInsets.symmetric(
-        horizontal: 14,
-        vertical: isSheet ? 12 : 10,
-      ),
-      decoration: BoxDecoration(
-        color: isDark ? AppTheme.surfaceContainerDark : AppColors.white,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(
-          color: isClaimed
-              ? AppColors.success.withValues(alpha: 0.5)
-              : (isDark ? const Color(0xFF3B4F6C) : const Color(0xFFFFD6D3)),
-          width: 1.2,
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: isDark
-                ? AppColors.black.withValues(alpha: 0.2)
-                : const Color.fromRGBO(0, 0, 0, 0.03),
-            blurRadius: 8,
-            offset: const Offset(0, 2),
-          ),
-        ],
-      ),
-      child: Row(
-        children: [
-          // Left Ticket Badge
-          Container(
-            width: 42,
-            height: 42,
-            decoration: BoxDecoration(
-              color: isClaimed
-                  ? const Color(0xFFEFFAF5)
-                  : AppColors.primarySoft,
-              borderRadius: BorderRadius.circular(10),
-            ),
-            child: Icon(
-              Icons.confirmation_number_outlined,
-              color: isClaimed ? AppColors.success : AppColors.primary,
-              size: 21,
-            ),
-          ),
-          AppSpacing.h10,
-
-          // Center Info
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisAlignment: MainAxisAlignment.center,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        discountStr,
-                        style: TextStyle(
-                          fontWeight: FontWeight.bold,
-                          fontSize: 13.5,
-                          color: isDark
-                              ? AppColors.white
-                              : AppColors.textPrimary,
-                          height: 1.2,
-                        ),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ),
-                    AppSpacing.h8,
-                    copyButton,
-                  ],
-                ),
-                AppSpacing.v2,
-                // Which shop this is for, and what it applies to.
-                VoucherTargetLine(
-                  voucher: v,
-                  layout: VoucherTargetLayout.column,
-                  style: TextStyle(
-                    fontSize: 11,
-                    fontWeight: FontWeight.w600,
-                    color: isDark ? AppColors.white70 : AppColors.slate600,
-                  ),
-                ),
-                AppSpacing.v3,
-                Align(
-                  alignment: Alignment.centerLeft,
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 6,
-                      vertical: 2,
-                    ),
-                    decoration: BoxDecoration(
-                      color: isClaimed
-                          ? const Color(0xFFEFFAF5)
-                          : (isDark
-                                ? const Color(0xFF2E3E55)
-                                : const Color(0xFFF9FAFB)),
-                      borderRadius: BorderRadius.circular(6),
-                      border: Border.all(
-                        color: isClaimed
-                            ? AppColors.success.withValues(alpha: 0.3)
-                            : (isDark
-                                  ? const Color(0xFF3B4F6C)
-                                  : AppColors.gray200),
-                        width: 0.8,
-                      ),
-                    ),
-                    child: Text(
-                      v.code,
-                      style: TextStyle(
-                        fontSize: 11,
-                        color: isClaimed
-                            ? AppColors.success
-                            : AppColors.primary,
-                        fontWeight: FontWeight.bold,
-                        letterSpacing: 0.4,
-                      ),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ),
-                ),
-                AppSpacing.v3,
-                Text(
-                  v.minOrderAmt > 0
-                      ? AppLocalizations.of(context)
-                            .minOrder3(v.minOrderAmt.toStringAsFixed(0))
-                      : (v.firstTimeOnly
-                            ? AppLocalizations.of(context).firstOrderOnly
-                            : AppLocalizations.of(context).onAllOrders),
-                  style: TextStyle(
-                    fontSize: 10.5,
-                    color: isDark ? AppColors.white70 : AppColors.gray500,
-                    fontWeight: FontWeight.w500,
-                  ),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
     );
   }
 
@@ -1377,6 +1278,7 @@ class _HomeScreenState extends State<HomeScreen> {
         if (list.isEmpty) return const SizedBox.shrink();
 
         return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -2379,12 +2281,10 @@ class _HomeScreenState extends State<HomeScreen> {
                   )
                   .toList();
               if (list.isEmpty) {
-                return Center(
-                  child: Text(
-                    l10n.noShopsAvailable,
-                    style: TextStyle(
-                      color: isDark ? AppColors.white70 : AppColors.slate500,
-                    ),
+                return SingleChildScrollView(
+                  child: ShopsComingSoonView(
+                    compact: true,
+                    onRefresh: () => setState(() {}),
                   ),
                 );
               }
@@ -2892,9 +2792,9 @@ class TrendingVerticalProductCard extends StatelessWidget {
                         runSpacing: 2,
                         crossAxisAlignment: WrapCrossAlignment.center,
                         children: [
-                          if (product.unit > 0 && product.unitType.isNotEmpty)
+                          if (product.unitType.isNotEmpty)
                             Text(
-                              '${product.unit.toString().replaceAll(RegExp(r'\.0$'), '')} ${product.unitType}',
+                              ProductPricing.displayUnitLabel(product),
                               style: TextStyle(
                                 fontSize: isDesktop ? 12.5 : 11.5,
                                 color: theme.colorScheme.onSurfaceVariant,

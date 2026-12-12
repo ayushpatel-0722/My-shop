@@ -267,6 +267,9 @@ void main() {
         user: TestHarness.shopper,
       );
 
+      await tester.tap(find.byKey(Key('order-expand-toggle-${order.id}')));
+      await tester.pumpAndSettle();
+
       expect(find.byKey(Key('order-eta-${order.id}')), findsOneWidget);
       expect(find.textContaining('Arriving by'), findsOneWidget);
     });
@@ -295,12 +298,13 @@ void main() {
         user: TestHarness.shopper,
       );
 
+      await tester.tap(find.byKey(Key('order-expand-toggle-${order.id}')));
+      await tester.pumpAndSettle();
+
       expect(find.textContaining('Ready for pickup by'), findsOneWidget);
     });
 
-    testWidgets('the item preview shows thumbnails and a "+N more" chip', (
-      tester,
-    ) async {
+    testWidgets('expanded order displays all ordered products', (tester) async {
       final order = await repo.placeOrder(
         Order(
           id: '',
@@ -325,8 +329,27 @@ void main() {
         user: TestHarness.shopper,
       );
 
-      expect(find.text('+2 more'), findsOneWidget);
+      // Collapsed by default: detailed products hidden.
       expect(find.byKey(Key('order-card-${order.id}')), findsOneWidget);
+      expect(
+        find.byKey(Key('order-expanded-content-${order.id}')),
+        findsNothing,
+      );
+      expect(find.text('E'), findsNothing);
+
+      // Expanding displays all 5 products cleanly below the divider.
+      await tester.tap(find.byKey(Key('order-expand-toggle-${order.id}')));
+      await tester.pumpAndSettle();
+      final expandedFinder = find.byKey(
+        Key('order-expanded-content-${order.id}'),
+      );
+      expect(expandedFinder, findsOneWidget);
+      for (final name in ['A', 'B', 'C', 'D', 'E']) {
+        expect(
+          find.descendant(of: expandedFinder, matching: find.text(name)),
+          findsOneWidget,
+        );
+      }
     });
 
     testWidgets('reorder adds the same lines back to the cart', (tester) async {
@@ -413,6 +436,9 @@ void main() {
         user: TestHarness.shopper,
       );
 
+      await tester.tap(find.byKey(Key('order-expand-toggle-${order.id}')));
+      await tester.pumpAndSettle();
+
       await tester.tap(find.byKey(Key('rate-items-${order.id}')));
       await tester.pumpAndSettle();
 
@@ -447,6 +473,8 @@ void main() {
         const OrdersScreen(),
         user: TestHarness.shopper,
       );
+      await tester.tap(find.byKey(Key('order-expand-toggle-${order.id}')));
+      await tester.pumpAndSettle();
       await tester.tap(find.byKey(Key('rate-items-${order.id}')));
       await tester.pumpAndSettle();
 
@@ -487,6 +515,16 @@ void main() {
         );
         await tester.pumpAndSettle();
 
+        // Expand both cards to verify open and completed action controls on mobile
+        await tester.tap(
+          find.byKey(Key('order-expand-toggle-${openOrder.id}')),
+        );
+        await tester.pumpAndSettle();
+        await tester.tap(
+          find.byKey(Key('order-expand-toggle-${completedOrder.id}')),
+        );
+        await tester.pumpAndSettle();
+
         // Verify open order controls are present on mobile
         expect(find.byKey(Key('cancel-order-${openOrder.id}')), findsOneWidget);
         expect(find.byKey(Key('reorder-${openOrder.id}')), findsOneWidget);
@@ -507,7 +545,7 @@ void main() {
     testWidgets(
       'narrow 320px screen renders Order Card without overflow and separates payment status',
       (tester) async {
-        await repo.placeOrder(
+        final order = await repo.placeOrder(
           Order(
             id: '',
             userId: TestHarness.shopper.id,
@@ -558,8 +596,23 @@ void main() {
         expect(find.text('Total Amount'), findsOneWidget);
         expect(find.text('Payment Status'), findsOneWidget);
         expect(find.text('Payment Pending'), findsOneWidget);
-        expect(find.text('+1 more'), findsOneWidget);
-        expect(find.text('5 items'), findsOneWidget);
+        expect(
+          find.byKey(Key('order-expanded-content-${order.id}')),
+          findsNothing,
+        );
+        expect(tester.takeException(), isNull);
+
+        await tester.tap(find.byKey(Key('order-expand-toggle-${order.id}')));
+        await tester.pumpAndSettle();
+
+        expect(
+          find.byKey(Key('order-expanded-content-${order.id}')),
+          findsOneWidget,
+        );
+        expect(find.text('Fresh Tomatoes'), findsOneWidget);
+        expect(find.text('Robusta Bananas'), findsOneWidget);
+        expect(find.byKey(Key('track-order-${order.id}')), findsOneWidget);
+        expect(find.text('In Progress'), findsNothing);
         expect(tester.takeException(), isNull);
       },
     );

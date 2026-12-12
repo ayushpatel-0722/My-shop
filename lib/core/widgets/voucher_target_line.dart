@@ -32,105 +32,122 @@ class VoucherTargetLine extends StatelessWidget {
     required this.voucher,
     this.style,
     this.layout = VoucherTargetLayout.inline,
+    this.showShopName = true,
   });
 
   final Voucher voucher;
   final TextStyle? style;
   final VoucherTargetLayout layout;
 
+  /// Set to `false` inside store-specific views where repeating the shop name
+  /// on every voucher card is redundant.
+  final bool showShopName;
+
   @override
   Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    final v = voucher;
+    if (!showShopName) {
+      return _buildTargetScope(context, shopName: '');
+    }
     return ReplayStreamBuilder<List<Company>>(
       stream: repo.companies(includeHidden: true),
       builder: (context, shops) {
         var shopName = '';
         for (final c in shops.data ?? const <Company>[]) {
-          if (c.id == v.companyId) shopName = c.name;
-        }
-
-        Widget text(Map<String, String> cats, Map<String, String> prods) {
-          final target = VoucherTarget.appliesTo(
-            v,
-            categoryNames: cats,
-            productNames: prods,
-            allProducts: l10n.voucherAllProducts,
-            selectedCategories: l10n.voucherSelectedCategories,
-            selectedProducts: l10n.voucherSelectedProducts,
-            more: (n) => l10n.voucherMoreCount(n),
-          );
-          if (layout == VoucherTargetLayout.column) {
-            final iconColor = style?.color ?? AppColors.slate600;
-            Widget row(IconData icon, Widget text) => Row(
-              children: [
-                Icon(icon, size: 13, color: iconColor),
-                AppSpacing.h5,
-                Expanded(child: text),
-              ],
-            );
-            return Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                if (shopName.trim().isNotEmpty)
-                  row(
-                    Icons.storefront_outlined,
-                    Text(
-                      shopName.trim(),
-                      key: Key('voucher-shop-${v.id}'),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: style,
-                    ),
-                  ),
-                if (shopName.trim().isNotEmpty) AppSpacing.v2,
-                row(
-                  v.appliesTo == VoucherScope.specificProduct
-                      ? Icons.shopping_bag_outlined
-                      : Icons.category_outlined,
-                  Text(
-                    '${l10n.voucherAppliesTo}: $target',
-                    key: Key('voucher-target-${v.id}'),
-                    // Room for a long category or product name.
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: style,
-                  ),
-                ),
-              ],
-            );
+          if (c.id == voucher.companyId) {
+            shopName = c.name;
+            break;
           }
-          return Text(
-            VoucherTarget.label(v, shopName: shopName, target: target),
-            key: Key('voucher-target-${v.id}'),
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: style,
-          );
         }
-
-        if (v.appliesTo == VoucherScope.specificCategory) {
-          return ReplayStreamBuilder<List<Category>>(
-            stream: repo.categories(
-              companyId: v.companyId,
-              includeHidden: true,
-            ),
-            builder: (context, cats) => text({
-              for (final c in cats.data ?? const <Category>[]) c.id: c.name,
-            }, const {}),
-          );
-        }
-        if (v.appliesTo == VoucherScope.specificProduct) {
-          return ReplayStreamBuilder<List<Product>>(
-            stream: repo.products(companyId: v.companyId),
-            builder: (context, prods) => text(const {}, {
-              for (final p in prods.data ?? const <Product>[]) p.id: p.name,
-            }),
-          );
-        }
-        return text(const {}, const {});
+        return _buildTargetScope(context, shopName: shopName);
       },
     );
+  }
+
+  Widget _buildTargetScope(BuildContext context, {required String shopName}) {
+    final l10n = AppLocalizations.of(context);
+    final v = voucher;
+
+    Widget buildText(Map<String, String> cats, Map<String, String> prods) {
+      final target = VoucherTarget.appliesTo(
+        v,
+        categoryNames: cats,
+        productNames: prods,
+        allProducts: l10n.voucherAllProducts,
+        selectedCategories: l10n.voucherSelectedCategories,
+        selectedProducts: l10n.voucherSelectedProducts,
+        more: (n) => l10n.voucherMoreCount(n),
+      );
+      if (layout == VoucherTargetLayout.column) {
+        final iconColor = style?.color ?? AppColors.slate600;
+        Widget row(IconData icon, Widget textWidget) => Row(
+          children: [
+            Icon(icon, size: 13, color: iconColor),
+            AppSpacing.h5,
+            Expanded(child: textWidget),
+          ],
+        );
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (showShopName && shopName.trim().isNotEmpty) ...[
+              row(
+                Icons.storefront_outlined,
+                Text(
+                  shopName.trim(),
+                  key: Key('voucher-shop-${v.id}'),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: style,
+                ),
+              ),
+              AppSpacing.v2,
+            ],
+            row(
+              v.appliesTo == VoucherScope.specificProduct
+                  ? Icons.shopping_bag_outlined
+                  : Icons.category_outlined,
+              Text(
+                '${l10n.voucherAppliesTo}: $target',
+                key: Key('voucher-target-${v.id}'),
+                // Room for a long category or product name.
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: style,
+              ),
+            ),
+          ],
+        );
+      }
+      return Text(
+        VoucherTarget.label(
+          v,
+          shopName: showShopName ? shopName : '',
+          target: target,
+        ),
+        key: Key('voucher-target-${v.id}'),
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: style,
+      );
+    }
+
+    if (v.appliesTo == VoucherScope.specificCategory) {
+      return ReplayStreamBuilder<List<Category>>(
+        stream: repo.categories(companyId: v.companyId, includeHidden: true),
+        builder: (context, cats) => buildText({
+          for (final c in cats.data ?? const <Category>[]) c.id: c.name,
+        }, const {}),
+      );
+    }
+    if (v.appliesTo == VoucherScope.specificProduct) {
+      return ReplayStreamBuilder<List<Product>>(
+        stream: repo.products(companyId: v.companyId),
+        builder: (context, prods) => buildText(const {}, {
+          for (final p in prods.data ?? const <Product>[]) p.id: p.name,
+        }),
+      );
+    }
+    return buildText(const {}, const {});
   }
 }

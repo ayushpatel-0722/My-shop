@@ -9,6 +9,7 @@ import '../../../core/models/delivery_slab.dart';
 import '../../../core/services/auth_session.dart';
 import '../../../core/services/service_locator.dart';
 import '../../../core/utils/formatters.dart';
+import '../../../core/widgets/submission_loading_overlay.dart';
 
 /// Distance → delivery charge slabs of the admin's shop: add, edit and delete,
 /// kept in ascending distance order. Saved with the shop (`deliverySlabs`), so
@@ -146,91 +147,103 @@ class _DeliverySlabsSectionState extends State<DeliverySlabsSection> {
     if (_loading) return const SizedBox.shrink();
     if (_company == null) return const SizedBox.shrink();
 
-    return Card(
-      key: const Key('delivery-slabs-section'),
-      margin: const EdgeInsets.fromLTRB(16, 12, 16, 0),
-      child: ExpansionTile(
-        key: const Key('delivery-slabs-tile'),
-        leading: const Icon(Icons.route_outlined),
-        title: Text(
-          l10n.slabsTitle,
-          style: const TextStyle(fontWeight: FontWeight.w700),
-        ),
-        subtitle: Text(
-          l10n.slabsSubtitle,
-          style: const TextStyle(fontSize: 12),
-        ),
-        childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
-        expandedCrossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          if (_unsaved) ...[
+    return SubmissionLoadingOverlay(
+      overlayKey: const Key('delivery-slabs-saving-overlay'),
+      isLoading: _saving,
+      title: 'Saving delivery slabs...',
+      subtitle: 'Please wait while we update distance rates.',
+      cardMargin: const EdgeInsets.symmetric(horizontal: 16),
+      child: Card(
+        key: const Key('delivery-slabs-section'),
+        margin: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+        child: ExpansionTile(
+          key: const Key('delivery-slabs-tile'),
+          leading: const Icon(Icons.route_outlined),
+          title: Text(
+            l10n.slabsTitle,
+            style: const TextStyle(fontWeight: FontWeight.w700),
+          ),
+          subtitle: Text(
+            l10n.slabsSubtitle,
+            style: const TextStyle(fontSize: 12),
+          ),
+          childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+          expandedCrossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            if (_unsaved) ...[
+              Text(
+                l10n.slabsNotSaved,
+                key: const Key('slabs-not-saved'),
+                style: TextStyle(
+                  color: theme.colorScheme.error,
+                  fontSize: 12.5,
+                ),
+              ),
+              AppSpacing.v8,
+            ],
+            if (_slabs.isEmpty)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 8),
+                child: Text(l10n.slabsNone),
+              ),
+            for (final slab in _slabs)
+              ListTile(
+                key: Key('slab-row-${_km(slab.distanceKm)}'),
+                dense: true,
+                contentPadding: EdgeInsets.zero,
+                title: Text(l10n.slabsUpTo(_km(slab.distanceKm))),
+                subtitle: Text(formatCurrency(slab.charge)),
+                trailing: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    IconButton(
+                      key: Key('slab-edit-${_km(slab.distanceKm)}'),
+                      icon: const Icon(Icons.edit_outlined, size: 20),
+                      tooltip: l10n.edit,
+                      onPressed: _saving
+                          ? null
+                          : () => _addOrEdit(existing: slab),
+                    ),
+                    IconButton(
+                      key: Key('slab-delete-${_km(slab.distanceKm)}'),
+                      icon: const Icon(Icons.delete_outline, size: 20),
+                      tooltip: l10n.delete,
+                      onPressed: _saving ? null : () => _delete(slab),
+                    ),
+                  ],
+                ),
+              ),
+            AppSpacing.v8,
             Text(
-              l10n.slabsNotSaved,
-              key: const Key('slabs-not-saved'),
-              style: TextStyle(color: theme.colorScheme.error, fontSize: 12.5),
+              l10n.slabsRangeNote,
+              style: TextStyle(
+                fontSize: 12,
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
             ),
             AppSpacing.v8,
-          ],
-          if (_slabs.isEmpty)
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 8),
-              child: Text(l10n.slabsNone),
-            ),
-          for (final slab in _slabs)
-            ListTile(
-              key: Key('slab-row-${_km(slab.distanceKm)}'),
-              dense: true,
-              contentPadding: EdgeInsets.zero,
-              title: Text(l10n.slabsUpTo(_km(slab.distanceKm))),
-              subtitle: Text(formatCurrency(slab.charge)),
-              trailing: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  IconButton(
-                    key: Key('slab-edit-${_km(slab.distanceKm)}'),
-                    icon: const Icon(Icons.edit_outlined, size: 20),
-                    tooltip: l10n.edit,
-                    onPressed: _saving
-                        ? null
-                        : () => _addOrEdit(existing: slab),
-                  ),
-                  IconButton(
-                    key: Key('slab-delete-${_km(slab.distanceKm)}'),
-                    icon: const Icon(Icons.delete_outline, size: 20),
-                    tooltip: l10n.delete,
-                    onPressed: _saving ? null : () => _delete(slab),
-                  ),
-                ],
-              ),
-            ),
-          AppSpacing.v8,
-          Text(
-            l10n.slabsRangeNote,
-            style: TextStyle(
-              fontSize: 12,
-              color: theme.colorScheme.onSurfaceVariant,
-            ),
-          ),
-          AppSpacing.v8,
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: [
-              OutlinedButton.icon(
-                key: const Key('slab-add'),
-                onPressed: _saving ? null : () => _addOrEdit(),
-                icon: const Icon(Icons.add),
-                label: Text(l10n.slabsAdd),
-              ),
-              if (_unsaved)
-                FilledButton(
-                  key: const Key('slabs-save-starter'),
-                  onPressed: _saving ? null : () => _persist(_slabs),
-                  child: Text(l10n.slabsSaveStarter),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                OutlinedButton.icon(
+                  key: const Key('slab-add'),
+                  onPressed: _saving ? null : () => _addOrEdit(),
+                  icon: const Icon(Icons.add),
+                  label: Text(l10n.slabsAdd),
                 ),
-            ],
-          ),
-        ],
+                if (_unsaved)
+                  FilledButton(
+                    key: const Key('slabs-save-starter'),
+                    onPressed: _saving ? null : () => _persist(_slabs),
+                    child: _saving
+                        ? const SubmissionButtonContent(label: 'Saving...')
+                        : Text(l10n.slabsSaveStarter),
+                  ),
+              ],
+            ),
+          ],
+        ),
       ),
     );
   }

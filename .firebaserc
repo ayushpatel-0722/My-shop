@@ -1,0 +1,7 @@
+{
+  "projects": {
+    "default": "myshop-8bd4d",
+    "uat": "myshop-8bd4d",
+    "prod": "mega-basket-hub"
+  }
+}

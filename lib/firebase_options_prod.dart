@@ -1,27 +1,12 @@
 // Firebase options for the **PROD** environment.
 //
-// ╔═══════════════════════════════════════════════════════════════════╗
-// ║  TODO: Replace ALL placeholder values below with real PROD       ║
-// ║  Firebase project credentials.                                   ║
-// ║                                                                  ║
-// ║  Steps:                                                          ║
-// ║  1. Create a new Firebase project for PROD in the Firebase       ║
-// ║     Console (https://console.firebase.google.com).               ║
-// ║  2. Register Android/iOS/Web apps in the PROD project.           ║
-// ║  3. Run: flutterfire configure --project=<PROD_PROJECT_ID>       ║
-// ║     and copy the generated values here.                          ║
-// ║  4. Download the PROD google-services.json and place it in       ║
-// ║     android/app/src/prod/google-services.json                    ║
-// ╚═══════════════════════════════════════════════════════════════════╝
+// Generated from Firebase project "mega-basket-hub".
 // ignore_for_file: type=lint
 import 'package:firebase_core/firebase_core.dart' show FirebaseOptions;
 import 'package:flutter/foundation.dart'
     show defaultTargetPlatform, kIsWeb, TargetPlatform;
 
-/// PROD [FirebaseOptions] — points to the **production** Firebase project.
-///
-/// **WARNING**: All values below are placeholders. The app will NOT connect
-/// to any real Firebase project until they are replaced.
+/// PROD [FirebaseOptions] — points to Firebase project **mega-basket-hub**.
 class ProdFirebaseOptions {
   static FirebaseOptions get currentPlatform {
     if (kIsWeb) {
@@ -48,57 +33,49 @@ class ProdFirebaseOptions {
     }
   }
 
-  // TODO: Replace with real PROD Firebase Web credentials.
   static const FirebaseOptions web = FirebaseOptions(
-    apiKey: 'PROD-WEB-API-KEY',
-    appId: '1:000000000000:web:0000000000000000',
-    messagingSenderId: '000000000000',
-    projectId: 'myshop-prod-REPLACE-ME',
-    authDomain: 'myshop-prod-REPLACE-ME.firebaseapp.com',
-    databaseURL: 'https://myshop-prod-REPLACE-ME-default-rtdb.firebaseio.com',
-    storageBucket: 'myshop-prod-REPLACE-ME.firebasestorage.app',
+    apiKey: 'AIzaSyB4lLNGZBubJ8OJ1pCDWZzqbIolZPd87LM',
+    appId: '1:123390474291:web:a8f24ef7e2ec59088d8b46',
+    messagingSenderId: '123390474291',
+    projectId: 'mega-basket-hub',
+    authDomain: 'mega-basket-hub.firebaseapp.com',
+    storageBucket: 'mega-basket-hub.firebasestorage.app',
+    measurementId: 'G-8DT49J32J3',
   );
 
-  // TODO: Replace with real PROD Firebase Android credentials.
   static const FirebaseOptions android = FirebaseOptions(
-    apiKey: 'PROD-ANDROID-API-KEY',
-    appId: '1:000000000000:android:0000000000000000',
-    messagingSenderId: '000000000000',
-    projectId: 'myshop-prod-REPLACE-ME',
-    databaseURL: 'https://myshop-prod-REPLACE-ME-default-rtdb.firebaseio.com',
-    storageBucket: 'myshop-prod-REPLACE-ME.firebasestorage.app',
+    apiKey: 'AIzaSyBdOr75Diq2htwd3J8xZKnT69FEVBsnCKg',
+    appId: '1:123390474291:android:5434169e2330f14e8d8b46',
+    messagingSenderId: '123390474291',
+    projectId: 'mega-basket-hub',
+    storageBucket: 'mega-basket-hub.firebasestorage.app',
   );
 
-  // TODO: Replace with real PROD Firebase iOS credentials.
   static const FirebaseOptions ios = FirebaseOptions(
-    apiKey: 'PROD-IOS-API-KEY',
-    appId: '1:000000000000:ios:0000000000000000',
-    messagingSenderId: '000000000000',
-    projectId: 'myshop-prod-REPLACE-ME',
-    databaseURL: 'https://myshop-prod-REPLACE-ME-default-rtdb.firebaseio.com',
-    storageBucket: 'myshop-prod-REPLACE-ME.firebasestorage.app',
-    iosBundleId: 'com.example.myshop',
+    apiKey: 'AIzaSyC2PDw95jpCHVE3MTAthDoIuLwRDztTvs4',
+    appId: '1:123390474291:ios:407416f592ca4e018d8b46',
+    messagingSenderId: '123390474291',
+    projectId: 'mega-basket-hub',
+    storageBucket: 'mega-basket-hub.firebasestorage.app',
+    iosBundleId: 'com.example.megabaskethub',
   );
 
-  // TODO: Replace with real PROD Firebase macOS credentials.
   static const FirebaseOptions macos = FirebaseOptions(
-    apiKey: 'PROD-MACOS-API-KEY',
-    appId: '1:000000000000:ios:0000000000000000',
-    messagingSenderId: '000000000000',
-    projectId: 'myshop-prod-REPLACE-ME',
-    databaseURL: 'https://myshop-prod-REPLACE-ME-default-rtdb.firebaseio.com',
-    storageBucket: 'myshop-prod-REPLACE-ME.firebasestorage.app',
-    iosBundleId: 'com.example.myshop',
+    apiKey: 'AIzaSyC2PDw95jpCHVE3MTAthDoIuLwRDztTvs4',
+    appId: '1:123390474291:ios:407416f592ca4e018d8b46',
+    messagingSenderId: '123390474291',
+    projectId: 'mega-basket-hub',
+    storageBucket: 'mega-basket-hub.firebasestorage.app',
+    iosBundleId: 'com.example.megabaskethub',
   );
 
-  // TODO: Replace with real PROD Firebase Windows credentials.
   static const FirebaseOptions windows = FirebaseOptions(
-    apiKey: 'PROD-WINDOWS-API-KEY',
-    appId: '1:000000000000:web:0000000000000000',
-    messagingSenderId: '000000000000',
-    projectId: 'myshop-prod-REPLACE-ME',
-    authDomain: 'myshop-prod-REPLACE-ME.firebaseapp.com',
-    databaseURL: 'https://myshop-prod-REPLACE-ME-default-rtdb.firebaseio.com',
-    storageBucket: 'myshop-prod-REPLACE-ME.firebasestorage.app',
+    apiKey: 'AIzaSyB4lLNGZBubJ8OJ1pCDWZzqbIolZPd87LM',
+    appId: '1:123390474291:web:60875053e034ef2a8d8b46',
+    messagingSenderId: '123390474291',
+    projectId: 'mega-basket-hub',
+    authDomain: 'mega-basket-hub.firebaseapp.com',
+    storageBucket: 'mega-basket-hub.firebasestorage.app',
+    measurementId: 'G-NWTS8GTGQT',
   );
 }

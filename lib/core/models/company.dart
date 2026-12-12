@@ -47,8 +47,12 @@ class Company {
   /// platform-set `max_products`; never changed by the shop. Null: no limit.
   final int? maxProducts;
 
+  /// Explicit `max_categories` set by the platform on custom shops; never
+  /// changed by the shop. Null: inherit from [plan] or matching plan.
+  final int? maxCategories;
+
   /// The subscription plan (`plan` field, set by the platform). When set, its
-  /// product limit is [maxProducts] whatever `max_products` says.
+  /// limits override stored numbers.
   final SubscriptionPlan? plan;
 
   /// The day the plan runs out (`plan_expired`, a calendar date, UTC
@@ -90,6 +94,7 @@ class Company {
     this.minOrderAmount = 0.0,
     this.defaultMinimumQuantity = 1,
     this.maxProducts,
+    this.maxCategories,
     this.plan,
     this.planExpiresOn,
     this.deliverySlabs = const [],
@@ -134,6 +139,13 @@ class Company {
     maxProducts:
         SubscriptionPlan.fromId(map['plan'])?.maxProducts ??
         _planLimit(map['max_products']),
+    maxCategories:
+        SubscriptionPlan.fromId(map['plan'])?.maxCategories ??
+        _planLimit(map['max_categories']) ??
+        SubscriptionPlan.matchingMaxProducts(
+          SubscriptionPlan.fromId(map['plan'])?.maxProducts ??
+              _planLimit(map['max_products']),
+        )?.maxCategories,
     plan: SubscriptionPlan.fromId(map['plan']),
     planExpiresOn: PlanExpiry.parse(map['plan_expired']),
     deliverySlabs: DeliverySlab.listFrom(map['deliverySlabs']),
@@ -262,6 +274,7 @@ class Company {
     double? minOrderAmount,
     int? defaultMinimumQuantity,
     int? maxProducts,
+    int? maxCategories,
     SubscriptionPlan? plan,
     DateTime? planExpiresOn,
     List<DeliverySlab>? deliverySlabs,
@@ -292,6 +305,7 @@ class Company {
     defaultMinimumQuantity:
         defaultMinimumQuantity ?? this.defaultMinimumQuantity,
     maxProducts: maxProducts ?? this.maxProducts,
+    maxCategories: maxCategories ?? this.maxCategories,
     plan: plan ?? this.plan,
     planExpiresOn: planExpiresOn ?? this.planExpiresOn,
     deliverySlabs: deliverySlabs ?? this.deliverySlabs,
@@ -308,6 +322,19 @@ class Company {
   String get bannerImage => bannerUrl.isNotEmpty
       ? bannerUrl
       : (profileImageUrl.isNotEmpty ? profileImageUrl : logoUrl);
+
+  /// Effective subscription plan resolved from [plan] or matching [maxProducts].
+  SubscriptionPlan? get effectivePlan =>
+      plan ?? SubscriptionPlan.matchingMaxProducts(maxProducts);
+
+  /// Effective published product limit: plan's limit takes precedence.
+  int? get effectiveMaxProducts => plan?.maxProducts ?? maxProducts;
+
+  /// Effective category limit: plan's limit, then explicit override, then matching plan.
+  int? get effectiveMaxCategories =>
+      plan?.maxCategories ??
+      maxCategories ??
+      SubscriptionPlan.matchingMaxProducts(effectiveMaxProducts)?.maxCategories;
 
   bool get allowsHomeDelivery => deliveryTypes.contains('home_delivery');
   bool get allowsSelfPickup => deliveryTypes.contains('self_pickup');

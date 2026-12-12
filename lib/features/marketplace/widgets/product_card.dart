@@ -8,6 +8,8 @@ import 'package:myshop/core/utils/favorite_actions.dart';
 import 'package:myshop/features/auth/widgets/auth_bottom_sheet.dart';
 import 'package:myshop/features/product/widgets/add_on_sheet.dart';
 
+import '../../../core/domain/product_pricing.dart';
+import '../../../core/domain/quantity_validator.dart';
 import '../../../core/models/company.dart';
 import '../../../core/models/product.dart';
 import '../../../core/utils/cart_notification.dart';
@@ -56,10 +58,8 @@ class _ProductCardState extends State<ProductCard> {
     final product = widget.product;
     final company = widget.company;
     final symbol = company?.currencySymbol ?? '₹';
-    final minQ = product.minimumQuantity > 0 ? product.minimumQuantity : 1;
     final soldOut =
-        !product.isInStock ||
-        (!product.isUnlimitedStock && product.stock < minQ);
+        !product.isInStock || !QuantityValidator.isProductAvailable(product);
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
     final isDesktop = context.isDesktop;
@@ -292,7 +292,7 @@ class _ProductCardState extends State<ProductCard> {
                       children: [
                         Expanded(
                           child: Text(
-                            '${product.unit} ${product.unitType}',
+                            ProductPricing.displayUnitLabel(product),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: TextStyle(
@@ -409,9 +409,9 @@ class _ProductCardState extends State<ProductCard> {
 
   Future<void> _doAddToCart(BuildContext context) async {
     final cart = context.read<CartCubit>();
-    final minQ = widget.product.minimumQuantity > 0
-        ? widget.product.minimumQuantity
-        : 1;
+    final minQ = ProductPricing.effectiveMinQty(
+      minQty: widget.product.minimumQuantity,
+    );
     final choice = await AddOnSheet.pick(
       context,
       product: widget.product,

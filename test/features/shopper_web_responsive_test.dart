@@ -318,7 +318,7 @@ void main() {
         expect(find.byType(WebHeader), findsOneWidget);
 
         // App brand / logo text is visible
-        expect(find.text('Bynora'), findsOneWidget);
+        expect(find.text('Mega Basket Hub'), findsOneWidget);
 
         // Desktop bottom navigation bar is hidden
         expect(find.byType(MarketplaceBottomNav), findsNothing);

@@ -1,9 +1,17 @@
+import 'dart:async';
+
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:myshop/core/constants/app_spacing.dart';
 import 'package:myshop/core/database/mock_app_repository.dart';
 import 'package:myshop/core/models/order.dart';
 import 'package:myshop/core/models/product.dart';
 import 'package:myshop/core/models/review.dart';
+import 'package:myshop/core/models/voucher.dart';
+import 'package:myshop/core/services/service_locator.dart';
+import 'package:myshop/core/widgets/modern_shimmer.dart';
+import 'package:myshop/core/widgets/store_voucher_card.dart';
 import 'package:myshop/features/checkout/cart/cart_cubit.dart';
 import 'package:myshop/features/marketplace/company_store/company_store_screen.dart';
 
@@ -351,4 +359,308 @@ void main() {
       expect(cardWidth, lessThanOrEqualTo(250.0));
     },
   );
+
+  group('Storefront Offers from this store section & StoreVoucherCard', () {
+    testWidgets(
+      'displays complete store-scoped voucher details without repeating shop name and copies code',
+      (tester) async {
+        String? copiedClipboard;
+        tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+          SystemChannels.platform,
+          (call) async {
+            if (call.method == 'Clipboard.setData') {
+              copiedClipboard = (call.arguments as Map?)?['text'] as String?;
+            }
+            return null;
+          },
+        );
+        addTearDown(
+          () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+            SystemChannels.platform,
+            null,
+          ),
+        );
+
+        await pumpStore(tester);
+
+        final offersSection = find.byKey(const Key('store-offers-section'));
+        expect(offersSection, findsOneWidget);
+        expect(find.text('Offers from this store'), findsOneWidget);
+
+        // Displays only GreenLeaf Organics' vouchers (FRESH20, FREESHIP), not TechTronics (TECH1000).
+        expect(
+          find.descendant(of: offersSection, matching: find.text('FRESH20')),
+          findsOneWidget,
+        );
+        expect(
+          find.descendant(of: offersSection, matching: find.text('FREESHIP')),
+          findsOneWidget,
+        );
+        expect(find.text('TECH1000'), findsNothing);
+
+        // Important: shop name MUST NOT be repeated inside individual voucher cards.
+        expect(
+          find.descendant(
+            of: offersSection,
+            matching: find.text('GreenLeaf Organics'),
+          ),
+          findsNothing,
+        );
+        expect(find.byKey(const Key('voucher-shop-v_1')), findsNothing);
+
+        // Complete voucher details shown cleanly.
+        expect(
+          find.descendant(of: offersSection, matching: find.text('20% OFF')),
+          findsOneWidget,
+        );
+        expect(
+          find.descendant(
+            of: offersSection,
+            matching: find.textContaining('Applies to:'),
+          ),
+          findsWidgets,
+        );
+        expect(
+          find.descendant(
+            of: offersSection,
+            matching: find.textContaining('Valid till '),
+          ),
+          findsWidgets,
+        );
+        expect(
+          find.descendant(
+            of: offersSection,
+            matching: find.text('Min order ₹100'),
+          ),
+          findsOneWidget,
+        );
+
+        // Copy Code copies exact code, shows toast, and updates button visual state.
+        final copyBtn = find.byKey(const Key('copy-voucher-v_1'));
+        expect(copyBtn, findsOneWidget);
+        await tester.tap(copyBtn);
+        await tester.pumpAndSettle();
+
+        expect(copiedClipboard, 'FRESH20');
+        expect(find.text('Coupon code copied!'), findsOneWidget);
+        expect(
+          find.descendant(of: copyBtn, matching: find.text('COPIED')),
+          findsOneWidget,
+        );
+      },
+    );
+
+    testWidgets(
+      'hides expired and inactive vouchers in storefront and shows empty state when none live',
+      (tester) async {
+        // Delete existing live vouchers for c_organic and add one expired + one inactive.
+        await repo.deleteVoucher('v_1', companyId: 'c_organic');
+        await repo.deleteVoucher('v_3', companyId: 'c_organic');
+        await repo.saveVoucher(
+          Voucher(
+            id: 'v_expired',
+            companyId: 'c_organic',
+            code: 'OLD20',
+            discountType: VoucherType.percentage,
+            discountValue: 20,
+            expiryDate: DateTime.now().subtract(const Duration(days: 2)),
+            isActive: true,
+          ),
+        );
+        await repo.saveVoucher(
+          Voucher(
+            id: 'v_inactive',
+            companyId: 'c_organic',
+            code: 'PAUSED10',
+            discountType: VoucherType.fixedAmount,
+            discountValue: 50,
+            expiryDate: DateTime.now().add(const Duration(days: 10)),
+            isActive: false,
+          ),
+        );
+
+        await pumpStore(tester);
+
+        expect(find.text('OLD20'), findsNothing);
+        expect(find.text('PAUSED10'), findsNothing);
+        expect(find.byKey(const Key('store-vouchers-empty')), findsOneWidget);
+        expect(find.text('No vouchers available right now.'), findsOneWidget);
+      },
+    );
+
+    testWidgets(
+      'StoreVoucherCard disables copying for expired, inactive, and limit-reached vouchers',
+      (tester) async {
+        var copiedCalls = 0;
+        final expired = Voucher(
+          id: 'v_exp',
+          companyId: 'c_organic',
+          code: 'EXPIRED50',
+          discountType: VoucherType.fixedAmount,
+          discountValue: 50,
+          expiryDate: DateTime.now().subtract(const Duration(days: 1)),
+          isActive: true,
+        );
+        final inactive = Voucher(
+          id: 'v_inact',
+          companyId: 'c_organic',
+          code: 'DISABLED10',
+          discountType: VoucherType.percentage,
+          discountValue: 10,
+          expiryDate: DateTime.now().add(const Duration(days: 5)),
+          isActive: false,
+        );
+
+        await pumpTestApp(
+          tester,
+          Scaffold(
+            body: Column(
+              children: [
+                StoreVoucherCard(
+                  voucher: expired,
+                  isCopied: false,
+                  showShopName: false,
+                  copyLabel: 'Copy Code',
+                  onCopied: () => copiedCalls++,
+                ),
+                AppSpacing.v12,
+                StoreVoucherCard(
+                  voucher: inactive,
+                  isCopied: false,
+                  showShopName: false,
+                  copyLabel: 'Copy Code',
+                  onCopied: () => copiedCalls++,
+                ),
+              ],
+            ),
+          ),
+        );
+
+        expect(find.text('Expired'), findsWidgets);
+        expect(find.text('Inactive'), findsWidgets);
+
+        await tester.tap(find.byKey(const Key('copy-voucher-v_exp')));
+        await tester.tap(find.byKey(const Key('copy-voucher-v_inact')));
+        await tester.pumpAndSettle();
+
+        expect(copiedCalls, 0);
+      },
+    );
+
+    testWidgets(
+      'handles loading, error + retry recovery cleanly via repository stream',
+      (tester) async {
+        tester.view.physicalSize = const Size(430, 6000);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(() {
+          tester.view.resetPhysicalSize();
+          tester.view.resetDevicePixelRatio();
+        });
+
+        final ctrl = StreamController<List<Voucher>>.broadcast();
+        addTearDown(ctrl.close);
+
+        final customRepo = _CustomVouchersRepo(
+          vouchersStreamFactory: (_) => ctrl.stream,
+        );
+        ServiceLocator.instance.repository = customRepo;
+
+        await tester.pumpWidget(
+          buildTestApp(
+            const CompanyStoreScreen(slug: 'greenleaf-organics'),
+            user: TestHarness.shopper,
+            size: const Size(430, 6000),
+          ),
+        );
+        // Pump past initial async store load without pumpAndSettle (which
+        // would wait indefinitely on the repeating shimmer skeleton).
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 50));
+
+        // Waiting -> skeleton shown under Offers from this store.
+        expect(find.byKey(const Key('store-offers-section')), findsOneWidget);
+        expect(find.byType(M3VoucherRailSkeleton), findsOneWidget);
+
+        // Error -> error card & Retry button shown.
+        ctrl.addError(Exception('Network error'));
+        await tester.pumpAndSettle();
+        expect(find.byKey(const Key('store-vouchers-error')), findsOneWidget);
+        expect(find.byKey(const Key('store-vouchers-retry')), findsOneWidget);
+
+        // Swap to live stream and tap Retry -> shows loading then recovers cleanly.
+        final retryCtrl = StreamController<List<Voucher>>.broadcast();
+        addTearDown(retryCtrl.close);
+        customRepo.vouchersStreamFactory = (_) => retryCtrl.stream;
+        await tester.tap(find.byKey(const Key('store-vouchers-retry')));
+        await tester.pump();
+
+        expect(find.byKey(const Key('store-vouchers-error')), findsNothing);
+        expect(find.byType(M3VoucherRailSkeleton), findsOneWidget);
+
+        retryCtrl.add([
+          Voucher(
+            id: 'v_retry',
+            companyId: 'c_organic',
+            code: 'RECOVER15',
+            discountType: VoucherType.percentage,
+            discountValue: 15,
+            expiryDate: DateTime.now().add(const Duration(days: 5)),
+          ),
+        ]);
+        await tester.pump();
+        await tester.pumpAndSettle();
+
+        expect(retryCtrl.hasListener, isTrue);
+        expect(tester.takeException(), isNull);
+        expect(find.byKey(const Key('store-offers-section')), findsOneWidget);
+        expect(find.byType(M3VoucherRailSkeleton), findsNothing);
+        expect(find.byKey(const Key('store-vouchers-empty')), findsNothing);
+        expect(find.byKey(const Key('store-vouchers-error')), findsNothing);
+        expect(find.byType(StoreVoucherCard), findsOneWidget);
+        expect(find.byKey(const Key('voucher-card-v_retry')), findsOneWidget);
+        expect(find.text('RECOVER15'), findsOneWidget);
+        expect(find.text('15% OFF'), findsOneWidget);
+      },
+    );
+
+    testWidgets(
+      'Storefront Offers section renders cleanly on 375px, 425px, 768px, and 1280px viewports',
+      (tester) async {
+        for (final width in [375.0, 425.0, 768.0, 1280.0]) {
+          tester.view.physicalSize = Size(width, 2000);
+          tester.view.devicePixelRatio = 1.0;
+
+          await pumpStore(tester, size: Size(width, 2000));
+          expect(tester.takeException(), isNull);
+          expect(find.byKey(const Key('store-offers-section')), findsOneWidget);
+          expect(find.text('FRESH20'), findsWidgets);
+          if (width >= 640) {
+            final firstRect = tester.getRect(
+              find.byKey(const Key('voucher-card-v_1')),
+            );
+            final secondRect = tester.getRect(
+              find.byKey(const Key('voucher-card-v_3')),
+            );
+            expect(firstRect.left, closeTo(16, 0.5));
+            expect(secondRect.right, closeTo(width - 16, 1.0));
+            expect(firstRect.height, closeTo(secondRect.height, 0.5));
+          }
+        }
+        tester.view.resetPhysicalSize();
+        tester.view.resetDevicePixelRatio();
+      },
+    );
+  });
+}
+
+class _CustomVouchersRepo extends MockAppRepository {
+  Stream<List<Voucher>> Function(String companyId) vouchersStreamFactory;
+
+  _CustomVouchersRepo({required this.vouchersStreamFactory});
+
+  @override
+  Stream<List<Voucher>> vouchers(
+    String companyId, {
+    bool includeHidden = false,
+  }) => vouchersStreamFactory(companyId);
 }

@@ -15,6 +15,7 @@ import '../../../core/services/service_locator.dart';
 import '../../../core/utils/responsive_extensions.dart';
 import '../../../core/widgets/modern_card.dart';
 import '../../../core/widgets/modern_shimmer.dart';
+import '../../../core/widgets/submission_loading_overlay.dart';
 import '../admin_shell.dart';
 
 /// Voucher engine — create, edit, pause and audit per-store coupon codes.
@@ -709,6 +710,7 @@ class _VoucherEditorSheetState extends State<_VoucherEditorSheet> {
   }
 
   Future<void> _save() async {
+    if (_saving) return;
     final result = const VoucherValidator().validate(
       code: _codeCtrl.text,
       discountType: _type,
@@ -775,12 +777,13 @@ class _VoucherEditorSheetState extends State<_VoucherEditorSheet> {
       );
     } catch (e) {
       if (!mounted) return;
-      setState(() => _saving = false);
       ScaffoldMessenger.of(context).showAppToast(
         SnackBar(
           content: Text(AppLocalizations.of(context).couldNotSaveVoucher('$e')),
         ),
       );
+    } finally {
+      if (mounted) setState(() => _saving = false);
     }
   }
 
@@ -788,214 +791,232 @@ class _VoucherEditorSheetState extends State<_VoucherEditorSheet> {
   Widget build(BuildContext context) {
     final bottom = MediaQuery.of(context).viewInsets.bottom;
 
-    return Padding(
-      padding: EdgeInsets.fromLTRB(20, 8, 20, bottom + 20),
-      child: SingleChildScrollView(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text(
-              _isEdit
-                  ? AppLocalizations.of(context).editVoucher2
-                  : AppLocalizations.of(context).createVoucher2,
-              style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-            ),
-            AppSpacing.v14,
-            TextField(
-              key: const Key('voucher-code-field'),
-              controller: _codeCtrl,
-              textCapitalization: TextCapitalization.characters,
-              decoration: InputDecoration(
-                labelText: AppLocalizations.of(context).code,
-                hintText: AppLocalizations.of(context).welcome20,
-                errorText: _errors['code'],
-                helperText: AppLocalizations.of(context).lettersAndNumbersOnly,
-              ),
-            ),
-            AppSpacing.v12,
-            DropdownButtonFormField<String>(
-              initialValue: _type,
-              decoration: InputDecoration(
-                labelText: AppLocalizations.of(context).discountType,
-              ),
-              items: [
-                for (final type in VoucherType.values)
-                  DropdownMenuItem<String>(
-                    value: type,
-                    child: Text(VoucherType.label(type)),
-                  ),
-              ],
-              onChanged: (v) => setState(() => _type = v ?? _type),
-            ),
-            if (_type != VoucherType.freeShipping) ...[
-              AppSpacing.v12,
-              TextField(
-                key: const Key('voucher-value-field'),
-                controller: _valueCtrl,
-                keyboardType: const TextInputType.numberWithOptions(
-                  decimal: true,
-                ),
-                decoration: InputDecoration(
-                  labelText: _type == VoucherType.percentage
-                      ? AppLocalizations.of(context).discount3
-                      : AppLocalizations.of(context).discountAmount,
-                  errorText: _errors['discountValue'],
-                ),
-              ),
-            ],
-            AppSpacing.v12,
-            TextField(
-              key: const Key('voucher-min-field'),
-              controller: _minCtrl,
-              keyboardType: const TextInputType.numberWithOptions(
-                decimal: true,
-              ),
-              decoration: InputDecoration(
-                labelText: AppLocalizations.of(context).minimumOrderAmount,
-                errorText: _errors['minOrderAmt'],
-              ),
-            ),
-            AppSpacing.v12,
-            Row(
+    return PopScope(
+      canPop: !_saving,
+      child: SubmissionLoadingOverlay(
+        overlayKey: const Key('voucher-saving-overlay'),
+        isLoading: _saving,
+        title: _isEdit ? 'Updating voucher...' : 'Creating voucher...',
+        subtitle: 'Please wait while we save this voucher.',
+        child: Padding(
+          padding: EdgeInsets.fromLTRB(20, 8, 20, bottom + 20),
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Expanded(
-                  child: TextField(
-                    key: const Key('voucher-per-user-field'),
-                    controller: _perUserCtrl,
-                    keyboardType: TextInputType.number,
-                    decoration: InputDecoration(
-                      labelText: AppLocalizations.of(context).perShopperLimit,
-                      errorText: _errors['perUserLimit'],
-                    ),
+                Text(
+                  _isEdit
+                      ? AppLocalizations.of(context).editVoucher2
+                      : AppLocalizations.of(context).createVoucher2,
+                  style: const TextStyle(
+                    fontSize: 18,
+                    fontWeight: FontWeight.bold,
                   ),
                 ),
-                AppSpacing.h12,
-                Expanded(
-                  child: TextField(
-                    key: const Key('voucher-max-uses-field'),
-                    controller: _maxUsesCtrl,
-                    keyboardType: TextInputType.number,
-                    decoration: InputDecoration(
-                      labelText: AppLocalizations.of(context).totalRedemptions,
-                      errorText: _errors['maxUses'],
-                    ),
+                AppSpacing.v14,
+                TextField(
+                  key: const Key('voucher-code-field'),
+                  controller: _codeCtrl,
+                  textCapitalization: TextCapitalization.characters,
+                  decoration: InputDecoration(
+                    labelText: AppLocalizations.of(context).code,
+                    hintText: AppLocalizations.of(context).welcome20,
+                    errorText: _errors['code'],
+                    helperText: AppLocalizations.of(context)
+                        .lettersAndNumbersOnly,
                   ),
                 ),
-              ],
-            ),
-            AppSpacing.v12,
-            DropdownButtonFormField<String>(
-              initialValue: _appliesTo,
-              decoration: InputDecoration(
-                labelText: AppLocalizations.of(context).appliesTo,
-              ),
-              items: [
-                for (final scope in VoucherScope.values)
-                  DropdownMenuItem<String>(
-                    value: scope,
-                    child: Text(VoucherScope.label(scope)),
+                AppSpacing.v12,
+                DropdownButtonFormField<String>(
+                  initialValue: _type,
+                  decoration: InputDecoration(
+                    labelText: AppLocalizations.of(context).discountType,
                   ),
-              ],
-              onChanged: (v) => setState(() => _appliesTo = v ?? _appliesTo),
-            ),
-            if (_appliesTo == VoucherScope.specificCategory)
-              _CategoryPicker(
-                key: const Key('voucher-category-picker'),
-                companyId: widget.companyId,
-                selected: _categoryIds,
-                error: _errors['categoryIds'],
-                onChanged: (ids) => setState(() {
-                  _categoryIds
-                    ..clear()
-                    ..addAll(ids);
-                }),
-              ),
-            if (_appliesTo == VoucherScope.specificProduct)
-              _ProductPicker(
-                key: const Key('voucher-product-picker'),
-                companyId: widget.companyId,
-                selected: _productIds,
-                error: _errors['productIds'],
-                onChanged: (ids) => setState(() {
-                  _productIds
-                    ..clear()
-                    ..addAll(ids);
-                }),
-              ),
-            AppSpacing.v8,
-            ListTile(
-              contentPadding: EdgeInsets.zero,
-              leading: const Icon(Icons.event),
-              title: Text(AppLocalizations.of(context).expiryDate),
-              subtitle: Text(
-                _expiryDate == null
-                    ? AppLocalizations.of(context).noExpiry
-                    : DateFormat(AppLocalizations.of(context).ddMmmYyyy)
-                          .format(_expiryDate!),
-              ),
-              trailing: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  if (_expiryDate != null)
-                    IconButton(
-                      icon: const Icon(Icons.clear),
-                      tooltip: AppLocalizations.of(context).noExpiry,
-                      onPressed: () => setState(() => _expiryDate = null),
+                  items: [
+                    for (final type in VoucherType.values)
+                      DropdownMenuItem<String>(
+                        value: type,
+                        child: Text(VoucherType.label(type)),
+                      ),
+                  ],
+                  onChanged: (v) => setState(() => _type = v ?? _type),
+                ),
+                if (_type != VoucherType.freeShipping) ...[
+                  AppSpacing.v12,
+                  TextField(
+                    key: const Key('voucher-value-field'),
+                    controller: _valueCtrl,
+                    keyboardType: const TextInputType.numberWithOptions(
+                      decimal: true,
                     ),
-                  TextButton(
-                    onPressed: _pickExpiry,
-                    child: Text(AppLocalizations.of(context).pick),
+                    decoration: InputDecoration(
+                      labelText: _type == VoucherType.percentage
+                          ? AppLocalizations.of(context).discount3
+                          : AppLocalizations.of(context).discountAmount,
+                      errorText: _errors['discountValue'],
+                    ),
                   ),
                 ],
-              ),
-            ),
-            if (_errors['expiryDate'] != null)
-              Padding(
-                padding: const EdgeInsets.only(left: 12),
-                child: Text(
-                  _errors['expiryDate']!,
-                  style: TextStyle(
-                    fontSize: 12,
-                    color: Theme.of(context).colorScheme.error,
+                AppSpacing.v12,
+                TextField(
+                  key: const Key('voucher-min-field'),
+                  controller: _minCtrl,
+                  keyboardType: const TextInputType.numberWithOptions(
+                    decimal: true,
+                  ),
+                  decoration: InputDecoration(
+                    labelText: AppLocalizations.of(context).minimumOrderAmount,
+                    errorText: _errors['minOrderAmt'],
                   ),
                 ),
-              ),
-            SwitchListTile(
-              contentPadding: EdgeInsets.zero,
-              title: Text(AppLocalizations.of(context).firstOrderOnly),
-              subtitle: Text(
-                AppLocalizations.of(context).onlyShoppersWithoutAPreviousOrder,
-              ),
-              value: _firstTimeOnly,
-              onChanged: (v) => setState(() => _firstTimeOnly = v),
-            ),
-            SwitchListTile(
-              contentPadding: EdgeInsets.zero,
-              title: Text(AppLocalizations.of(context).active),
-              subtitle: Text(
-                AppLocalizations.of(context).pauseInsteadOfDeletingACampaign,
-              ),
-              value: _isActive,
-              onChanged: (v) => setState(() => _isActive = v),
-            ),
-            AppSpacing.v12,
-            FilledButton(
-              key: const Key('voucher-save-button'),
-              onPressed: _saving ? null : _save,
-              child: _saving
-                  ? const SizedBox(
-                      height: 18,
-                      width: 18,
-                      child: CircularProgressIndicator(strokeWidth: 2),
-                    )
-                  : Text(
-                      _isEdit
-                          ? AppLocalizations.of(context).saveChanges2
-                          : AppLocalizations.of(context).createVoucher,
+                AppSpacing.v12,
+                Row(
+                  children: [
+                    Expanded(
+                      child: TextField(
+                        key: const Key('voucher-per-user-field'),
+                        controller: _perUserCtrl,
+                        keyboardType: TextInputType.number,
+                        decoration: InputDecoration(
+                          labelText: AppLocalizations.of(context)
+                              .perShopperLimit,
+                          errorText: _errors['perUserLimit'],
+                        ),
+                      ),
                     ),
+                    AppSpacing.h12,
+                    Expanded(
+                      child: TextField(
+                        key: const Key('voucher-max-uses-field'),
+                        controller: _maxUsesCtrl,
+                        keyboardType: TextInputType.number,
+                        decoration: InputDecoration(
+                          labelText: AppLocalizations.of(context)
+                              .totalRedemptions,
+                          errorText: _errors['maxUses'],
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                AppSpacing.v12,
+                DropdownButtonFormField<String>(
+                  initialValue: _appliesTo,
+                  decoration: InputDecoration(
+                    labelText: AppLocalizations.of(context).appliesTo,
+                  ),
+                  items: [
+                    for (final scope in VoucherScope.values)
+                      DropdownMenuItem<String>(
+                        value: scope,
+                        child: Text(VoucherScope.label(scope)),
+                      ),
+                  ],
+                  onChanged: (v) =>
+                      setState(() => _appliesTo = v ?? _appliesTo),
+                ),
+                if (_appliesTo == VoucherScope.specificCategory)
+                  _CategoryPicker(
+                    key: const Key('voucher-category-picker'),
+                    companyId: widget.companyId,
+                    selected: _categoryIds,
+                    error: _errors['categoryIds'],
+                    onChanged: (ids) => setState(() {
+                      _categoryIds
+                        ..clear()
+                        ..addAll(ids);
+                    }),
+                  ),
+                if (_appliesTo == VoucherScope.specificProduct)
+                  _ProductPicker(
+                    key: const Key('voucher-product-picker'),
+                    companyId: widget.companyId,
+                    selected: _productIds,
+                    error: _errors['productIds'],
+                    onChanged: (ids) => setState(() {
+                      _productIds
+                        ..clear()
+                        ..addAll(ids);
+                    }),
+                  ),
+                AppSpacing.v8,
+                ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  leading: const Icon(Icons.event),
+                  title: Text(AppLocalizations.of(context).expiryDate),
+                  subtitle: Text(
+                    _expiryDate == null
+                        ? AppLocalizations.of(context).noExpiry
+                        : DateFormat(AppLocalizations.of(context).ddMmmYyyy)
+                              .format(_expiryDate!),
+                  ),
+                  trailing: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      if (_expiryDate != null)
+                        IconButton(
+                          icon: const Icon(Icons.clear),
+                          tooltip: AppLocalizations.of(context).noExpiry,
+                          onPressed: () => setState(() => _expiryDate = null),
+                        ),
+                      TextButton(
+                        onPressed: _pickExpiry,
+                        child: Text(AppLocalizations.of(context).pick),
+                      ),
+                    ],
+                  ),
+                ),
+                if (_errors['expiryDate'] != null)
+                  Padding(
+                    padding: const EdgeInsets.only(left: 12),
+                    child: Text(
+                      _errors['expiryDate']!,
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: Theme.of(context).colorScheme.error,
+                      ),
+                    ),
+                  ),
+                SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: Text(AppLocalizations.of(context).firstOrderOnly),
+                  subtitle: Text(
+                    AppLocalizations.of(context)
+                        .onlyShoppersWithoutAPreviousOrder,
+                  ),
+                  value: _firstTimeOnly,
+                  onChanged: (v) => setState(() => _firstTimeOnly = v),
+                ),
+                SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: Text(AppLocalizations.of(context).active),
+                  subtitle: Text(
+                    AppLocalizations.of(context)
+                        .pauseInsteadOfDeletingACampaign,
+                  ),
+                  value: _isActive,
+                  onChanged: (v) => setState(() => _isActive = v),
+                ),
+                AppSpacing.v12,
+                FilledButton(
+                  key: const Key('voucher-save-button'),
+                  onPressed: _saving ? null : _save,
+                  child: _saving
+                      ? SubmissionButtonContent(
+                          label: _isEdit
+                              ? 'Updating voucher...'
+                              : 'Creating voucher...',
+                        )
+                      : Text(
+                          _isEdit
+                              ? AppLocalizations.of(context).saveChanges2
+                              : AppLocalizations.of(context).createVoucher,
+                        ),
+                ),
+              ],
             ),
-          ],
+          ),
         ),
       ),
     );

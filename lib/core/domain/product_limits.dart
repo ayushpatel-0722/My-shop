@@ -5,7 +5,7 @@ import '../models/product.dart';
 /// The plan gives one number, `max_products`:
 /// - at most [maxProducts] products can be **published** (visible to shoppers);
 /// - the shop may hold up to [totalCap] products altogether, i.e. the plan
-///   number plus [extraPercent]% of it, the extra ones staying unpublished.
+///   number plus [extraUnpublished] (fixed at 5) unpublished products.
 ///
 /// Pure logic with no Firebase in it: the Add / Edit Product form, the
 /// repositories and the tests all use it (the Cloud Function in
@@ -13,18 +13,18 @@ import '../models/product.dart';
 class ProductLimits {
   const ProductLimits(this.maxProducts);
 
-  /// Share of the plan number that may be added as unpublished products.
-  static const extraPercent = 20;
+  /// Extra unpublished products allowed beyond every plan's published limit.
+  static const extraUnpublished = 5;
 
   /// The plan's `max_products`; null when the shop has no limit set.
   final int? maxProducts;
 
   bool get hasLimit => maxProducts != null;
 
-  /// Plan number + 20% (whole products, rounded down): 50 -> 60.
+  /// Plan's published limit + 5 unpublished allowance (e.g. 30 -> 35).
   int? get totalCap {
     final max = maxProducts;
-    return max == null ? null : max + (max * extraPercent) ~/ 100;
+    return max == null ? null : max + extraUnpublished;
   }
 
   /// Decides a save. [others] are the shop's other products (the one being

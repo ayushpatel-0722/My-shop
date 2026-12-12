@@ -39,7 +39,7 @@ void main() {
       await tester.pumpWidget(buildTestApp(const SplashScreen(), user: null));
 
       // Verify branded texts and elements
-      expect(find.text('Bynora'), findsOneWidget);
+      expect(find.text('Mega Basket Hub'), findsOneWidget);
       expect(find.text('Smart Shopping, Delivered Fresh'), findsOneWidget);
 
       await tester.pump(const Duration(milliseconds: 600));
@@ -70,7 +70,7 @@ void main() {
         ),
       );
 
-      expect(find.text('Bynora'), findsOneWidget);
+      expect(find.text('Mega Basket Hub'), findsOneWidget);
 
       // Advance past consistent 5-second branding duration (5000ms)
       await tester.pump(const Duration(milliseconds: 5100));

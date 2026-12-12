@@ -103,7 +103,7 @@ abstract class AppLocalizations {
   /// No description provided for @appTitle.
   ///
   /// In en, this message translates to:
-  /// **'Bynora'**
+  /// **'Mega Basket Hub'**
   String get appTitle;
 
   /// No description provided for @appSubtitle.
@@ -3572,7 +3572,7 @@ abstract class AppLocalizations {
   /// No description provided for @welcomeToBazaar.
   ///
   /// In en, this message translates to:
-  /// **'Welcome to Bynora'**
+  /// **'Welcome to Mega Basket Hub'**
   String get welcomeToBazaar;
 
   /// No description provided for @wordDocx.
@@ -9101,6 +9101,18 @@ abstract class AppLocalizations {
   /// **'You have reached the maximum of {cap} products allowed on your current plan.\n\nTo add more products, upgrade your plan or delete products you no longer need to free up space.'**
   String productCreateLimitBody(int cap);
 
+  /// No description provided for @categoryCreateLimitTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Category limit reached'**
+  String get categoryCreateLimitTitle;
+
+  /// No description provided for @categoryCreateLimitBody.
+  ///
+  /// In en, this message translates to:
+  /// **'You have reached the maximum of {cap} categories allowed on your current plan.\n\nTo add more categories, upgrade your plan or delete categories you no longer need to free up space.'**
+  String categoryCreateLimitBody(int cap);
+
   /// No description provided for @productLimitClose.
   ///
   /// In en, this message translates to:
@@ -9158,7 +9170,7 @@ abstract class AppLocalizations {
   /// No description provided for @subscriptionRulesNote.
   ///
   /// In en, this message translates to:
-  /// **'You can publish up to {max} products. You can create up to {cap} in total; the extra ones stay unpublished. To raise these limits, contact support to upgrade your plan.'**
+  /// **'You can publish up to {max} products. You can create up to {cap} in total (5 extra unpublished). To raise these limits, contact support to upgrade your plan.'**
   String subscriptionRulesNote(int max, int cap);
 
   /// No description provided for @productLimitSaveUnpublished.
@@ -9224,8 +9236,8 @@ abstract class AppLocalizations {
   /// No description provided for @planCreateFeature.
   ///
   /// In en, this message translates to:
-  /// **'Keep up to {count} products in total (extra ones stay unpublished)'**
-  String planCreateFeature(int count);
+  /// **'Keep up to {count} products in total ({extra} extra products can remain unpublished)'**
+  String planCreateFeature(int count, int extra);
 
   /// No description provided for @planCategoriesFeature.
   ///
@@ -10036,6 +10048,78 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Please log in to view your notifications.'**
   String get loginToViewNotifications;
+
+  /// No description provided for @comingSoonBadge.
+  ///
+  /// In en, this message translates to:
+  /// **'COMING SOON'**
+  String get comingSoonBadge;
+
+  /// No description provided for @comingSoonHeadline.
+  ///
+  /// In en, this message translates to:
+  /// **'Fresh Stores Launching Soon!'**
+  String get comingSoonHeadline;
+
+  /// No description provided for @comingSoonDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'We are onboarding trusted local merchants and stocking fresh essentials on Mega Basket Hub. Check back soon or partner with us to launch your storefront.'**
+  String get comingSoonDescription;
+
+  /// No description provided for @comingSoonFeatureVerified.
+  ///
+  /// In en, this message translates to:
+  /// **'Verified Local Stores'**
+  String get comingSoonFeatureVerified;
+
+  /// No description provided for @comingSoonFeatureVerifiedDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Curated quality from neighborhood sellers'**
+  String get comingSoonFeatureVerifiedDesc;
+
+  /// No description provided for @comingSoonFeatureDeals.
+  ///
+  /// In en, this message translates to:
+  /// **'Exclusive Store Deals'**
+  String get comingSoonFeatureDeals;
+
+  /// No description provided for @comingSoonFeatureDealsDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Vouchers and bulk savings on every basket'**
+  String get comingSoonFeatureDealsDesc;
+
+  /// No description provided for @comingSoonFeatureDelivery.
+  ///
+  /// In en, this message translates to:
+  /// **'Fast Local Delivery'**
+  String get comingSoonFeatureDelivery;
+
+  /// No description provided for @comingSoonFeatureDeliveryDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Reliable dispatch as stores go live'**
+  String get comingSoonFeatureDeliveryDesc;
+
+  /// No description provided for @comingSoonCheckAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'Check Again'**
+  String get comingSoonCheckAgain;
+
+  /// No description provided for @comingSoonOpenShop.
+  ///
+  /// In en, this message translates to:
+  /// **'Open Your Shop'**
+  String get comingSoonOpenShop;
+
+  /// No description provided for @comingSoonRefreshedNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Refreshing available stores...'**
+  String get comingSoonRefreshedNote;
 }
 
 class _AppLocalizationsDelegate

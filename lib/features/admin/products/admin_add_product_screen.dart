@@ -11,6 +11,7 @@ import '../../../app/theme/app_theme.dart';
 import '../../../core/config/environment.dart';
 import '../../../core/domain/addon_rules.dart';
 import '../../../core/domain/product_limits.dart';
+import '../../../core/domain/product_pricing.dart';
 import '../../../core/models/product.dart';
 import '../../../core/models/product_addon.dart';
 import '../../../core/services/admin_company_name.dart';
@@ -22,10 +23,12 @@ import '../../../core/widgets/app_toast.dart';
 import '../../../core/widgets/modern_button.dart';
 import '../../../core/widgets/modern_card.dart';
 import '../../../core/widgets/product_image_manager.dart';
+import '../../../core/widgets/submission_loading_overlay.dart';
 import '../../reviews/widgets/product_reviews_list.dart';
 import '../qr/widgets/entity_qr_dialog.dart';
 import 'widgets/addons_editor.dart';
 import 'widgets/plan_limit_dialog.dart';
+import 'widgets/quantity_discount_tiers_editor.dart';
 import 'widgets/structured_content_editors.dart';
 
 /// Full-screen form for creating and editing a Product with Dynamic Variant Generation.
@@ -70,8 +73,7 @@ class _AdminAddProductScreenState extends State<AdminAddProductScreen> {
   final _discountPriceCtrl = TextEditingController();
   final _baseSkuCtrl = TextEditingController();
   final _colorCtrl = TextEditingController();
-  final _unitCtrl = TextEditingController(text: '1');
-  final _unitTypeCtrl = TextEditingController(text: 'pieces');
+  final _unitTypeCtrl = TextEditingController(text: 'Unit');
   final _stockCtrl = TextEditingController(text: '10');
   final _minQtyCtrl = TextEditingController(text: '1');
 
@@ -85,6 +87,9 @@ class _AdminAddProductScreenState extends State<AdminAddProductScreen> {
   // Add-ons: optional extras sold with the product, and how they are chosen.
   List<ProductAddOn> _addOns = <ProductAddOn>[];
   String _addOnSelection = AddOnSelectionType.checkbox;
+  List<ProductDiscountTier> _discountTiers = <ProductDiscountTier>[];
+  DiscountTierValidationResult _discountTierValidation =
+      const DiscountTierValidationResult.valid();
 
   // Step 5: Specifications & Policies Controllers
   final List<MapEntry<TextEditingController, TextEditingController>>
@@ -94,39 +99,25 @@ class _AdminAddProductScreenState extends State<AdminAddProductScreen> {
   // Form State
   String _companyId = '';
   String _companyName = '';
-  String _measurementType =
-      'quantity_based'; // 'quantity_based' | 'weight_based'
   bool _isRecommended = false;
   bool _isPublished = true;
   bool _isSaving = false;
+  bool _awaitingLimitPrompt = false;
   bool _isLoadingProduct = false;
   String? _loadedProductId;
 
   bool get isEditMode => widget.product != null || widget.productId != null;
 
-  static const List<String> _weightUnitTypes = ['kg', 'g', 'mg', 'lb'];
-  static const List<String> _quantityUnitTypes = [
-    'pieces',
-    'box',
-    'pack',
-    'bottle',
-    'unit',
-  ];
-
-  List<String> get _currentUnitTypes => _measurementType == 'weight_based'
-      ? _weightUnitTypes
-      : _quantityUnitTypes;
+  static const List<String> _quantityUnitTypes = CartUnit.quantityUnitTypes;
 
   /// Check whether all prerequisite primary product data is entered to enable variant configuration.
   bool get _isVariantSectionEnabled {
     final hasName = _nameCtrl.text.trim().isNotEmpty;
     final price = double.tryParse(_priceCtrl.text.trim()) ?? 0;
     final hasPrice = price > 0;
-    final unit = double.tryParse(_unitCtrl.text.trim()) ?? 0;
-    final hasUnit = unit > 0;
     final hasSku = _baseSkuCtrl.text.trim().isNotEmpty;
 
-    return hasName && hasPrice && hasUnit && hasSku;
+    return hasName && hasPrice && hasSku;
   }
 
   /// List of missing required fields before variant configuration can be unlocked.
@@ -137,8 +128,6 @@ class _AdminAddProductScreenState extends State<AdminAddProductScreen> {
     }
     final price = double.tryParse(_priceCtrl.text.trim()) ?? 0;
     if (price <= 0) missing.add(AppLocalizations.of(context).baseMrpPrice);
-    final unit = double.tryParse(_unitCtrl.text.trim()) ?? 0;
-    if (unit <= 0) missing.add(AppLocalizations.of(context).baseUnitValue);
     if (_baseSkuCtrl.text.trim().isEmpty) {
       missing.add(AppLocalizations.of(context).baseSku);
     }
@@ -260,10 +249,10 @@ class _AdminAddProductScreenState extends State<AdminAddProductScreen> {
               ? p.discountAmt.toInt().toString()
               : p.discountAmt.toString())
         : '';
-    _unitCtrl.text = p.unit == p.unit.roundToDouble()
-        ? p.unit.toInt().toString()
-        : p.unit.toString();
-    _unitTypeCtrl.text = p.unitType.isNotEmpty ? p.unitType : 'pieces';
+    final formattedUnit = CartUnit.formatUnitType(p.unitType);
+    _unitTypeCtrl.text = _quantityUnitTypes.contains(formattedUnit)
+        ? formattedUnit
+        : 'Unit';
     _stockCtrl.text = p.stockQty.toString();
     _minQtyCtrl.text = (p.minimumQuantity > 0 ? p.minimumQuantity : 1)
         .toString();
@@ -276,7 +265,6 @@ class _AdminAddProductScreenState extends State<AdminAddProductScreen> {
       _stockMode = 'specific';
     }
 
-    _measurementType = p.type.isNotEmpty ? p.type : 'quantity_based';
     _isRecommended = p.isRecommended;
     _isPublished = p.isPublished;
     _policyCtrl.text = p.policy;
@@ -298,6 +286,12 @@ class _AdminAddProductScreenState extends State<AdminAddProductScreen> {
 
     _addOns = List<ProductAddOn>.of(p.addOns);
     _addOnSelection = AddOnSelectionType.normalize(p.addOnSelection);
+    _discountTiers = List<ProductDiscountTier>.of(p.discountTiers);
+    _discountTierValidation = ProductPricing.validateDiscountTiers(
+      baseOriginalPrice: p.amount,
+      baseSellingPrice: p.discountAmt,
+      tiers: _discountTiers,
+    );
 
     for (final entry in _specControllers) {
       entry.key.dispose();
@@ -357,7 +351,6 @@ class _AdminAddProductScreenState extends State<AdminAddProductScreen> {
     _discountPriceCtrl.dispose();
     _baseSkuCtrl.dispose();
     _colorCtrl.dispose();
-    _unitCtrl.dispose();
     _unitTypeCtrl.dispose();
     _stockCtrl.dispose();
     _minQtyCtrl.dispose();
@@ -373,8 +366,8 @@ class _AdminAddProductScreenState extends State<AdminAddProductScreen> {
 
   /// Dynamic synchronization when the base product unit type is changed.
   void _syncUnitTypeToVariantsAndOptions(String newUnitType) {
-    final oldUnit = _unitTypeCtrl.text.trim().toLowerCase();
-    final cleanNewUnit = newUnitType.trim().toLowerCase();
+    final oldUnit = _unitTypeCtrl.text.trim();
+    final cleanNewUnit = CartUnit.formatUnitType(newUnitType);
     if (oldUnit == cleanNewUnit &&
         _variants.every((v) => v.unitType == cleanNewUnit)) {
       return;
@@ -388,7 +381,8 @@ class _AdminAddProductScreenState extends State<AdminAddProductScreen> {
         final v = _variants[i];
         final updatedAttrs = Map<String, String>.from(v.attributes);
         updatedAttrs.forEach((k, val) {
-          if (oldUnit.isNotEmpty && val.toLowerCase().contains(oldUnit)) {
+          if (oldUnit.isNotEmpty &&
+              val.toLowerCase().contains(oldUnit.toLowerCase())) {
             updatedAttrs[k] = val.replaceAll(
               RegExp(oldUnit, caseSensitive: false),
               cleanNewUnit,
@@ -398,19 +392,22 @@ class _AdminAddProductScreenState extends State<AdminAddProductScreen> {
 
         String updatedTitle = v.title;
         if (oldUnit.isNotEmpty &&
-            updatedTitle.toLowerCase().contains(oldUnit)) {
+            updatedTitle.toLowerCase().contains(oldUnit.toLowerCase())) {
           updatedTitle = updatedTitle.replaceAll(
             RegExp(oldUnit, caseSensitive: false),
             cleanNewUnit,
           );
-        } else if (!updatedTitle.toLowerCase().contains(cleanNewUnit) &&
-            v.unitValue > 0) {
-          updatedTitle =
-              '${v.unitValue == v.unitValue.roundToDouble() ? v.unitValue.toInt() : v.unitValue} $cleanNewUnit${v.color.isNotEmpty ? " / ${v.color}" : ""}';
+        } else if (!updatedTitle.toLowerCase().contains(
+          cleanNewUnit.toLowerCase(),
+        )) {
+          updatedTitle = v.color.isNotEmpty
+              ? '$cleanNewUnit / ${v.color}'
+              : cleanNewUnit;
         }
 
         _variants[i] = v.copyWith(
           unitType: cleanNewUnit,
+          unitValue: 1.0,
           title: updatedTitle,
           attributes: updatedAttrs,
         );
@@ -420,7 +417,8 @@ class _AdminAddProductScreenState extends State<AdminAddProductScreen> {
       for (int i = 0; i < _options.length; i++) {
         final opt = _options[i];
         final updatedValues = opt.values.map((val) {
-          if (oldUnit.isNotEmpty && val.toLowerCase().contains(oldUnit)) {
+          if (oldUnit.isNotEmpty &&
+              val.toLowerCase().contains(oldUnit.toLowerCase())) {
             return val.replaceAll(
               RegExp(oldUnit, caseSensitive: false),
               cleanNewUnit,
@@ -431,15 +429,12 @@ class _AdminAddProductScreenState extends State<AdminAddProductScreen> {
 
         String updatedName = opt.name;
         if (oldUnit.isNotEmpty &&
-            (updatedName.toLowerCase() == oldUnit ||
-                (updatedName.toLowerCase() == 'box' && cleanNewUnit != 'box') ||
+            (updatedName.toLowerCase() == oldUnit.toLowerCase() ||
+                (updatedName.toLowerCase() == 'box' &&
+                    cleanNewUnit.toLowerCase() != 'box') ||
                 (updatedName.toLowerCase() == 'pack' &&
-                    cleanNewUnit != 'pack') ||
-                (updatedName.toLowerCase() == 'weight' &&
-                    _measurementType != 'weight_based'))) {
-          updatedName = _measurementType == 'weight_based'
-              ? AppLocalizations.of(context).weight
-              : AppLocalizations.of(context).quantity;
+                    cleanNewUnit.toLowerCase() != 'pack'))) {
+          updatedName = AppLocalizations.of(context).quantity;
         }
 
         _options[i] = ProductOption(name: updatedName, values: updatedValues);
@@ -453,21 +448,26 @@ class _AdminAddProductScreenState extends State<AdminAddProductScreen> {
     String currentUnit,
   ) {
     final chips = <Widget>[];
+    final formattedUnit = CartUnit.formatUnitType(currentUnit);
+    final unitKey = formattedUnit.toLowerCase();
 
-    // 1. Unit/Dimension templates strictly tailored to currentUnit
-    if (currentUnit == 'pieces' || currentUnit == 'unit') {
+    // 1. Unit/Dimension templates tailored to the quantity unit type
+    if (unitKey == 'pieces' || unitKey == 'unit') {
       chips.add(
         ActionChip(
           label: Text(
-            AppLocalizations.of(
-              context,
-            ).quantity12510(currentUnit, currentUnit, currentUnit, currentUnit),
+            AppLocalizations.of(context).quantity12510(
+              formattedUnit,
+              formattedUnit,
+              formattedUnit,
+              formattedUnit,
+            ),
             style: const TextStyle(fontSize: 11),
           ),
           onPressed: () {
             nameCtrl.text = AppLocalizations.of(context).quantity;
             valuesCtrl.text =
-                '1 $currentUnit, 2 $currentUnit, 5 $currentUnit, 10 $currentUnit';
+                '1 $formattedUnit, 2 $formattedUnit, 5 $formattedUnit, 10 $formattedUnit';
           },
         ),
       );
@@ -475,12 +475,13 @@ class _AdminAddProductScreenState extends State<AdminAddProductScreen> {
         ActionChip(
           label: Text(
             AppLocalizations.of(context)
-                .quantity246(currentUnit, currentUnit, currentUnit),
+                .quantity246(formattedUnit, formattedUnit, formattedUnit),
             style: const TextStyle(fontSize: 11),
           ),
           onPressed: () {
             nameCtrl.text = AppLocalizations.of(context).quantity;
-            valuesCtrl.text = '2 $currentUnit, 4 $currentUnit, 6 $currentUnit';
+            valuesCtrl.text =
+                '2 $formattedUnit, 4 $formattedUnit, 6 $formattedUnit';
           },
         ),
       );
@@ -496,96 +497,7 @@ class _AdminAddProductScreenState extends State<AdminAddProductScreen> {
           },
         ),
       );
-    } else if (currentUnit == 'kg') {
-      chips.add(
-        ActionChip(
-          label: Text(
-            AppLocalizations.of(context).weight1kg2kg5kg10kg,
-            style: const TextStyle(fontSize: 11),
-          ),
-          onPressed: () {
-            nameCtrl.text = AppLocalizations.of(context).weight;
-            valuesCtrl.text = AppLocalizations.of(context).msg1kg2kg5kg10kg;
-          },
-        ),
-      );
-      chips.add(
-        ActionChip(
-          label: Text(
-            AppLocalizations.of(context).weight500g1kg2kg5kg,
-            style: const TextStyle(fontSize: 11),
-          ),
-          onPressed: () {
-            nameCtrl.text = AppLocalizations.of(context).weight;
-            valuesCtrl.text = AppLocalizations.of(context).msg500g1kg2kg5kg;
-          },
-        ),
-      );
-      chips.add(
-        ActionChip(
-          label: Text(
-            AppLocalizations.of(context).weight250g500g1kg,
-            style: const TextStyle(fontSize: 11),
-          ),
-          onPressed: () {
-            nameCtrl.text = AppLocalizations.of(context).weight;
-            valuesCtrl.text = AppLocalizations.of(context).msg250g500g1kg;
-          },
-        ),
-      );
-    } else if (currentUnit == 'g') {
-      chips.add(
-        ActionChip(
-          label: Text(
-            AppLocalizations.of(context).weight50g100g250g500g,
-            style: const TextStyle(fontSize: 11),
-          ),
-          onPressed: () {
-            nameCtrl.text = AppLocalizations.of(context).weight;
-            valuesCtrl.text = '50g, 100g, 250g, 500g';
-          },
-        ),
-      );
-      chips.add(
-        ActionChip(
-          label: Text(
-            AppLocalizations.of(context).weight100g200g500g1000g,
-            style: const TextStyle(fontSize: 11),
-          ),
-          onPressed: () {
-            nameCtrl.text = AppLocalizations.of(context).weight;
-            valuesCtrl.text = '100g, 200g, 500g, 1000g';
-          },
-        ),
-      );
-    } else if (currentUnit == 'mg') {
-      chips.add(
-        ActionChip(
-          label: Text(
-            AppLocalizations.of(context).weight50mg100mg250mg500mg,
-            style: const TextStyle(fontSize: 11),
-          ),
-          onPressed: () {
-            nameCtrl.text = AppLocalizations.of(context).weight;
-            valuesCtrl.text = AppLocalizations.of(context)
-                .msg50mg100mg250mg500mg;
-          },
-        ),
-      );
-    } else if (currentUnit == 'lb') {
-      chips.add(
-        ActionChip(
-          label: Text(
-            AppLocalizations.of(context).weight1lb2lb5lb10lb,
-            style: const TextStyle(fontSize: 11),
-          ),
-          onPressed: () {
-            nameCtrl.text = AppLocalizations.of(context).weight;
-            valuesCtrl.text = AppLocalizations.of(context).msg1lb2lb5lb10lb;
-          },
-        ),
-      );
-    } else if (currentUnit == 'box') {
+    } else if (unitKey == 'box') {
       chips.add(
         ActionChip(
           label: Text(
@@ -599,7 +511,7 @@ class _AdminAddProductScreenState extends State<AdminAddProductScreen> {
           },
         ),
       );
-    } else if (currentUnit == 'pack') {
+    } else if (unitKey == 'pack') {
       chips.add(
         ActionChip(
           label: Text(
@@ -613,7 +525,7 @@ class _AdminAddProductScreenState extends State<AdminAddProductScreen> {
           },
         ),
       );
-    } else if (currentUnit == 'bottle') {
+    } else if (unitKey == 'bottle') {
       chips.add(
         ActionChip(
           label: Text(
@@ -678,9 +590,9 @@ class _AdminAddProductScreenState extends State<AdminAddProductScreen> {
 
     final nameCtrl = TextEditingController();
     final valuesCtrl = TextEditingController();
-    final currentUnit = _unitTypeCtrl.text.trim().toLowerCase().isNotEmpty
-        ? _unitTypeCtrl.text.trim().toLowerCase()
-        : (_measurementType == 'weight_based' ? 'kg' : 'pieces');
+    final currentUnit = CartUnit.formatUnitType(
+      _unitTypeCtrl.text.trim().isNotEmpty ? _unitTypeCtrl.text : 'Unit',
+    );
 
     showDialog(
       context: context,
@@ -849,287 +761,11 @@ class _AdminAddProductScreenState extends State<AdminAddProductScreen> {
     setState(() => _options.removeAt(index));
   }
 
-  /// Converts a quantity and unit string into a standard canonical dimension.
-  /// Standard canonical dimensions:
-  /// - Weight: grams (g)
-  /// - Volume: milliliters (ml)
-  /// - Quantity/Count: count (pcs)
-  double? _toCanonicalUnit(double qty, String unit, String measurementType) {
-    final u = unit.trim().toLowerCase();
-    if (qty <= 0) return null;
-
-    // Weight conversions (canonical: grams)
-    if (u == 'g' || u == 'gm' || u == 'gms' || u == 'gram' || u == 'grams') {
-      return qty * 1.0;
-    }
-    if (u == 'kg' ||
-        u == 'kgs' ||
-        u == 'kilo' ||
-        u == 'kilos' ||
-        u == 'kilogram' ||
-        u == 'kilograms') {
-      return qty * 1000.0;
-    }
-    if (u == 'mg' || u == 'milligram' || u == 'milligrams') {
-      return qty * 0.001;
-    }
-    if (u == 'quintal' || u == 'qtl') {
-      return qty * 100000.0;
-    }
-    if (u == 'ton' ||
-        u == 'tonne' ||
-        u == AppLocalizations.of(context).metricTon) {
-      return qty * 1000000.0;
-    }
-    if (u == 'lb' || u == 'lbs' || u == 'pound' || u == 'pounds') {
-      return qty * 453.592;
-    }
-    if (u == 'oz' || u == 'ounce' || u == 'ounces') {
-      return qty * 28.3495;
-    }
-
-    // Volume conversions (canonical: ml)
-    if (u == 'ml' ||
-        u == 'milliliter' ||
-        u == 'milliliters' ||
-        u == 'millilitre' ||
-        u == 'millilitres') {
-      return qty * 1.0;
-    }
-    if (u == 'l' ||
-        u == 'ltr' ||
-        u == 'ltrs' ||
-        u == 'liter' ||
-        u == 'liters' ||
-        u == 'litre' ||
-        u == 'litres') {
-      return qty * 1000.0;
-    }
-    if (u == 'cl') {
-      return qty * 10.0;
-    }
-    if (u == 'gal' || u == 'gallon' || u == 'gallons') {
-      return qty * 3785.41;
-    }
-
-    // Quantity / Count conversions (canonical: pieces)
-    if (u == 'pcs' ||
-        u == 'pc' ||
-        u == 'piece' ||
-        u == 'pieces' ||
-        u == 'unit' ||
-        u == 'units' ||
-        u == 'item' ||
-        u == 'items' ||
-        u == 'nos' ||
-        u == 'no' ||
-        u == 'count' ||
-        u == 'pack' ||
-        u == 'packs' ||
-        u == 'packet' ||
-        u == 'packets' ||
-        u == 'pkt' ||
-        u == 'pkts' ||
-        u == 'box' ||
-        u == 'boxes' ||
-        u == 'bottle' ||
-        u == 'bottles' ||
-        u == 'can' ||
-        u == 'cans' ||
-        u == 'jar' ||
-        u == 'jars' ||
-        u == 'pouch' ||
-        u == 'pouches' ||
-        u == 'strip' ||
-        u == 'strips' ||
-        u == 'bag' ||
-        u == 'bags' ||
-        u == 'tin' ||
-        u == 'tins' ||
-        u == 'roll' ||
-        u == 'rolls' ||
-        u == 'set' ||
-        u == 'sets') {
-      return qty * 1.0;
-    }
-    if (u == 'pair' || u == 'pairs') {
-      return qty * 2.0;
-    }
-    if (u == 'dozen' || u == 'doz') {
-      return qty * 12.0;
-    }
-    if (u == AppLocalizations.of(context).halfDozen || u == 'half-dozen') {
-      return qty * 6.0;
-    }
-
-    // Fallback based on measurement type
-    if (measurementType == 'weight_based') {
-      return qty * 1000.0; // Default to kg
-    }
-    return qty;
-  }
-
-  /// Parses an option value string (e.g., "5kg", "500g", "Pack of 5", "2 pcs", "10", "1.5L")
-  /// and returns a MapEntry of (quantity, unit).
-  MapEntry<double, String>? _parseQuantityAndUnit(
-    String rawValue,
-    String optionName,
-    String defaultUnit,
-  ) {
-    final val = rawValue.trim().toLowerCase();
-    if (val.isEmpty) return null;
-
-    // 1. Check for phrases like "half dozen" or "dozen"
-    if (val == AppLocalizations.of(context).halfDozen || val == 'half-dozen') {
-      return const MapEntry(6.0, 'pcs');
-    }
-    if (val == 'dozen' || val == AppLocalizations.of(context).msg1Dozen) {
-      return const MapEntry(12.0, 'pcs');
-    }
-    if (val == 'pair' || val == AppLocalizations.of(context).msg1Pair) {
-      return const MapEntry(2.0, 'pcs');
-    }
-
-    // 2. Check for "pack of N" / "box of N" / "set of N"
-    final packOfMatch = RegExp(
-      r'(?:pack|box|set|bundle|case)\s*(?:of)?\s*(\d+(?:\.\d+)?)',
-    ).firstMatch(val);
-    if (packOfMatch != null) {
-      final q = double.tryParse(packOfMatch.group(1) ?? '');
-      if (q != null && q > 0) return MapEntry(q, 'pcs');
-    }
-
-    // 3. Check for "N x" or "Nx" (e.g. "2x", "5x")
-    final multiplierMatch = RegExp(r'^(\d+(?:\.\d+)?)\s*x$').firstMatch(val);
-    if (multiplierMatch != null) {
-      final q = double.tryParse(multiplierMatch.group(1) ?? '');
-      if (q != null && q > 0) return MapEntry(q, 'pcs');
-    }
-
-    // 4. Check for fraction patterns like "1/2 kg", "1/4 kg", "1/2 liter", "1/2 l"
-    final fractionMatch = RegExp(r'(\d+)\s*/\s*(\d+)\s*([a-zA-Z]+)?')
-        .firstMatch(val);
-    if (fractionMatch != null) {
-      final num = double.tryParse(fractionMatch.group(1) ?? '') ?? 1.0;
-      final den = double.tryParse(fractionMatch.group(2) ?? '') ?? 1.0;
-      final unitStr = (fractionMatch.group(3) ?? defaultUnit).trim();
-      if (den > 0) {
-        return MapEntry(num / den, unitStr.isNotEmpty ? unitStr : defaultUnit);
-      }
-    }
-
-    // 5. Check for standard number + unit pattern (e.g., "5kg", "500 g", "1.5 Liters", "250ml", "10 pcs")
-    final numUnitMatch = RegExp(r'(\d+(?:\.\d+)?)\s*([a-zA-Z]+)')
-        .firstMatch(val);
-    if (numUnitMatch != null) {
-      final q = double.tryParse(numUnitMatch.group(1) ?? '');
-      final u = (numUnitMatch.group(2) ?? '').trim();
-      if (q != null && q > 0) {
-        return MapEntry(q, u.isNotEmpty ? u : defaultUnit);
-      }
-    }
-
-    // 6. Check for standalone number (e.g. "5", "10", "50")
-    final standaloneNum = double.tryParse(val);
-    if (standaloneNum != null && standaloneNum > 0) {
-      return MapEntry(standaloneNum, defaultUnit);
-    }
-
-    return null;
-  }
-
-  /// Proportional auto-pricing helper for a single variant unit value based on the primary product's base price and base unit.
-  double _calculateVariantAutoPrice({required double variantUnitValue}) {
+  /// Default per-unit price used when a variant does not specify a custom override.
+  double _defaultVariantPrice() {
     final baseSellingPrice = double.tryParse(_discountPriceCtrl.text) ?? 0.0;
     final baseMrp = double.tryParse(_priceCtrl.text) ?? 0.0;
-    final effectiveBasePrice = baseSellingPrice > 0
-        ? baseSellingPrice
-        : baseMrp;
-    final baseUnitQty = double.tryParse(_unitCtrl.text) ?? 1.0;
-    final baseUnitType = _unitTypeCtrl.text.trim().toLowerCase();
-
-    if (effectiveBasePrice <= 0 || baseUnitQty <= 0 || variantUnitValue <= 0) {
-      return effectiveBasePrice;
-    }
-
-    final baseCanonical = _toCanonicalUnit(
-      baseUnitQty,
-      baseUnitType,
-      _measurementType,
-    );
-    final variantCanonical = _toCanonicalUnit(
-      variantUnitValue,
-      baseUnitType,
-      _measurementType,
-    );
-
-    if (baseCanonical != null &&
-        variantCanonical != null &&
-        baseCanonical > 0) {
-      final computed = (variantCanonical / baseCanonical) * effectiveBasePrice;
-      return double.parse(computed.toStringAsFixed(2));
-    }
-
-    final computed = (variantUnitValue / baseUnitQty) * effectiveBasePrice;
-    return double.parse(computed.toStringAsFixed(2));
-  }
-
-  /// Calculates the proportional price override for a variant combo based on base price, base unit, unit type, and measurement type.
-  double _calculateAutoPriceOverride(
-    Map<String, String> combo,
-    double basePrice,
-    double baseUnitQty,
-    String baseUnitType,
-    String measurementType,
-  ) {
-    if (basePrice <= 0) return 0.0;
-    final effectiveBaseQty = baseUnitQty > 0 ? baseUnitQty : 1.0;
-    final normalizedBaseUnit = baseUnitType.trim().toLowerCase();
-
-    final baseCanonical = _toCanonicalUnit(
-      effectiveBaseQty,
-      normalizedBaseUnit,
-      measurementType,
-    );
-
-    double totalMultiplier = 1.0;
-    bool foundDimension = false;
-
-    for (final entry in combo.entries) {
-      final optName = entry.key.trim().toLowerCase();
-      final parsed = _parseQuantityAndUnit(
-        entry.value,
-        optName,
-        normalizedBaseUnit,
-      );
-      if (parsed != null) {
-        final parsedQty = parsed.key;
-        final parsedUnit = parsed.value;
-
-        final variantCanonical = _toCanonicalUnit(
-          parsedQty,
-          parsedUnit,
-          measurementType,
-        );
-
-        if (baseCanonical != null &&
-            variantCanonical != null &&
-            baseCanonical > 0) {
-          totalMultiplier *= (variantCanonical / baseCanonical);
-          foundDimension = true;
-        } else if (parsedQty > 0) {
-          totalMultiplier *= (parsedQty / effectiveBaseQty);
-          foundDimension = true;
-        }
-      }
-    }
-
-    if (!foundDimension) {
-      return basePrice;
-    }
-
-    final computedPrice = basePrice * totalMultiplier;
-    return double.parse(computedPrice.toStringAsFixed(2));
+    return baseSellingPrice > 0 ? baseSellingPrice : baseMrp;
   }
 
   /// Computes the Cartesian Product matrix of all options with intelligent auto-pricing and locked unit type.
@@ -1186,15 +822,10 @@ class _AdminAddProductScreenState extends State<AdminAddProductScreen> {
         : (int.tryParse(_stockCtrl.text) ?? 10);
     final isUnlimited = _stockMode == 'unlimited';
 
-    final baseSellingPrice = double.tryParse(_discountPriceCtrl.text) ?? 0.0;
-    final baseMrp = double.tryParse(_priceCtrl.text) ?? 0.0;
-    final effectiveBasePrice = baseSellingPrice > 0
-        ? baseSellingPrice
-        : baseMrp;
-    final baseUnitQty = double.tryParse(_unitCtrl.text) ?? 1.0;
-    final baseUnitType = _unitTypeCtrl.text.trim().isNotEmpty
-        ? _unitTypeCtrl.text.trim().toLowerCase()
-        : (_measurementType == 'weight_based' ? 'kg' : 'pieces');
+    final autoPrice = _defaultVariantPrice();
+    final baseUnitType = CartUnit.formatUnitType(
+      _unitTypeCtrl.text.trim().isNotEmpty ? _unitTypeCtrl.text : 'Unit',
+    );
 
     final List<ProductVariant> newVariants = combinations.map((combo) {
       final comboTitle = combo.values.join(' / ');
@@ -1202,28 +833,6 @@ class _AdminAddProductScreenState extends State<AdminAddProductScreen> {
           .map((v) => v.toUpperCase().replaceAll(RegExp(r'[^A-Z0-9]'), ''))
           .join('-');
       final sku = '$baseSku-$skuSuffix';
-
-      final autoPrice = _calculateAutoPriceOverride(
-        combo,
-        effectiveBasePrice,
-        baseUnitQty,
-        baseUnitType,
-        _measurementType,
-      );
-
-      // Extract variant unit value from combo attributes
-      double variantUnitVal = baseUnitQty;
-      for (final entry in combo.entries) {
-        final parsed = _parseQuantityAndUnit(
-          entry.value,
-          entry.key,
-          baseUnitType,
-        );
-        if (parsed != null) {
-          variantUnitVal = parsed.key;
-          break;
-        }
-      }
 
       // Check if we have an existing variant with matching attributes to preserve custom overrides
       final existingIndex = _variants.indexWhere((v) {
@@ -1250,9 +859,7 @@ class _AdminAddProductScreenState extends State<AdminAddProductScreen> {
         isUnlimitedStock:
             (existing != null && existing.isUnlimitedStock) || isUnlimited,
         priceOverride: finalPrice,
-        unitValue: (existing != null && existing.unitValue > 0)
-            ? existing.unitValue
-            : variantUnitVal,
+        unitValue: 1.0,
         unitType: baseUnitType, // Globally locked to base product unit type
         size:
             combo[AppLocalizations.of(context).size] ??
@@ -1301,16 +908,13 @@ class _AdminAddProductScreenState extends State<AdminAddProductScreen> {
       return;
     }
 
-    final lockedUnitType = _unitTypeCtrl.text.trim().toLowerCase().isNotEmpty
-        ? _unitTypeCtrl.text.trim().toLowerCase()
-        : (_measurementType == 'weight_based' ? 'kg' : 'pieces');
+    final lockedUnitType = CartUnit.formatUnitType(
+      _unitTypeCtrl.text.trim().isNotEmpty ? _unitTypeCtrl.text : 'Unit',
+    );
 
     final skuCtrl = TextEditingController(
       text:
           'SKU-${DateTime.now().millisecondsSinceEpoch.toString().substring(7)}',
-    );
-    final unitValCtrl = TextEditingController(
-      text: _unitCtrl.text.trim().isNotEmpty ? _unitCtrl.text.trim() : '1',
     );
     final colorCtrl = TextEditingController(text: _colorCtrl.text.trim());
     final labelCtrl = TextEditingController();
@@ -1322,10 +926,7 @@ class _AdminAddProductScreenState extends State<AdminAddProductScreen> {
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (context, setDialogState) {
-          final typedUnitVal = double.tryParse(unitValCtrl.text.trim()) ?? 0.0;
-          final calculatedAutoPrice = _calculateVariantAutoPrice(
-            variantUnitValue: typedUnitVal > 0 ? typedUnitVal : 1.0,
-          );
+          final calculatedAutoPrice = _defaultVariantPrice();
 
           return AlertDialog(
             title: Text(AppLocalizations.of(context).addProductVariant),
@@ -1373,22 +974,6 @@ class _AdminAddProductScreenState extends State<AdminAddProductScreen> {
                     ),
                   ),
                   AppSpacing.v14,
-
-                  // 1. Unit Value (Required)
-                  TextField(
-                    controller: unitValCtrl,
-                    keyboardType: const TextInputType.numberWithOptions(
-                      decimal: true,
-                    ),
-                    onChanged: (_) => setDialogState(() {}),
-                    decoration: InputDecoration(
-                      labelText: AppLocalizations.of(context).unitValue,
-                      hintText: AppLocalizations.of(context).eG500125,
-                      suffixText: lockedUnitType,
-                      prefixIcon: const Icon(Icons.scale),
-                    ),
-                  ),
-                  AppSpacing.v12,
 
                   // Color Variant Field
                   TextField(
@@ -1493,27 +1078,24 @@ class _AdminAddProductScreenState extends State<AdminAddProductScreen> {
                   final sku = skuCtrl.text.trim();
                   if (sku.isEmpty) return;
 
-                  final unitVal =
-                      double.tryParse(unitValCtrl.text.trim()) ??
-                      (double.tryParse(_unitCtrl.text) ?? 1.0);
                   final enteredPrice = double.tryParse(
                     priceOverrideCtrl.text.trim(),
                   );
                   final finalPrice = (enteredPrice != null && enteredPrice > 0)
                       ? enteredPrice
-                      : _calculateVariantAutoPrice(variantUnitValue: unitVal);
+                      : _defaultVariantPrice();
 
                   final customLabel = labelCtrl.text.trim();
                   final colorVal = colorCtrl.text.trim();
-                  final defaultTitle =
-                      '$unitVal $lockedUnitType${colorVal.isNotEmpty ? " / $colorVal" : ""}';
+                  final defaultTitle = colorVal.isNotEmpty
+                      ? '$lockedUnitType / $colorVal'
+                      : lockedUnitType;
                   final title = customLabel.isNotEmpty
                       ? customLabel
                       : defaultTitle;
 
                   final attrs = <String, String>{
-                    AppLocalizations.of(context).unit:
-                        '$unitVal $lockedUnitType',
+                    AppLocalizations.of(context).unit: lockedUnitType,
                     if (colorVal.isNotEmpty)
                       AppLocalizations.of(context).color: colorVal,
                     if (customLabel.isNotEmpty)
@@ -1526,7 +1108,7 @@ class _AdminAddProductScreenState extends State<AdminAddProductScreen> {
                     attributes: attrs,
                     size: title,
                     color: colorVal,
-                    unitValue: unitVal,
+                    unitValue: 1.0,
                     unitType: lockedUnitType,
                     isUnlimitedStock: variantUnlimited,
                     stockQty: variantUnlimited
@@ -1549,18 +1131,11 @@ class _AdminAddProductScreenState extends State<AdminAddProductScreen> {
 
   void _editVariant(int index) {
     final v = _variants[index];
-    final lockedUnitType = _unitTypeCtrl.text.trim().toLowerCase().isNotEmpty
-        ? _unitTypeCtrl.text.trim().toLowerCase()
-        : (_measurementType == 'weight_based' ? 'kg' : 'pieces');
+    final lockedUnitType = CartUnit.formatUnitType(
+      _unitTypeCtrl.text.trim().isNotEmpty ? _unitTypeCtrl.text : 'Unit',
+    );
 
     final skuCtrl = TextEditingController(text: v.sku);
-    final unitValCtrl = TextEditingController(
-      text: v.unitValue > 0
-          ? (v.unitValue == v.unitValue.roundToDouble()
-                ? v.unitValue.toInt().toString()
-                : v.unitValue.toString())
-          : (_unitCtrl.text.trim().isNotEmpty ? _unitCtrl.text.trim() : '1'),
-    );
     final colorCtrl = TextEditingController(text: v.color);
     final stockCtrl = TextEditingController(text: v.stockQty.toString());
     final priceCtrl = TextEditingController(
@@ -1576,10 +1151,7 @@ class _AdminAddProductScreenState extends State<AdminAddProductScreen> {
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (context, setDialogState) {
-          final typedUnitVal = double.tryParse(unitValCtrl.text.trim()) ?? 0.0;
-          final calculatedAutoPrice = _calculateVariantAutoPrice(
-            variantUnitValue: typedUnitVal > 0 ? typedUnitVal : 1.0,
-          );
+          final calculatedAutoPrice = _defaultVariantPrice();
 
           return AlertDialog(
             title: Text(
@@ -1630,22 +1202,6 @@ class _AdminAddProductScreenState extends State<AdminAddProductScreen> {
                     ),
                   ),
                   AppSpacing.v14,
-
-                  // 1. Unit Value (Required)
-                  TextField(
-                    controller: unitValCtrl,
-                    keyboardType: const TextInputType.numberWithOptions(
-                      decimal: true,
-                    ),
-                    onChanged: (_) => setDialogState(() {}),
-                    decoration: InputDecoration(
-                      labelText: AppLocalizations.of(context).unitValue,
-                      hintText: AppLocalizations.of(context).eG500125,
-                      suffixText: lockedUnitType,
-                      prefixIcon: const Icon(Icons.scale),
-                    ),
-                  ),
-                  AppSpacing.v12,
 
                   // Color Variant Field
                   TextField(
@@ -1733,13 +1289,10 @@ class _AdminAddProductScreenState extends State<AdminAddProductScreen> {
               ),
               FilledButton(
                 onPressed: () {
-                  final unitVal =
-                      double.tryParse(unitValCtrl.text.trim()) ??
-                      (v.unitValue > 0 ? v.unitValue : 1.0);
                   final enteredPrice = double.tryParse(priceCtrl.text.trim());
                   final finalPrice = (enteredPrice != null && enteredPrice > 0)
                       ? enteredPrice
-                      : _calculateVariantAutoPrice(variantUnitValue: unitVal);
+                      : _defaultVariantPrice();
                   final colorVal = colorCtrl.text.trim();
                   final updatedAttrs = Map<String, String>.from(v.attributes);
                   if (colorVal.isNotEmpty) {
@@ -1753,7 +1306,7 @@ class _AdminAddProductScreenState extends State<AdminAddProductScreen> {
                       sku: skuCtrl.text.trim().isNotEmpty
                           ? skuCtrl.text.trim()
                           : v.sku,
-                      unitValue: unitVal,
+                      unitValue: 1.0,
                       unitType: lockedUnitType,
                       color: colorVal,
                       attributes: updatedAttrs,
@@ -1798,6 +1351,7 @@ class _AdminAddProductScreenState extends State<AdminAddProductScreen> {
 
   // --- Form Submission ---
   Future<void> _handleSave() async {
+    if (_isSaving) return;
     if (!_formKey.currentState!.validate()) {
       ScaffoldMessenger.of(context).showAppToast(
         SnackBar(
@@ -1809,12 +1363,25 @@ class _AdminAddProductScreenState extends State<AdminAddProductScreen> {
       return;
     }
 
+    if (_discountTierValidation.hasErrors) {
+      ScaffoldMessenger.of(context).showAppToast(
+        SnackBar(
+          content: Text(
+            _discountTierValidation.firstError ??
+                ProductPricing.ascendingDiscountTierError,
+          ),
+          backgroundColor: AppColors.red,
+        ),
+      );
+      return;
+    }
+
     setState(() => _isSaving = true);
 
     try {
       final basePrice = double.tryParse(_priceCtrl.text) ?? 0.0;
       final discountPrice = double.tryParse(_discountPriceCtrl.text) ?? 0.0;
-      final unitValue = double.tryParse(_unitCtrl.text) ?? 1.0;
+      const unitValue = 1.0;
 
       final isUnlimited = _stockMode == 'unlimited';
       final stockValue = _stockMode == 'out_of_stock'
@@ -1924,7 +1491,6 @@ class _AdminAddProductScreenState extends State<AdminAddProductScreen> {
             ),
           );
         }
-        setState(() => _isSaving = false);
         return;
       }
 
@@ -1943,7 +1509,40 @@ class _AdminAddProductScreenState extends State<AdminAddProductScreen> {
             ),
           );
         }
-        setState(() => _isSaving = false);
+        return;
+      }
+
+      final sortedDiscountTiers = [
+        for (final t in _discountTiers)
+          ProductDiscountTier(
+            minQty: t.minQty,
+            discountPrice: t.discountedTotalFor(basePrice),
+            discountPercent:
+                ((t.resolvedDiscountPercentFor(basePrice) * 10000)
+                    .roundToDouble() /
+                10000),
+          ),
+      ]..sort((a, b) => a.minQty.compareTo(b.minQty));
+      final saveTierValidation = ProductPricing.validateDiscountTiers(
+        baseOriginalPrice: basePrice,
+        baseSellingPrice: discountPrice,
+        tiers: sortedDiscountTiers,
+      );
+      if (saveTierValidation.hasErrors) {
+        if (mounted) {
+          setState(() {
+            _discountTierValidation = saveTierValidation;
+          });
+          ScaffoldMessenger.of(context).showAppToast(
+            SnackBar(
+              content: Text(
+                saveTierValidation.firstError ??
+                    ProductPricing.ascendingDiscountTierError,
+              ),
+              backgroundColor: AppColors.red,
+            ),
+          );
+        }
         return;
       }
 
@@ -1955,9 +1554,9 @@ class _AdminAddProductScreenState extends State<AdminAddProductScreen> {
         details: _legacyDescription(allDetails),
         subDetails: _legacySubDetails(highlights),
         color: _colorCtrl.text.trim(),
-        type: _measurementType,
+        type: ProductType.quantityBased,
         unit: unitValue,
-        unitType: _unitTypeCtrl.text.trim(),
+        unitType: CartUnit.formatUnitType(_unitTypeCtrl.text),
         amount: basePrice,
         discountAmt: discountPrice,
         sku: _baseSkuCtrl.text.trim(),
@@ -1981,13 +1580,22 @@ class _AdminAddProductScreenState extends State<AdminAddProductScreen> {
         minimumQuantity: int.tryParse(_minQtyCtrl.text.trim()) ?? 1,
         addOns: _addOns,
         addOnSelection: _addOnSelection,
+        discountTiers: sortedDiscountTiers,
       );
+
+      // Upload finished; transition cleanly to database save state.
+      if (mounted && _isUploadingImages) {
+        setState(() {
+          _isUploadingImages = false;
+          _uploadProgress = null;
+          _uploadStatusText = null;
+        });
+      }
 
       // Plan limits (`max_products`): ask before an over-limit publish, stop an
       // over-limit creation. The repository checks again when saving.
       final checked = await _checkPlanLimits(product);
       if (checked == null) {
-        if (mounted) setState(() => _isSaving = false);
         return;
       }
       product = checked;
@@ -2096,7 +1704,14 @@ class _AdminAddProductScreenState extends State<AdminAddProductScreen> {
       }
     } on ProductLimitException catch (e) {
       // Another save got in first and the shop is now at its limit.
-      if (mounted) await _showCreateLimitDialog(e.cap);
+      if (mounted) {
+        setState(() => _awaitingLimitPrompt = true);
+        try {
+          await _showCreateLimitDialog(e.cap);
+        } finally {
+          if (mounted) setState(() => _awaitingLimitPrompt = false);
+        }
+      }
     } catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showAppToast(
@@ -2110,6 +1725,9 @@ class _AdminAddProductScreenState extends State<AdminAddProductScreen> {
         setState(() {
           _isSaving = false;
           _isUploadingImages = false;
+          _uploadProgress = null;
+          _uploadStatusText = null;
+          _awaitingLimitPrompt = false;
         });
       }
     }
@@ -2120,7 +1738,7 @@ class _AdminAddProductScreenState extends State<AdminAddProductScreen> {
   /// or null when the save must not go ahead.
   Future<Product?> _checkPlanLimits(Product product) async {
     final company = await repo.company(_companyId);
-    final limits = ProductLimits(company?.maxProducts);
+    final limits = ProductLimits(company?.effectiveMaxProducts);
     if (!limits.hasLimit) return product;
 
     final counts = await repo.productCounts(_companyId);
@@ -2144,27 +1762,40 @@ class _AdminAddProductScreenState extends State<AdminAddProductScreen> {
       case ProductLimitDecision.allowed:
         return product;
       case ProductLimitDecision.createBlocked:
-        if (mounted) await _showCreateLimitDialog(limits.totalCap!);
+        if (mounted) {
+          setState(() => _awaitingLimitPrompt = true);
+          try {
+            await _showCreateLimitDialog(limits.totalCap!);
+          } finally {
+            if (mounted) setState(() => _awaitingLimitPrompt = false);
+          }
+        }
         return null;
       case ProductLimitDecision.publishBlocked:
         if (!mounted) return null;
         final l10n = AppLocalizations.of(context);
-        final choice = await showPlanLimitDialog(
-          context,
-          dialogKey: const Key('product-publish-limit-dialog'),
-          icon: Icons.visibility_off_outlined,
-          color: AppColors.orange.shade800,
-          title: l10n.productPublishLimitTitle,
-          message: l10n.productPublishLimitBody(limits.maxProducts!),
-          usageLabel: l10n.subscriptionPublishedUsage,
-          used: otherPublished,
-          total: limits.maxProducts!,
-          confirmLabel: l10n.productLimitSaveUnpublished,
-          confirmKey: const Key('product-publish-limit-ok'),
-          cancelLabel: l10n.cancel,
-          cancelKey: const Key('product-publish-limit-cancel'),
-          upgradeKey: const Key('product-publish-limit-upgrade'),
-        );
+        setState(() => _awaitingLimitPrompt = true);
+        final PlanLimitChoice? choice;
+        try {
+          choice = await showPlanLimitDialog(
+            context,
+            dialogKey: const Key('product-publish-limit-dialog'),
+            icon: Icons.visibility_off_outlined,
+            color: AppColors.orange.shade800,
+            title: l10n.productPublishLimitTitle,
+            message: l10n.productPublishLimitBody(limits.maxProducts!),
+            usageLabel: l10n.subscriptionPublishedUsage,
+            used: otherPublished,
+            total: limits.maxProducts!,
+            confirmLabel: l10n.productLimitSaveUnpublished,
+            confirmKey: const Key('product-publish-limit-ok'),
+            cancelLabel: l10n.cancel,
+            cancelKey: const Key('product-publish-limit-cancel'),
+            upgradeKey: const Key('product-publish-limit-upgrade'),
+          );
+        } finally {
+          if (mounted) setState(() => _awaitingLimitPrompt = false);
+        }
         if (choice == PlanLimitChoice.upgrade) {
           _goToPlanPage();
           return null;
@@ -2219,7 +1850,10 @@ class _AdminAddProductScreenState extends State<AdminAddProductScreen> {
     final hasDiscount =
         baseAmount > 0 && discAmount > 0 && discAmount < baseAmount;
     final discountPercent = hasDiscount
-        ? (((baseAmount - discAmount) / baseAmount) * 100).round()
+        ? ProductPricing.discountPercent(
+            originalPrice: baseAmount,
+            sellingPrice: discAmount,
+          )
         : 0;
 
     bool canPop() {
@@ -2231,6 +1865,7 @@ class _AdminAddProductScreenState extends State<AdminAddProductScreen> {
     }
 
     void handleBack() {
+      if (_isSaving) return;
       try {
         if (context.canPop()) {
           context.pop();
@@ -2248,8 +1883,9 @@ class _AdminAddProductScreenState extends State<AdminAddProductScreen> {
     }
 
     return PopScope(
-      canPop: canPop(),
+      canPop: !_isSaving && canPop(),
       onPopInvokedWithResult: (didPop, result) {
+        if (_isSaving) return;
         if (!didPop) {
           handleBack();
         }
@@ -2263,1369 +1899,1423 @@ class _AdminAddProductScreenState extends State<AdminAddProductScreen> {
           ),
           leading: IconButton(
             icon: const Icon(Icons.arrow_back),
-            onPressed: handleBack,
+            onPressed: _isSaving ? null : handleBack,
           ),
           actions: [
             if (isEditMode && widget.product != null)
               IconButton(
                 icon: const Icon(Icons.qr_code_2_rounded),
                 tooltip: 'QR Code & Share Link',
-                onPressed: () {
-                  final p = widget.product!;
-                  final shopId = p.companyId.isNotEmpty
-                      ? p.companyId
-                      : (_companyId.isNotEmpty ? _companyId : 'masala-mart');
-                  showEntityQrDialog(
-                    context: context,
-                    type: QrEntityType.product,
-                    title: p.name,
-                    shopId: shopId,
-                    shopName: AdminCompanyName.instance.displayName(
-                      AuthSession.currentUser,
-                      fallback: shopId,
-                    ),
-                    productId: p.id,
-                    subtitle: 'Product ID: ${p.id} · Shop: $shopId',
-                  );
-                },
+                onPressed: _isSaving
+                    ? null
+                    : () {
+                        final p = widget.product!;
+                        final shopId = p.companyId.isNotEmpty
+                            ? p.companyId
+                            : (_companyId.isNotEmpty
+                                  ? _companyId
+                                  : 'masala-mart');
+                        showEntityQrDialog(
+                          context: context,
+                          type: QrEntityType.product,
+                          title: p.name,
+                          shopId: shopId,
+                          shopName: AdminCompanyName.instance.displayName(
+                            AuthSession.currentUser,
+                            fallback: shopId,
+                          ),
+                          productId: p.id,
+                          subtitle: 'Product ID: ${p.id} · Shop: $shopId',
+                        );
+                      },
               ),
           ],
         ),
-        body: Form(
-          key: _formKey,
-          child: SingleChildScrollView(
-            // Full width of the screen; a little more side padding on
-            // wide screens so fields don't touch the window edge.
-            padding: EdgeInsets.symmetric(
-              horizontal: MediaQuery.sizeOf(context).width >= 900 ? 32 : 20,
-              vertical: 24,
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                // Page Header Title & Company Scope Pill
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  crossAxisAlignment: CrossAxisAlignment.center,
-                  children: [
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            AppLocalizations.of(context).productSpecification,
-                            style: theme.textTheme.headlineSmall?.copyWith(
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-                          AppSpacing.v4,
-                          Text(
-                            isEditMode
-                                ? AppLocalizations.of(
-                                    context,
-                                  ).updateCatalogItemDetailsPricingImagesVariantsAndSpecifications
-                                : AppLocalizations.of(
-                                    context,
-                                  ).createNewCatalogItemsWithDynamicVariantsCustomOptionsGalleryAndInventoryControls,
-                            style: theme.textTheme.bodyMedium?.copyWith(
-                              color: isDark
-                                  ? AppTheme.textSecondaryDark
-                                  : AppTheme.textSecondaryLight,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    AppSpacing.h12,
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 12,
-                        vertical: 6,
-                      ),
-                      decoration: BoxDecoration(
-                        color: theme.colorScheme.primary.withValues(alpha: 0.1),
-                        borderRadius: BorderRadius.circular(16),
-                        border: Border.all(
-                          color: theme.colorScheme.primary.withValues(
-                            alpha: 0.3,
-                          ),
-                        ),
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(
-                            Icons.store,
-                            size: 16,
-                            color: theme.colorScheme.primary,
-                          ),
-                          AppSpacing.h6,
-                          Text(
-                            _companyName.isNotEmpty
-                                ? _companyName
-                                : (_companyId.isNotEmpty
-                                      ? AppLocalizations.of(context)
-                                            .companyScope
-                                      : AppLocalizations.of(context)
-                                            .globalScope),
-                            style: TextStyle(
-                              fontSize: 12,
-                              fontWeight: FontWeight.w600,
-                              color: theme.colorScheme.primary,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-                AppSpacing.v24,
-
-                // ==========================================
-                // Step 1: Basic Information
-                // ==========================================
-                ModernCard(
-                  padding: const EdgeInsets.all(20),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+        body: SubmissionLoadingOverlay(
+          overlayKey: const Key('product-saving-overlay'),
+          isLoading: _isSaving && !_awaitingLimitPrompt,
+          title: _isUploadingImages
+              ? 'Uploading product images...'
+              : (isEditMode ? 'Updating product...' : 'Creating product...'),
+          subtitle: _isUploadingImages && (_uploadStatusText ?? '').isNotEmpty
+              ? _uploadStatusText
+              : 'Please wait while we save your product details.',
+          progress: _isUploadingImages ? _uploadProgress : null,
+          child: Form(
+            key: _formKey,
+            child: SingleChildScrollView(
+              // Full width of the screen; a little more side padding on
+              // wide screens so fields don't touch the window edge.
+              padding: EdgeInsets.symmetric(
+                horizontal: MediaQuery.sizeOf(context).width >= 900 ? 32 : 20,
+                vertical: 24,
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  // Page Header Title & Company Scope Pill
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    crossAxisAlignment: CrossAxisAlignment.center,
                     children: [
-                      Row(
-                        children: [
-                          Icon(
-                            Icons.inventory_2_outlined,
-                            color: theme.colorScheme.primary,
-                            size: 20,
-                          ),
-                          AppSpacing.h8,
-                          Expanded(
-                            child: Text(
-                              AppLocalizations.of(context).basicInformation,
-                              style: theme.textTheme.titleMedium?.copyWith(
-                                fontWeight: FontWeight.w600,
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              AppLocalizations.of(context).productSpecification,
+                              style: theme.textTheme.headlineSmall?.copyWith(
+                                fontWeight: FontWeight.bold,
                               ),
                             ),
-                          ),
-                        ],
-                      ),
-                      AppSpacing.v16,
-                      TextFormField(
-                        controller: _nameCtrl,
-                        onChanged: (_) => setState(() {}),
-                        decoration: InputDecoration(
-                          labelText: AppLocalizations.of(context).productTitle,
-                          hintText: AppLocalizations.of(
-                            context,
-                          ).eGOrganicHassAvocadoChanderiSilkSaree15In1SweetsBox,
-                          prefixIcon: const Icon(Icons.title),
-                        ),
-                        validator: (v) => (v == null || v.trim().isEmpty)
-                            ? AppLocalizations.of(context)
-                                  .productTitleIsRequired2
-                            : null,
-                      ),
-                      AppSpacing.v16,
-                      HighlightsEditor(
-                        value: _highlights,
-                        showErrors: _contentShowErrors,
-                        onChanged: (rows) => setState(() => _highlights = rows),
-                      ),
-                      AppSpacing.v20,
-                      AllDetailsEditor(
-                        value: _allDetails,
-                        showErrors: _contentShowErrors,
-                        onChanged: (sections) =>
-                            setState(() => _allDetails = sections),
-                      ),
-                    ],
-                  ),
-                ),
-
-                AppSpacing.v20,
-
-                // ==========================================
-                // Step 2: Media Upload & Gallery
-                // ==========================================
-                ModernCard(
-                  padding: const EdgeInsets.all(20),
-                  child: ProductImageManager(
-                    initialUrls: _images,
-                    isUploading: _isUploadingImages,
-                    uploadProgress: _uploadProgress,
-                    uploadStatusText: _uploadStatusText,
-                    onMediaChanged: (items) {
-                      setState(() {
-                        _mediaItems = List.from(items);
-                        _images.clear();
-                        for (final it in items) {
-                          if (it.isRemote && it.url != null) {
-                            _images.add(it.url!);
-                          }
-                        }
-                      });
-                    },
-                  ),
-                ),
-
-                AppSpacing.v20,
-
-                // ==========================================
-                // Step 3: Pricing & Base Inventory
-                // ==========================================
-                ModernCard(
-                  padding: const EdgeInsets.all(20),
-                  child: LayoutBuilder(
-                    builder: (context, cardConstraints) {
-                      final isNarrow = cardConstraints.maxWidth < 480;
-
-                      final mrpField = TextFormField(
-                        controller: _priceCtrl,
-                        keyboardType: const TextInputType.numberWithOptions(
-                          decimal: true,
-                        ),
-                        onChanged: (_) => setState(() {}),
-                        decoration: InputDecoration(
-                          labelText: AppLocalizations.of(context)
-                              .mrpOriginalPrice,
-                          hintText: AppLocalizations.of(context).eG99900,
-                          prefixIcon: const Icon(Icons.currency_rupee),
-                        ),
-                        validator: (v) {
-                          if (v == null || v.trim().isEmpty) {
-                            return AppLocalizations.of(context).enterPrice;
-                          }
-                          if (double.tryParse(v) == null) {
-                            return AppLocalizations.of(context).validNumber;
-                          }
-                          return null;
-                        },
-                      );
-
-                      final sellingPriceField = TextFormField(
-                        controller: _discountPriceCtrl,
-                        keyboardType: const TextInputType.numberWithOptions(
-                          decimal: true,
-                        ),
-                        onChanged: (_) => setState(() {}),
-                        decoration: InputDecoration(
-                          labelText: AppLocalizations.of(context)
-                              .sellingDiscountedPrice,
-                          hintText: AppLocalizations.of(context).eG79900,
-                          prefixIcon: const Icon(Icons.local_offer_outlined),
-                          suffix: hasDiscount
-                              ? Container(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 6,
-                                    vertical: 2,
-                                  ),
-                                  decoration: BoxDecoration(
-                                    color: AppColors.green.shade600,
-                                    borderRadius: BorderRadius.circular(6),
-                                  ),
-                                  child: Text(
-                                    AppLocalizations.of(context)
-                                        .off('$discountPercent'),
-                                    style: const TextStyle(
-                                      color: AppColors.white,
-                                      fontSize: 11,
-                                      fontWeight: FontWeight.bold,
-                                    ),
-                                  ),
-                                )
-                              : null,
-                        ),
-                      );
-
-                      final skuField = TextFormField(
-                        controller: _baseSkuCtrl,
-                        onChanged: (_) => setState(() {}),
-                        decoration: InputDecoration(
-                          labelText: AppLocalizations.of(context)
-                              .baseSkuProductCode,
-                          hintText: AppLocalizations.of(context).eGProdHoney01,
-                          prefixIcon: const Icon(Icons.qr_code_2),
-                        ),
-                        validator: (v) => (v == null || v.trim().isEmpty)
-                            ? AppLocalizations.of(context).msgRequired
-                            : null,
-                      );
-
-                      final colorField = TextFormField(
-                        controller: _colorCtrl,
-                        decoration: InputDecoration(
-                          labelText: AppLocalizations.of(context)
-                              .productBaseColorOptional,
-                          hintText: AppLocalizations.of(context)
-                              .eGRedMidnightBlueMatteBlack,
-                          prefixIcon: const Icon(Icons.palette_outlined),
-                        ),
-                      );
-
-                      final stockField = TextFormField(
-                        controller: _stockCtrl,
-                        keyboardType: TextInputType.number,
-                        decoration: InputDecoration(
-                          labelText: AppLocalizations.of(context).stockQuantity,
-                          hintText: AppLocalizations.of(context)
-                              .availableInventoryUnits,
-                          prefixIcon: const Icon(Icons.warehouse_outlined),
-                        ),
-                        validator: (v) {
-                          if (_stockMode == 'specific') {
-                            if (v == null || v.trim().isEmpty) {
-                              return AppLocalizations.of(context)
-                                  .enterInventoryCount;
-                            }
-                            if (int.tryParse(v) == null) {
-                              return AppLocalizations.of(context).validInteger;
-                            }
-                          }
-                          return null;
-                        },
-                      );
-
-                      final unitValField = TextFormField(
-                        controller: _unitCtrl,
-                        onChanged: (_) => setState(() {}),
-                        keyboardType: const TextInputType.numberWithOptions(
-                          decimal: true,
-                        ),
-                        decoration: InputDecoration(
-                          labelText: AppLocalizations.of(context).unitValue,
-                          hintText: AppLocalizations.of(context).eG1Or500,
-                        ),
-                        validator: (v) => (v == null || v.trim().isEmpty)
-                            ? AppLocalizations.of(context).msgRequired
-                            : null,
-                      );
-
-                      final unitTypeField = DropdownButtonFormField<String>(
-                        key: ValueKey(
-                          'unit_type_${_measurementType}_${_unitTypeCtrl.text}',
-                        ),
-                        initialValue:
-                            _currentUnitTypes.contains(
-                              _unitTypeCtrl.text.trim().toLowerCase(),
-                            )
-                            ? _unitTypeCtrl.text.trim().toLowerCase()
-                            : _currentUnitTypes.first,
-                        decoration: InputDecoration(
-                          labelText: AppLocalizations.of(context).unitType,
-                          prefixIcon: const Icon(Icons.straighten),
-                        ),
-                        items: _currentUnitTypes.map((u) {
-                          return DropdownMenuItem<String>(
-                            value: u,
-                            child: Text(u),
-                          );
-                        }).toList(),
-                        onChanged: (val) {
-                          if (val != null) {
-                            _syncUnitTypeToVariantsAndOptions(val);
-                          }
-                        },
-                        validator: (v) => (v == null || v.trim().isEmpty)
-                            ? AppLocalizations.of(context).msgRequired
-                            : null,
-                      );
-
-                      final minQtyField = TextFormField(
-                        key: const Key('admin-product-min-qty-field'),
-                        controller: _minQtyCtrl,
-                        keyboardType: TextInputType.number,
-                        inputFormatters: [
-                          FilteringTextInputFormatter.digitsOnly,
-                        ],
-                        decoration: const InputDecoration(
-                          labelText: 'Minimum Purchase Quantity',
-                          hintText: 'e.g. 1, 5, 10',
-                          helperText:
-                              'Customers cannot purchase below this quantity',
-                          prefixIcon: Icon(Icons.shopping_cart_outlined),
-                          suffixText: 'units',
-                        ),
-                        validator: (v) {
-                          if (v == null || v.trim().isEmpty) {
-                            return 'Please enter minimum purchase quantity';
-                          }
-                          final n = int.tryParse(v.trim());
-                          if (n == null || n < 1) {
-                            return 'Minimum quantity must be at least 1';
-                          }
-                          return null;
-                        },
-                      );
-
-                      return Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
-                            children: [
-                              Icon(
-                                Icons.monetization_on_outlined,
-                                color: theme.colorScheme.primary,
-                                size: 20,
-                              ),
-                              AppSpacing.h8,
-                              Expanded(
-                                child: Text(
-                                  AppLocalizations.of(context)
-                                      .pricingMeasurement,
-                                  style: theme.textTheme.titleMedium?.copyWith(
-                                    fontWeight: FontWeight.w600,
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-                          AppSpacing.v16,
-                          if (isNarrow) ...[
-                            mrpField,
-                            AppSpacing.v14,
-                            sellingPriceField,
-                          ] else
-                            Row(
-                              children: [
-                                Expanded(child: mrpField),
-                                AppSpacing.h16,
-                                Expanded(child: sellingPriceField),
-                              ],
-                            ),
-                          AppSpacing.v16,
-                          if (isNarrow) ...[
-                            skuField,
-                            AppSpacing.v14,
-                            colorField,
-                          ] else
-                            Row(
-                              children: [
-                                Expanded(child: skuField),
-                                AppSpacing.h16,
-                                Expanded(child: colorField),
-                              ],
-                            ),
-                          AppSpacing.v20,
-
-                          // Stock Availability Selection (Specific Count / Unlimited / Finished)
-                          Text(
-                            AppLocalizations.of(context)
-                                .stockAvailabilityInventoryMode,
-                            style: theme.textTheme.labelMedium?.copyWith(
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                          AppSpacing.v8,
-                          SizedBox(
-                            width: double.infinity,
-                            child: SegmentedButton<String>(
-                              showSelectedIcon: !isNarrow,
-                              segments: [
-                                ButtonSegment<String>(
-                                  value: 'specific',
-                                  label: Text(
-                                    isNarrow
-                                        ? AppLocalizations.of(context).count
-                                        : AppLocalizations.of(context)
-                                              .specificCount,
-                                  ),
-                                  icon: const Icon(
-                                    Icons.format_list_numbered,
-                                    size: 18,
-                                  ),
-                                ),
-                                ButtonSegment<String>(
-                                  value: 'unlimited',
-                                  label: Text(
-                                    isNarrow
-                                        ? AppLocalizations.of(context).unlimited
-                                        : AppLocalizations.of(context)
-                                              .unlimitedStock,
-                                  ),
-                                  icon: const Icon(
-                                    Icons.all_inclusive,
-                                    size: 18,
-                                  ),
-                                ),
-                                ButtonSegment<String>(
-                                  value: 'out_of_stock',
-                                  label: Text(
-                                    isNarrow
-                                        ? AppLocalizations.of(context)
-                                              .outOfStock2
-                                        : AppLocalizations.of(context)
-                                              .finishedOutOfStock,
-                                  ),
-                                  icon: const Icon(Icons.block, size: 18),
-                                ),
-                              ],
-                              selected: {_stockMode},
-                              onSelectionChanged: (set) => setState(() {
-                                _stockMode = set.first;
-                                if (_stockMode == 'out_of_stock') {
-                                  _stockCtrl.text = '0';
-                                } else if (_stockMode == 'specific' &&
-                                    (_stockCtrl.text.isEmpty ||
-                                        _stockCtrl.text == '0')) {
-                                  _stockCtrl.text = '10';
-                                }
-                              }),
-                            ),
-                          ),
-                          AppSpacing.v14,
-
-                          if (_stockMode == 'specific') ...[
-                            stockField,
-                          ] else if (_stockMode == 'unlimited') ...[
-                            Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 14,
-                                vertical: 10,
-                              ),
-                              decoration: BoxDecoration(
-                                color: AppColors.green.withValues(alpha: 0.1),
-                                borderRadius: BorderRadius.circular(10),
-                                border: Border.all(
-                                  color: AppColors.green.withValues(alpha: 0.3),
-                                ),
-                              ),
-                              child: Row(
-                                children: [
-                                  const Icon(
-                                    Icons.all_inclusive,
-                                    color: AppColors.green,
-                                    size: 20,
-                                  ),
-                                  AppSpacing.h10,
-                                  Expanded(
-                                    child: Text(
-                                      AppLocalizations.of(
-                                        context,
-                                      ).unlimitedInventoryProductWillAlwaysAppearInStockForCustomersIdealForDigitalGoodsOrMadeToOrderItems,
-                                      style: TextStyle(
-                                        fontSize: 12,
-                                        fontWeight: FontWeight.w500,
-                                        color: AppColors.green.shade800,
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ] else ...[
-                            Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 14,
-                                vertical: 10,
-                              ),
-                              decoration: BoxDecoration(
-                                color: AppColors.red.withValues(alpha: 0.1),
-                                borderRadius: BorderRadius.circular(10),
-                                border: Border.all(
-                                  color: AppColors.red.withValues(alpha: 0.3),
-                                ),
-                              ),
-                              child: Row(
-                                children: [
-                                  const Icon(
-                                    Icons.warning_amber_rounded,
-                                    color: AppColors.red,
-                                    size: 20,
-                                  ),
-                                  AppSpacing.h10,
-                                  Expanded(
-                                    child: Text(
-                                      AppLocalizations.of(
-                                        context,
-                                      ).outOfStockFinishedProductWillShowAsSoldOutOnTheStorefrontUntilRestocked,
-                                      style: TextStyle(
-                                        fontSize: 12,
-                                        fontWeight: FontWeight.w500,
-                                        color: AppColors.red.shade800,
-                                      ),
-                                    ),
-                                  ),
-                                ],
+                            AppSpacing.v4,
+                            Text(
+                              isEditMode
+                                  ? AppLocalizations.of(
+                                      context,
+                                    ).updateCatalogItemDetailsPricingImagesVariantsAndSpecifications
+                                  : AppLocalizations.of(
+                                      context,
+                                    ).createNewCatalogItemsWithDynamicVariantsCustomOptionsGalleryAndInventoryControls,
+                              style: theme.textTheme.bodyMedium?.copyWith(
+                                color: isDark
+                                    ? AppTheme.textSecondaryDark
+                                    : AppTheme.textSecondaryLight,
                               ),
                             ),
                           ],
+                        ),
+                      ),
+                      AppSpacing.h12,
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 6,
+                        ),
+                        decoration: BoxDecoration(
+                          color: theme.colorScheme.primary.withValues(
+                            alpha: 0.1,
+                          ),
+                          borderRadius: BorderRadius.circular(16),
+                          border: Border.all(
+                            color: theme.colorScheme.primary.withValues(
+                              alpha: 0.3,
+                            ),
+                          ),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(
+                              Icons.store,
+                              size: 16,
+                              color: theme.colorScheme.primary,
+                            ),
+                            AppSpacing.h6,
+                            Text(
+                              _companyName.isNotEmpty
+                                  ? _companyName
+                                  : (_companyId.isNotEmpty
+                                        ? AppLocalizations.of(context)
+                                              .companyScope
+                                        : AppLocalizations.of(context)
+                                              .globalScope),
+                              style: TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w600,
+                                color: theme.colorScheme.primary,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                  AppSpacing.v24,
 
-                          AppSpacing.v20,
-                          Text(
-                            AppLocalizations.of(context).baseMeasurementType,
-                            style: theme.textTheme.labelMedium?.copyWith(
-                              fontWeight: FontWeight.w600,
+                  // ==========================================
+                  // Step 1: Basic Information
+                  // ==========================================
+                  ModernCard(
+                    padding: const EdgeInsets.all(20),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            Icon(
+                              Icons.inventory_2_outlined,
+                              color: theme.colorScheme.primary,
+                              size: 20,
                             ),
-                          ),
-                          AppSpacing.v8,
-                          SizedBox(
-                            width: double.infinity,
-                            child: SegmentedButton<String>(
-                              showSelectedIcon: !isNarrow,
-                              segments: [
-                                ButtonSegment<String>(
-                                  value: 'quantity_based',
-                                  label: Text(
-                                    isNarrow
-                                        ? AppLocalizations.of(context).quantity
-                                        : AppLocalizations.of(context)
-                                              .quantityBased2,
-                                  ),
-                                  icon: const Icon(Icons.tag, size: 18),
+                            AppSpacing.h8,
+                            Expanded(
+                              child: Text(
+                                AppLocalizations.of(context).basicInformation,
+                                style: theme.textTheme.titleMedium?.copyWith(
+                                  fontWeight: FontWeight.w600,
                                 ),
-                                ButtonSegment<String>(
-                                  value: 'weight_based',
-                                  label: Text(
-                                    isNarrow
-                                        ? AppLocalizations.of(context).weight
-                                        : AppLocalizations.of(context)
-                                              .weightBased2,
-                                  ),
-                                  icon: const Icon(Icons.scale, size: 18),
-                                ),
-                              ],
-                              selected: {_measurementType},
-                              onSelectionChanged: (set) => setState(() {
-                                _measurementType = set.first;
-                                final available = _currentUnitTypes;
-                                final targetUnit =
-                                    available.contains(
-                                      _unitTypeCtrl.text.trim().toLowerCase(),
-                                    )
-                                    ? _unitTypeCtrl.text.trim().toLowerCase()
-                                    : available.first;
-                                _syncUnitTypeToVariantsAndOptions(targetUnit);
-                              }),
+                              ),
                             ),
+                          ],
+                        ),
+                        AppSpacing.v16,
+                        TextFormField(
+                          controller: _nameCtrl,
+                          onChanged: (_) => setState(() {}),
+                          decoration: InputDecoration(
+                            labelText: AppLocalizations.of(context)
+                                .productTitle,
+                            hintText: AppLocalizations.of(
+                              context,
+                            ).eGOrganicHassAvocadoChanderiSilkSaree15In1SweetsBox,
+                            prefixIcon: const Icon(Icons.title),
                           ),
-                          AppSpacing.v16,
-                          if (isNarrow) ...[
-                            unitValField,
-                            AppSpacing.v14,
-                            unitTypeField,
-                          ] else
+                          validator: (v) => (v == null || v.trim().isEmpty)
+                              ? AppLocalizations.of(context)
+                                    .productTitleIsRequired2
+                              : null,
+                        ),
+                        AppSpacing.v16,
+                        HighlightsEditor(
+                          value: _highlights,
+                          showErrors: _contentShowErrors,
+                          onChanged: (rows) =>
+                              setState(() => _highlights = rows),
+                        ),
+                        AppSpacing.v20,
+                        AllDetailsEditor(
+                          value: _allDetails,
+                          showErrors: _contentShowErrors,
+                          onChanged: (sections) =>
+                              setState(() => _allDetails = sections),
+                        ),
+                      ],
+                    ),
+                  ),
+
+                  AppSpacing.v20,
+
+                  // ==========================================
+                  // Step 2: Media Upload & Gallery
+                  // ==========================================
+                  ModernCard(
+                    padding: const EdgeInsets.all(20),
+                    child: ProductImageManager(
+                      initialUrls: _images,
+                      isUploading: _isUploadingImages,
+                      uploadProgress: _uploadProgress,
+                      uploadStatusText: _uploadStatusText,
+                      onMediaChanged: (items) {
+                        setState(() {
+                          _mediaItems = List.from(items);
+                          _images.clear();
+                          for (final it in items) {
+                            if (it.isRemote && it.url != null) {
+                              _images.add(it.url!);
+                            }
+                          }
+                        });
+                      },
+                    ),
+                  ),
+
+                  AppSpacing.v20,
+
+                  // ==========================================
+                  // Step 3: Pricing & Base Inventory
+                  // ==========================================
+                  ModernCard(
+                    padding: const EdgeInsets.all(20),
+                    child: LayoutBuilder(
+                      builder: (context, cardConstraints) {
+                        final isNarrow = cardConstraints.maxWidth < 480;
+
+                        final mrpField = TextFormField(
+                          key: const Key('admin-mrp-field'),
+                          controller: _priceCtrl,
+                          keyboardType: const TextInputType.numberWithOptions(
+                            decimal: true,
+                          ),
+                          onChanged: (_) => setState(() {}),
+                          decoration: InputDecoration(
+                            labelText: AppLocalizations.of(context)
+                                .mrpOriginalPrice,
+                            hintText: AppLocalizations.of(context).eG99900,
+                            prefixIcon: const Icon(Icons.currency_rupee),
+                          ),
+                          validator: (v) {
+                            if (v == null || v.trim().isEmpty) {
+                              return AppLocalizations.of(context).enterPrice;
+                            }
+                            if (double.tryParse(v) == null) {
+                              return AppLocalizations.of(context).validNumber;
+                            }
+                            return null;
+                          },
+                        );
+
+                        final sellingPriceField = TextFormField(
+                          key: const Key('admin-selling-price-field'),
+                          controller: _discountPriceCtrl,
+                          keyboardType: const TextInputType.numberWithOptions(
+                            decimal: true,
+                          ),
+                          onChanged: (_) => setState(() {}),
+                          decoration: InputDecoration(
+                            labelText: AppLocalizations.of(context)
+                                .sellingDiscountedPrice,
+                            hintText: AppLocalizations.of(context).eG79900,
+                            prefixIcon: const Icon(Icons.local_offer_outlined),
+                            suffix: hasDiscount
+                                ? Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 6,
+                                      vertical: 2,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: AppColors.green.shade600,
+                                      borderRadius: BorderRadius.circular(6),
+                                    ),
+                                    child: Text(
+                                      AppLocalizations.of(context)
+                                          .off('$discountPercent'),
+                                      style: const TextStyle(
+                                        color: AppColors.white,
+                                        fontSize: 11,
+                                        fontWeight: FontWeight.bold,
+                                      ),
+                                    ),
+                                  )
+                                : null,
+                          ),
+                        );
+
+                        final skuField = TextFormField(
+                          controller: _baseSkuCtrl,
+                          onChanged: (_) => setState(() {}),
+                          decoration: InputDecoration(
+                            labelText: AppLocalizations.of(context)
+                                .baseSkuProductCode,
+                            hintText: AppLocalizations.of(context)
+                                .eGProdHoney01,
+                            prefixIcon: const Icon(Icons.qr_code_2),
+                          ),
+                          validator: (v) => (v == null || v.trim().isEmpty)
+                              ? AppLocalizations.of(context).msgRequired
+                              : null,
+                        );
+
+                        final colorField = TextFormField(
+                          controller: _colorCtrl,
+                          decoration: InputDecoration(
+                            labelText: AppLocalizations.of(context)
+                                .productBaseColorOptional,
+                            hintText: AppLocalizations.of(context)
+                                .eGRedMidnightBlueMatteBlack,
+                            prefixIcon: const Icon(Icons.palette_outlined),
+                          ),
+                        );
+
+                        final stockField = TextFormField(
+                          controller: _stockCtrl,
+                          keyboardType: TextInputType.number,
+                          decoration: InputDecoration(
+                            labelText: AppLocalizations.of(context)
+                                .stockQuantity,
+                            hintText: AppLocalizations.of(context)
+                                .availableInventoryUnits,
+                            prefixIcon: const Icon(Icons.warehouse_outlined),
+                          ),
+                          validator: (v) {
+                            if (_stockMode == 'specific') {
+                              if (v == null || v.trim().isEmpty) {
+                                return AppLocalizations.of(context)
+                                    .enterInventoryCount;
+                              }
+                              if (int.tryParse(v) == null) {
+                                return AppLocalizations.of(context)
+                                    .validInteger;
+                              }
+                            }
+                            return null;
+                          },
+                        );
+
+                        final normalizedUnit = CartUnit.formatUnitType(
+                          _unitTypeCtrl.text,
+                        );
+                        final selectedUnitType =
+                            _quantityUnitTypes.contains(normalizedUnit)
+                            ? normalizedUnit
+                            : _quantityUnitTypes.first;
+
+                        final unitTypeField = DropdownButtonFormField<String>(
+                          key: ValueKey('unit_type_$selectedUnitType'),
+                          initialValue: selectedUnitType,
+                          decoration: InputDecoration(
+                            labelText: AppLocalizations.of(context).unitType,
+                            prefixIcon: const Icon(Icons.straighten),
+                          ),
+                          items: _quantityUnitTypes.map((u) {
+                            return DropdownMenuItem<String>(
+                              value: u,
+                              child: Text(u),
+                            );
+                          }).toList(),
+                          onChanged: (val) {
+                            if (val != null) {
+                              _syncUnitTypeToVariantsAndOptions(val);
+                            }
+                          },
+                          validator: (v) => (v == null || v.trim().isEmpty)
+                              ? AppLocalizations.of(context).msgRequired
+                              : null,
+                        );
+
+                        final minQtyField = TextFormField(
+                          key: const Key('admin-product-min-qty-field'),
+                          controller: _minQtyCtrl,
+                          keyboardType: TextInputType.number,
+                          inputFormatters: [
+                            FilteringTextInputFormatter.digitsOnly,
+                          ],
+                          decoration: InputDecoration(
+                            labelText: 'Minimum Purchase Quantity',
+                            hintText: 'e.g. 1, 5, 10',
+                            helperText:
+                                'Customers cannot purchase below this quantity',
+                            prefixIcon: const Icon(
+                              Icons.shopping_cart_outlined,
+                            ),
+                            suffixText: selectedUnitType,
+                          ),
+                          validator: (v) {
+                            if (v == null || v.trim().isEmpty) {
+                              return 'Please enter minimum purchase quantity';
+                            }
+                            final n = int.tryParse(v.trim());
+                            if (n == null || n < 1) {
+                              return 'Minimum quantity must be at least 1';
+                            }
+                            return null;
+                          },
+                        );
+
+                        return Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
                             Row(
                               children: [
-                                Expanded(child: unitValField),
-                                AppSpacing.h16,
-                                Expanded(child: unitTypeField),
-                              ],
-                            ),
-                          AppSpacing.v8,
-                          Wrap(
-                            spacing: 6,
-                            runSpacing: 6,
-                            children: _currentUnitTypes.map((u) {
-                              return ActionChip(
-                                label: Text(
-                                  u,
-                                  style: const TextStyle(fontSize: 11),
+                                Icon(
+                                  Icons.monetization_on_outlined,
+                                  color: theme.colorScheme.primary,
+                                  size: 20,
                                 ),
-                                onPressed: () =>
-                                    _syncUnitTypeToVariantsAndOptions(u),
-                              );
-                            }).toList(),
-                          ),
-                          AppSpacing.v16,
-                          minQtyField,
-                          AppSpacing.v16,
-                          Material(
-                            color: AppColors.transparent,
-                            child: SwitchListTile(
-                              key: const Key('product-published-switch'),
-                              contentPadding: EdgeInsets.zero,
-                              title: Text(
-                                AppLocalizations.of(context)
-                                    .productPublishedLabel,
-                              ),
-                              subtitle: Text(
-                                AppLocalizations.of(context)
-                                    .productPublishedHint,
-                                style: const TextStyle(fontSize: 12),
-                              ),
-                              value: _isPublished,
-                              onChanged: (val) =>
-                                  setState(() => _isPublished = val),
-                            ),
-                          ),
-                          Material(
-                            color: AppColors.transparent,
-                            child: SwitchListTile(
-                              contentPadding: EdgeInsets.zero,
-                              title: Text(
-                                AppLocalizations.of(context)
-                                    .featuredRecommendation,
-                              ),
-                              subtitle: Text(
-                                AppLocalizations.of(
-                                  context,
-                                ).flagThisProductToAppearInTheRecommendationsEngineCarousel,
-                                style: TextStyle(
-                                  fontSize: 12,
-                                  color: isDark
-                                      ? AppTheme.textSecondaryDark
-                                      : AppTheme.textSecondaryLight,
-                                ),
-                              ),
-                              value: _isRecommended,
-                              onChanged: (val) =>
-                                  setState(() => _isRecommended = val),
-                            ),
-                          ),
-                        ],
-                      );
-                    },
-                  ),
-                ),
-
-                AppSpacing.v20,
-
-                // ==========================================
-                // Step 4: Dynamic Variants Architecture (Core Feature)
-                // ==========================================
-                ModernCard(
-                  padding: const EdgeInsets.all(20),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Wrap(
-                        alignment: WrapAlignment.spaceBetween,
-                        crossAxisAlignment: WrapCrossAlignment.center,
-                        spacing: 8,
-                        runSpacing: 8,
-                        children: [
-                          Wrap(
-                            crossAxisAlignment: WrapCrossAlignment.center,
-                            spacing: 8,
-                            runSpacing: 4,
-                            children: [
-                              Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Icon(
-                                    Icons.tune,
-                                    color: _isVariantSectionEnabled
-                                        ? theme.colorScheme.primary
-                                        : AppColors.grey,
-                                    size: 20,
-                                  ),
-                                  AppSpacing.h8,
-                                  Text(
-                                    AppLocalizations.of(context).variantMatrix,
+                                AppSpacing.h8,
+                                Expanded(
+                                  child: Text(
+                                    AppLocalizations.of(context)
+                                        .pricingMeasurement,
                                     style: theme.textTheme.titleMedium
                                         ?.copyWith(fontWeight: FontWeight.w600),
                                   ),
+                                ),
+                              ],
+                            ),
+                            AppSpacing.v16,
+                            if (isNarrow) ...[
+                              mrpField,
+                              AppSpacing.v14,
+                              sellingPriceField,
+                            ] else
+                              Row(
+                                children: [
+                                  Expanded(child: mrpField),
+                                  AppSpacing.h16,
+                                  Expanded(child: sellingPriceField),
                                 ],
                               ),
-                              if (_isVariantSectionEnabled)
-                                Container(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 8,
-                                    vertical: 3,
+                            AppSpacing.v16,
+                            if (isNarrow) ...[
+                              skuField,
+                              AppSpacing.v14,
+                              colorField,
+                            ] else
+                              Row(
+                                children: [
+                                  Expanded(child: skuField),
+                                  AppSpacing.h16,
+                                  Expanded(child: colorField),
+                                ],
+                              ),
+                            AppSpacing.v20,
+
+                            // Stock Availability Selection (Specific Count / Unlimited / Finished)
+                            Text(
+                              AppLocalizations.of(context)
+                                  .stockAvailabilityInventoryMode,
+                              style: theme.textTheme.labelMedium?.copyWith(
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                            AppSpacing.v8,
+                            SizedBox(
+                              width: double.infinity,
+                              child: SegmentedButton<String>(
+                                showSelectedIcon: !isNarrow,
+                                segments: [
+                                  ButtonSegment<String>(
+                                    value: 'specific',
+                                    label: Text(
+                                      isNarrow
+                                          ? AppLocalizations.of(context).count
+                                          : AppLocalizations.of(context)
+                                                .specificCount,
+                                    ),
+                                    icon: const Icon(
+                                      Icons.format_list_numbered,
+                                      size: 18,
+                                    ),
                                   ),
-                                  decoration: BoxDecoration(
+                                  ButtonSegment<String>(
+                                    value: 'unlimited',
+                                    label: Text(
+                                      isNarrow
+                                          ? AppLocalizations.of(context)
+                                                .unlimited
+                                          : AppLocalizations.of(context)
+                                                .unlimitedStock,
+                                    ),
+                                    icon: const Icon(
+                                      Icons.all_inclusive,
+                                      size: 18,
+                                    ),
+                                  ),
+                                  ButtonSegment<String>(
+                                    value: 'out_of_stock',
+                                    label: Text(
+                                      isNarrow
+                                          ? AppLocalizations.of(context)
+                                                .outOfStock2
+                                          : AppLocalizations.of(context)
+                                                .finishedOutOfStock,
+                                    ),
+                                    icon: const Icon(Icons.block, size: 18),
+                                  ),
+                                ],
+                                selected: {_stockMode},
+                                onSelectionChanged: (set) => setState(() {
+                                  _stockMode = set.first;
+                                  if (_stockMode == 'out_of_stock') {
+                                    _stockCtrl.text = '0';
+                                  } else if (_stockMode == 'specific' &&
+                                      (_stockCtrl.text.isEmpty ||
+                                          _stockCtrl.text == '0')) {
+                                    _stockCtrl.text = '10';
+                                  }
+                                }),
+                              ),
+                            ),
+                            AppSpacing.v14,
+
+                            if (_stockMode == 'specific') ...[
+                              stockField,
+                            ] else if (_stockMode == 'unlimited') ...[
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 14,
+                                  vertical: 10,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: AppColors.green.withValues(alpha: 0.1),
+                                  borderRadius: BorderRadius.circular(10),
+                                  border: Border.all(
                                     color: AppColors.green.withValues(
-                                      alpha: 0.12,
-                                    ),
-                                    borderRadius: BorderRadius.circular(12),
-                                    border: Border.all(
-                                      color: AppColors.green.withValues(
-                                        alpha: 0.3,
-                                      ),
+                                      alpha: 0.3,
                                     ),
                                   ),
-                                  child: Row(
-                                    mainAxisSize: MainAxisSize.min,
-                                    children: [
-                                      const Icon(
-                                        Icons.check_circle_outline,
-                                        size: 13,
-                                        color: AppColors.green,
-                                      ),
-                                      AppSpacing.h4,
-                                      Text(
-                                        AppLocalizations.of(context).ready,
+                                ),
+                                child: Row(
+                                  children: [
+                                    const Icon(
+                                      Icons.all_inclusive,
+                                      color: AppColors.green,
+                                      size: 20,
+                                    ),
+                                    AppSpacing.h10,
+                                    Expanded(
+                                      child: Text(
+                                        AppLocalizations.of(
+                                          context,
+                                        ).unlimitedInventoryProductWillAlwaysAppearInStockForCustomersIdealForDigitalGoodsOrMadeToOrderItems,
                                         style: TextStyle(
-                                          fontSize: 11,
-                                          fontWeight: FontWeight.bold,
+                                          fontSize: 12,
+                                          fontWeight: FontWeight.w500,
                                           color: AppColors.green.shade800,
                                         ),
                                       ),
-                                    ],
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ] else ...[
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 14,
+                                  vertical: 10,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: AppColors.red.withValues(alpha: 0.1),
+                                  borderRadius: BorderRadius.circular(10),
+                                  border: Border.all(
+                                    color: AppColors.red.withValues(alpha: 0.3),
                                   ),
-                                )
-                              else
+                                ),
+                                child: Row(
+                                  children: [
+                                    const Icon(
+                                      Icons.warning_amber_rounded,
+                                      color: AppColors.red,
+                                      size: 20,
+                                    ),
+                                    AppSpacing.h10,
+                                    Expanded(
+                                      child: Text(
+                                        AppLocalizations.of(
+                                          context,
+                                        ).outOfStockFinishedProductWillShowAsSoldOutOnTheStorefrontUntilRestocked,
+                                        style: TextStyle(
+                                          fontSize: 12,
+                                          fontWeight: FontWeight.w500,
+                                          color: AppColors.red.shade800,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ],
+
+                            AppSpacing.v20,
+                            Wrap(
+                              spacing: 10,
+                              runSpacing: 6,
+                              crossAxisAlignment: WrapCrossAlignment.center,
+                              children: [
+                                Text(
+                                  AppLocalizations.of(context)
+                                      .baseMeasurementType,
+                                  style: theme.textTheme.labelMedium?.copyWith(
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
                                 Container(
                                   padding: const EdgeInsets.symmetric(
-                                    horizontal: 8,
-                                    vertical: 3,
+                                    horizontal: 10,
+                                    vertical: 4,
                                   ),
                                   decoration: BoxDecoration(
-                                    color: AppColors.amber.withValues(
-                                      alpha: 0.15,
+                                    color: theme.colorScheme.primary.withValues(
+                                      alpha: 0.1,
                                     ),
-                                    borderRadius: BorderRadius.circular(12),
+                                    borderRadius: BorderRadius.circular(20),
                                     border: Border.all(
-                                      color: AppColors.amber.withValues(
-                                        alpha: 0.4,
-                                      ),
+                                      color: theme.colorScheme.primary
+                                          .withValues(alpha: 0.3),
                                     ),
                                   ),
                                   child: Row(
                                     mainAxisSize: MainAxisSize.min,
                                     children: [
                                       Icon(
-                                        Icons.lock_outline,
-                                        size: 13,
-                                        color: AppColors.amber.shade900,
+                                        Icons.tag,
+                                        size: 14,
+                                        color: theme.colorScheme.primary,
                                       ),
                                       AppSpacing.h4,
                                       Text(
-                                        AppLocalizations.of(context).locked,
+                                        AppLocalizations.of(context)
+                                            .quantityBased2,
                                         style: TextStyle(
-                                          fontSize: 11,
-                                          fontWeight: FontWeight.bold,
-                                          color: AppColors.amber.shade900,
+                                          fontSize: 12,
+                                          fontWeight: FontWeight.w600,
+                                          color: theme.colorScheme.primary,
                                         ),
                                       ),
                                     ],
                                   ),
                                 ),
-                            ],
-                          ),
-                          Wrap(
-                            spacing: 8,
-                            runSpacing: 6,
-                            children: [
-                              OutlinedButton.icon(
-                                onPressed: _isVariantSectionEnabled
-                                    ? _showAddOptionDialog
-                                    : null,
-                                icon: const Icon(Icons.add, size: 16),
-                                label: Text(
-                                  AppLocalizations.of(context).addOption,
-                                ),
-                              ),
-                              FilledButton.icon(
-                                onPressed: _isVariantSectionEnabled
-                                    ? _generateVariantMatrix
-                                    : null,
-                                icon: const Icon(Icons.auto_awesome, size: 16),
-                                label: Text(
-                                  AppLocalizations.of(context).generateMatrix,
-                                ),
-                              ),
-                              FilledButton.tonalIcon(
-                                onPressed: _isVariantSectionEnabled
-                                    ? _showAddManualVariantDialog
-                                    : null,
-                                icon: const Icon(Icons.add, size: 16),
-                                label: Text(
-                                  AppLocalizations.of(context).addVariant,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ],
-                      ),
-                      AppSpacing.v8,
-                      Text(
-                        AppLocalizations.of(
-                          context,
-                        ).configureCustomizableOptionTypesEGSizeColorWeightStorageAndAutomaticallyGenerateCartesianCombinationsWithDistinctSkuStockAndPriceOverrides,
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          color: isDark
-                              ? AppTheme.textSecondaryDark
-                              : AppTheme.textSecondaryLight,
-                        ),
-                      ),
-                      AppSpacing.v16,
-
-                      if (!_isVariantSectionEnabled) ...[
-                        Container(
-                          width: double.infinity,
-                          padding: const EdgeInsets.all(14),
-                          decoration: BoxDecoration(
-                            color: AppColors.amber.withValues(alpha: 0.08),
-                            borderRadius: BorderRadius.circular(10),
-                            border: Border.all(
-                              color: AppColors.amber.withValues(alpha: 0.35),
+                              ],
                             ),
-                          ),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Row(
-                                children: [
-                                  Icon(
-                                    Icons.lock_outline,
-                                    size: 16,
-                                    color: AppColors.amber.shade900,
-                                  ),
-                                  AppSpacing.h8,
-                                  Expanded(
-                                    child: Text(
-                                      AppLocalizations.of(context)
-                                          .variantConfigurationLocked,
-                                      style: TextStyle(
-                                        fontSize: 12,
-                                        fontWeight: FontWeight.bold,
-                                        color: AppColors.amber.shade900,
-                                      ),
+                            AppSpacing.v14,
+                            unitTypeField,
+                            AppSpacing.v8,
+                            Wrap(
+                              spacing: 6,
+                              runSpacing: 6,
+                              children: _quantityUnitTypes.map((u) {
+                                final isSelected = u == selectedUnitType;
+                                return ActionChip(
+                                  backgroundColor: isSelected
+                                      ? theme.colorScheme.primary.withValues(
+                                          alpha: 0.12,
+                                        )
+                                      : null,
+                                  label: Text(
+                                    u,
+                                    style: TextStyle(
+                                      fontSize: 11,
+                                      fontWeight: isSelected
+                                          ? FontWeight.w700
+                                          : FontWeight.w500,
+                                      color: isSelected
+                                          ? theme.colorScheme.primary
+                                          : null,
                                     ),
                                   ),
-                                ],
-                              ),
-                              AppSpacing.v6,
-                              Text(
-                                AppLocalizations.of(
-                                  context,
-                                ).pleaseEnterTheRequiredPrimaryProductDetailsAboveToUnlockVariantOptionsAndMatrixGeneration,
-                                style: TextStyle(
-                                  fontSize: 11,
-                                  color: AppColors.amber.shade900,
+                                  onPressed: () =>
+                                      _syncUnitTypeToVariantsAndOptions(u),
+                                );
+                              }).toList(),
+                            ),
+                            AppSpacing.v16,
+                            minQtyField,
+                            AppSpacing.v16,
+                            QuantityDiscountTiersEditor(
+                              baseOriginalPrice: baseAmount,
+                              baseSellingPrice: discAmount,
+                              unitType: selectedUnitType,
+                              initialTiers: _discountTiers,
+                              onChanged: (tiers, validation) {
+                                setState(() {
+                                  _discountTiers = tiers;
+                                  _discountTierValidation = validation;
+                                });
+                              },
+                            ),
+                            AppSpacing.v16,
+                            Material(
+                              color: AppColors.transparent,
+                              child: SwitchListTile(
+                                key: const Key('product-published-switch'),
+                                contentPadding: EdgeInsets.zero,
+                                title: Text(
+                                  AppLocalizations.of(context)
+                                      .productPublishedLabel,
                                 ),
+                                subtitle: Text(
+                                  AppLocalizations.of(context)
+                                      .productPublishedHint,
+                                  style: const TextStyle(fontSize: 12),
+                                ),
+                                value: _isPublished,
+                                onChanged: (val) =>
+                                    setState(() => _isPublished = val),
                               ),
-                              AppSpacing.v8,
-                              Wrap(
-                                spacing: 6,
-                                runSpacing: 6,
-                                children: _missingBaseFields.map((field) {
-                                  return Container(
+                            ),
+                            Material(
+                              color: AppColors.transparent,
+                              child: SwitchListTile(
+                                contentPadding: EdgeInsets.zero,
+                                title: Text(
+                                  AppLocalizations.of(context)
+                                      .featuredRecommendation,
+                                ),
+                                subtitle: Text(
+                                  AppLocalizations.of(
+                                    context,
+                                  ).flagThisProductToAppearInTheRecommendationsEngineCarousel,
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    color: isDark
+                                        ? AppTheme.textSecondaryDark
+                                        : AppTheme.textSecondaryLight,
+                                  ),
+                                ),
+                                value: _isRecommended,
+                                onChanged: (val) =>
+                                    setState(() => _isRecommended = val),
+                              ),
+                            ),
+                          ],
+                        );
+                      },
+                    ),
+                  ),
+
+                  AppSpacing.v20,
+
+                  // ==========================================
+                  // Step 4: Dynamic Variants Architecture (Core Feature)
+                  // ==========================================
+                  ModernCard(
+                    padding: const EdgeInsets.all(20),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Wrap(
+                          alignment: WrapAlignment.spaceBetween,
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          spacing: 8,
+                          runSpacing: 8,
+                          children: [
+                            Wrap(
+                              crossAxisAlignment: WrapCrossAlignment.center,
+                              spacing: 8,
+                              runSpacing: 4,
+                              children: [
+                                Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Icon(
+                                      Icons.tune,
+                                      color: _isVariantSectionEnabled
+                                          ? theme.colorScheme.primary
+                                          : AppColors.grey,
+                                      size: 20,
+                                    ),
+                                    AppSpacing.h8,
+                                    Text(
+                                      AppLocalizations.of(context)
+                                          .variantMatrix,
+                                      style: theme.textTheme.titleMedium
+                                          ?.copyWith(
+                                            fontWeight: FontWeight.w600,
+                                          ),
+                                    ),
+                                  ],
+                                ),
+                                if (_isVariantSectionEnabled)
+                                  Container(
                                     padding: const EdgeInsets.symmetric(
                                       horizontal: 8,
                                       vertical: 3,
                                     ),
                                     decoration: BoxDecoration(
-                                      color: AppColors.amber.shade100,
-                                      borderRadius: BorderRadius.circular(6),
+                                      color: AppColors.green.withValues(
+                                        alpha: 0.12,
+                                      ),
+                                      borderRadius: BorderRadius.circular(12),
                                       border: Border.all(
-                                        color: AppColors.amber.shade400,
+                                        color: AppColors.green.withValues(
+                                          alpha: 0.3,
+                                        ),
+                                      ),
+                                    ),
+                                    child: Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        const Icon(
+                                          Icons.check_circle_outline,
+                                          size: 13,
+                                          color: AppColors.green,
+                                        ),
+                                        AppSpacing.h4,
+                                        Text(
+                                          AppLocalizations.of(context).ready,
+                                          style: TextStyle(
+                                            fontSize: 11,
+                                            fontWeight: FontWeight.bold,
+                                            color: AppColors.green.shade800,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  )
+                                else
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 8,
+                                      vertical: 3,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: AppColors.amber.withValues(
+                                        alpha: 0.15,
+                                      ),
+                                      borderRadius: BorderRadius.circular(12),
+                                      border: Border.all(
+                                        color: AppColors.amber.withValues(
+                                          alpha: 0.4,
+                                        ),
                                       ),
                                     ),
                                     child: Row(
                                       mainAxisSize: MainAxisSize.min,
                                       children: [
                                         Icon(
-                                          Icons.arrow_upward,
-                                          size: 10,
+                                          Icons.lock_outline,
+                                          size: 13,
                                           color: AppColors.amber.shade900,
                                         ),
                                         AppSpacing.h4,
                                         Text(
-                                          field,
+                                          AppLocalizations.of(context).locked,
                                           style: TextStyle(
                                             fontSize: 11,
-                                            fontWeight: FontWeight.w600,
+                                            fontWeight: FontWeight.bold,
                                             color: AppColors.amber.shade900,
                                           ),
                                         ),
                                       ],
                                     ),
-                                  );
-                                }).toList(),
-                              ),
-                            ],
-                          ),
-                        ),
-                        AppSpacing.v16,
-                      ],
-
-                      // Option Types List
-                      if (_options.isNotEmpty) ...[
-                        Text(
-                          AppLocalizations.of(context).configuredOptionSets,
-                          style: theme.textTheme.labelMedium?.copyWith(
-                            fontWeight: FontWeight.bold,
-                          ),
+                                  ),
+                              ],
+                            ),
+                            Wrap(
+                              spacing: 8,
+                              runSpacing: 6,
+                              children: [
+                                OutlinedButton.icon(
+                                  onPressed: _isVariantSectionEnabled
+                                      ? _showAddOptionDialog
+                                      : null,
+                                  icon: const Icon(Icons.add, size: 16),
+                                  label: Text(
+                                    AppLocalizations.of(context).addOption,
+                                  ),
+                                ),
+                                FilledButton.icon(
+                                  onPressed: _isVariantSectionEnabled
+                                      ? _generateVariantMatrix
+                                      : null,
+                                  icon: const Icon(
+                                    Icons.auto_awesome,
+                                    size: 16,
+                                  ),
+                                  label: Text(
+                                    AppLocalizations.of(context).generateMatrix,
+                                  ),
+                                ),
+                                FilledButton.tonalIcon(
+                                  onPressed: _isVariantSectionEnabled
+                                      ? _showAddManualVariantDialog
+                                      : null,
+                                  icon: const Icon(Icons.add, size: 16),
+                                  label: Text(
+                                    AppLocalizations.of(context).addVariant,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ],
                         ),
                         AppSpacing.v8,
-                        Wrap(
-                          spacing: 8,
-                          runSpacing: 8,
-                          children: List.generate(_options.length, (idx) {
-                            final opt = _options[idx];
-                            return Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 10,
-                                vertical: 6,
-                              ),
-                              decoration: BoxDecoration(
-                                color: theme.colorScheme.primary.withValues(
-                                  alpha: 0.08,
-                                ),
-                                borderRadius: BorderRadius.circular(10),
-                                border: Border.all(
-                                  color: theme.colorScheme.primary.withValues(
-                                    alpha: 0.25,
-                                  ),
-                                ),
-                              ),
-                              child: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Text(
-                                    '${opt.name}: ',
-                                    style: TextStyle(
-                                      fontWeight: FontWeight.bold,
-                                      fontSize: 12,
-                                      color: theme.colorScheme.primary,
-                                    ),
-                                  ),
-                                  Text(
-                                    opt.values.join(', '),
-                                    style: const TextStyle(fontSize: 12),
-                                  ),
-                                  AppSpacing.h6,
-                                  InkWell(
-                                    onTap: () => _removeOption(idx),
-                                    child: const Icon(
-                                      Icons.close,
-                                      size: 14,
-                                      color: AppColors.grey,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            );
-                          }),
+                        Text(
+                          AppLocalizations.of(
+                            context,
+                          ).configureCustomizableOptionTypesEGSizeColorWeightStorageAndAutomaticallyGenerateCartesianCombinationsWithDistinctSkuStockAndPriceOverrides,
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: isDark
+                                ? AppTheme.textSecondaryDark
+                                : AppTheme.textSecondaryLight,
+                          ),
                         ),
                         AppSpacing.v16,
-                      ],
 
-                      // Variant Combinations Table / Rows
-                      if (_variants.isEmpty)
-                        Container(
-                          padding: const EdgeInsets.all(16),
-                          decoration: BoxDecoration(
-                            color: theme.colorScheme.surfaceContainerHighest
-                                .withValues(alpha: 0.3),
-                            borderRadius: BorderRadius.circular(12),
-                            border: Border.all(
-                              color: isDark
-                                  ? AppTheme.borderDark
-                                  : AppTheme.borderLight,
-                            ),
-                          ),
-                          child: Center(
-                            child: Text(
-                              AppLocalizations.of(
-                                context,
-                              ).noVariantsConfiguredSingleStandardSkuTapAddOptionToDefineDimensionsThenGenerateMatrix,
-                              style: TextStyle(
-                                fontSize: 12,
-                                color: isDark
-                                    ? AppTheme.textSecondaryDark
-                                    : AppTheme.textSecondaryLight,
-                              ),
-                              textAlign: TextAlign.center,
-                            ),
-                          ),
-                        )
-                      else
-                        Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              AppLocalizations.of(context)
-                                  .variantCombinations('${_variants.length}'),
-                              style: theme.textTheme.labelMedium?.copyWith(
-                                fontWeight: FontWeight.bold,
+                        if (!_isVariantSectionEnabled) ...[
+                          Container(
+                            width: double.infinity,
+                            padding: const EdgeInsets.all(14),
+                            decoration: BoxDecoration(
+                              color: AppColors.amber.withValues(alpha: 0.08),
+                              borderRadius: BorderRadius.circular(10),
+                              border: Border.all(
+                                color: AppColors.amber.withValues(alpha: 0.35),
                               ),
                             ),
-                            AppSpacing.v8,
-                            for (
-                              int idx = 0;
-                              idx < _variants.length;
-                              idx++
-                            ) ...[
-                              if (idx > 0) AppSpacing.v8,
-                              Container(
-                                padding: const EdgeInsets.all(12),
-                                decoration: BoxDecoration(
-                                  color: isDark
-                                      ? AppTheme.surfaceContainerDark
-                                      : AppTheme.surfaceContainerLight,
-                                  borderRadius: BorderRadius.circular(10),
-                                  border: Border.all(
-                                    color: isDark
-                                        ? AppTheme.borderDark
-                                        : AppTheme.borderLight,
-                                  ),
-                                ),
-                                child: Row(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Row(
                                   children: [
-                                    const Icon(Icons.qr_code, size: 18),
+                                    Icon(
+                                      Icons.lock_outline,
+                                      size: 16,
+                                      color: AppColors.amber.shade900,
+                                    ),
                                     AppSpacing.h8,
                                     Expanded(
-                                      child: Column(
-                                        crossAxisAlignment:
-                                            CrossAxisAlignment.start,
+                                      child: Text(
+                                        AppLocalizations.of(context)
+                                            .variantConfigurationLocked,
+                                        style: TextStyle(
+                                          fontSize: 12,
+                                          fontWeight: FontWeight.bold,
+                                          color: AppColors.amber.shade900,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                                AppSpacing.v6,
+                                Text(
+                                  AppLocalizations.of(
+                                    context,
+                                  ).pleaseEnterTheRequiredPrimaryProductDetailsAboveToUnlockVariantOptionsAndMatrixGeneration,
+                                  style: TextStyle(
+                                    fontSize: 11,
+                                    color: AppColors.amber.shade900,
+                                  ),
+                                ),
+                                AppSpacing.v8,
+                                Wrap(
+                                  spacing: 6,
+                                  runSpacing: 6,
+                                  children: _missingBaseFields.map((field) {
+                                    return Container(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 8,
+                                        vertical: 3,
+                                      ),
+                                      decoration: BoxDecoration(
+                                        color: AppColors.amber.shade100,
+                                        borderRadius: BorderRadius.circular(6),
+                                        border: Border.all(
+                                          color: AppColors.amber.shade400,
+                                        ),
+                                      ),
+                                      child: Row(
+                                        mainAxisSize: MainAxisSize.min,
                                         children: [
-                                          Row(
-                                            children: [
-                                              Flexible(
-                                                child: Text(
-                                                  _variants[idx]
-                                                          .title
-                                                          .isNotEmpty
-                                                      ? _variants[idx].title
-                                                      : _variants[idx].sku,
-                                                  style: const TextStyle(
-                                                    fontWeight: FontWeight.bold,
-                                                    fontSize: 13,
-                                                  ),
-                                                  overflow:
-                                                      TextOverflow.ellipsis,
-                                                ),
-                                              ),
-                                              AppSpacing.h8,
-                                              Container(
-                                                padding:
-                                                    const EdgeInsets.symmetric(
-                                                      horizontal: 6,
-                                                      vertical: 1,
-                                                    ),
-                                                decoration: BoxDecoration(
-                                                  color: AppColors.grey
-                                                      .withValues(alpha: 0.2),
-                                                  borderRadius:
-                                                      BorderRadius.circular(4),
-                                                ),
-                                                child: Text(
-                                                  _variants[idx].sku,
-                                                  style: const TextStyle(
-                                                    fontSize: 10,
-                                                    fontFamily: 'monospace',
-                                                  ),
-                                                ),
-                                              ),
-                                            ],
+                                          Icon(
+                                            Icons.arrow_upward,
+                                            size: 10,
+                                            color: AppColors.amber.shade900,
                                           ),
-                                          AppSpacing.v4,
+                                          AppSpacing.h4,
                                           Text(
-                                            AppLocalizations.of(
-                                              context,
-                                            ).unitStock(
-                                              '${_variants[idx].unitValue > 0 ? (_variants[idx].unitValue == _variants[idx].unitValue.roundToDouble() ? _variants[idx].unitValue.toInt() : _variants[idx].unitValue) : (_variants[idx].size.isNotEmpty ? _variants[idx].size : "1")}',
-                                              _variants[idx].unitType.isNotEmpty
-                                                  ? _variants[idx].unitType
-                                                  : _unitTypeCtrl.text.trim(),
-                                              '${_variants[idx].isUnlimitedStock ? AppLocalizations.of(context).unlimited : _variants[idx].stockQty}',
-                                              _variants[idx].priceOverride > 0
-                                                  ? AppLocalizations.of(
-                                                      context,
-                                                    ).price2(
-                                                      '${_variants[idx].priceOverride % 1 == 0 ? _variants[idx].priceOverride.toInt() : _variants[idx].priceOverride.toStringAsFixed(2)}',
-                                                    )
-                                                  : AppLocalizations.of(context)
-                                                        .basePrice,
-                                              _variants[idx]
-                                                      .attributes
-                                                      .isNotEmpty
-                                                  ? " • ${_variants[idx].attributes.entries.map((e) => "${e.key}: ${e.value}").join(", ")}"
-                                                  : '',
-                                            ),
+                                            field,
                                             style: TextStyle(
                                               fontSize: 11,
-                                              color: isDark
-                                                  ? AppTheme.textSecondaryDark
-                                                  : AppTheme.textSecondaryLight,
+                                              fontWeight: FontWeight.w600,
+                                              color: AppColors.amber.shade900,
                                             ),
                                           ),
                                         ],
                                       ),
+                                    );
+                                  }).toList(),
+                                ),
+                              ],
+                            ),
+                          ),
+                          AppSpacing.v16,
+                        ],
+
+                        // Option Types List
+                        if (_options.isNotEmpty) ...[
+                          Text(
+                            AppLocalizations.of(context).configuredOptionSets,
+                            style: theme.textTheme.labelMedium?.copyWith(
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                          AppSpacing.v8,
+                          Wrap(
+                            spacing: 8,
+                            runSpacing: 8,
+                            children: List.generate(_options.length, (idx) {
+                              final opt = _options[idx];
+                              return Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 10,
+                                  vertical: 6,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: theme.colorScheme.primary.withValues(
+                                    alpha: 0.08,
+                                  ),
+                                  borderRadius: BorderRadius.circular(10),
+                                  border: Border.all(
+                                    color: theme.colorScheme.primary.withValues(
+                                      alpha: 0.25,
                                     ),
-                                    IconButton(
-                                      icon: const Icon(
-                                        Icons.edit_outlined,
-                                        size: 18,
+                                  ),
+                                ),
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Text(
+                                      '${opt.name}: ',
+                                      style: TextStyle(
+                                        fontWeight: FontWeight.bold,
+                                        fontSize: 12,
+                                        color: theme.colorScheme.primary,
                                       ),
-                                      tooltip: AppLocalizations.of(context)
-                                          .editStockPriceOverride,
-                                      onPressed: () => _editVariant(idx),
                                     ),
-                                    IconButton(
-                                      icon: const Icon(
-                                        Icons.delete_outline,
-                                        size: 18,
+                                    Text(
+                                      opt.values.join(', '),
+                                      style: const TextStyle(fontSize: 12),
+                                    ),
+                                    AppSpacing.h6,
+                                    InkWell(
+                                      onTap: () => _removeOption(idx),
+                                      child: const Icon(
+                                        Icons.close,
+                                        size: 14,
+                                        color: AppColors.grey,
                                       ),
-                                      tooltip: AppLocalizations.of(context)
-                                          .remove,
-                                      onPressed: () => _removeVariant(idx),
                                     ),
                                   ],
                                 ),
-                              ),
-                            ],
-                          ],
-                        ),
-                    ],
-                  ),
-                ),
-
-                AppSpacing.v20,
-
-                // ==========================================
-                // Add-ons (optional extras sold with the product)
-                // ==========================================
-                AddOnsEditor(
-                  addOns: _addOns,
-                  selectionType: _addOnSelection,
-                  onChanged: (list) => setState(() => _addOns = list),
-                  onSelectionChanged: (v) =>
-                      setState(() => _addOnSelection = v),
-                ),
-
-                AppSpacing.v20,
-
-                // ==========================================
-                // Step 5: Specifications & Policies
-                // ==========================================
-                ModernCard(
-                  padding: const EdgeInsets.all(20),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        children: [
-                          Icon(
-                            Icons.fact_check_outlined,
-                            color: theme.colorScheme.primary,
-                            size: 20,
+                              );
+                            }),
                           ),
-                          AppSpacing.h8,
-                          Expanded(
-                            child: Text(
-                              AppLocalizations.of(context)
-                                  .specificationsPolicies,
-                              style: theme.textTheme.titleMedium?.copyWith(
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                          ),
-                          TextButton.icon(
-                            onPressed: _addSpecRow,
-                            icon: const Icon(Icons.add, size: 16),
-                            label: Text(
-                              AppLocalizations.of(context).addSpec,
-                              style: const TextStyle(fontSize: 12),
-                            ),
-                          ),
+                          AppSpacing.v16,
                         ],
-                      ),
-                      AppSpacing.v8,
-                      Text(
-                        AppLocalizations.of(
-                          context,
-                        ).addDynamicKeyValueSpecificationsEGFabricShelfLifeProcessorStorageOriginAndReturnDeliveryPolicies,
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          color: isDark
-                              ? AppTheme.textSecondaryDark
-                              : AppTheme.textSecondaryLight,
-                        ),
-                      ),
-                      AppSpacing.v16,
 
-                      // Specifications List
-                      if (_specControllers.isNotEmpty) ...[
-                        for (int i = 0; i < _specControllers.length; i++) ...[
-                          Row(
+                        // Variant Combinations Table / Rows
+                        if (_variants.isEmpty)
+                          Container(
+                            padding: const EdgeInsets.all(16),
+                            decoration: BoxDecoration(
+                              color: theme.colorScheme.surfaceContainerHighest
+                                  .withValues(alpha: 0.3),
+                              borderRadius: BorderRadius.circular(12),
+                              border: Border.all(
+                                color: isDark
+                                    ? AppTheme.borderDark
+                                    : AppTheme.borderLight,
+                              ),
+                            ),
+                            child: Center(
+                              child: Text(
+                                AppLocalizations.of(
+                                  context,
+                                ).noVariantsConfiguredSingleStandardSkuTapAddOptionToDefineDimensionsThenGenerateMatrix,
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  color: isDark
+                                      ? AppTheme.textSecondaryDark
+                                      : AppTheme.textSecondaryLight,
+                                ),
+                                textAlign: TextAlign.center,
+                              ),
+                            ),
+                          )
+                        else
+                          Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Expanded(
-                                flex: 2,
-                                child: TextFormField(
-                                  controller: _specControllers[i].key,
-                                  decoration: InputDecoration(
-                                    labelText: AppLocalizations.of(context)
-                                        .specKey,
-                                    hintText: AppLocalizations.of(context)
-                                        .eGFabricShelfLife,
-                                  ),
+                              Text(
+                                AppLocalizations.of(context)
+                                    .variantCombinations('${_variants.length}'),
+                                style: theme.textTheme.labelMedium?.copyWith(
+                                  fontWeight: FontWeight.bold,
                                 ),
                               ),
-                              AppSpacing.h12,
-                              Expanded(
-                                flex: 3,
-                                child: TextFormField(
-                                  controller: _specControllers[i].value,
-                                  decoration: InputDecoration(
-                                    labelText: AppLocalizations.of(context)
-                                        .specValue,
-                                    hintText: AppLocalizations.of(context)
-                                        .eGPureSilk30Days,
+                              AppSpacing.v8,
+                              for (
+                                int idx = 0;
+                                idx < _variants.length;
+                                idx++
+                              ) ...[
+                                if (idx > 0) AppSpacing.v8,
+                                Container(
+                                  padding: const EdgeInsets.all(12),
+                                  decoration: BoxDecoration(
+                                    color: isDark
+                                        ? AppTheme.surfaceContainerDark
+                                        : AppTheme.surfaceContainerLight,
+                                    borderRadius: BorderRadius.circular(10),
+                                    border: Border.all(
+                                      color: isDark
+                                          ? AppTheme.borderDark
+                                          : AppTheme.borderLight,
+                                    ),
+                                  ),
+                                  child: Row(
+                                    children: [
+                                      const Icon(Icons.qr_code, size: 18),
+                                      AppSpacing.h8,
+                                      Expanded(
+                                        child: Column(
+                                          crossAxisAlignment:
+                                              CrossAxisAlignment.start,
+                                          children: [
+                                            Row(
+                                              children: [
+                                                Flexible(
+                                                  child: Text(
+                                                    _variants[idx]
+                                                            .title
+                                                            .isNotEmpty
+                                                        ? _variants[idx].title
+                                                        : _variants[idx].sku,
+                                                    style: const TextStyle(
+                                                      fontWeight:
+                                                          FontWeight.bold,
+                                                      fontSize: 13,
+                                                    ),
+                                                    overflow:
+                                                        TextOverflow.ellipsis,
+                                                  ),
+                                                ),
+                                                AppSpacing.h8,
+                                                Container(
+                                                  padding:
+                                                      const EdgeInsets.symmetric(
+                                                        horizontal: 6,
+                                                        vertical: 1,
+                                                      ),
+                                                  decoration: BoxDecoration(
+                                                    color: AppColors.grey
+                                                        .withValues(alpha: 0.2),
+                                                    borderRadius:
+                                                        BorderRadius.circular(
+                                                          4,
+                                                        ),
+                                                  ),
+                                                  child: Text(
+                                                    _variants[idx].sku,
+                                                    style: const TextStyle(
+                                                      fontSize: 10,
+                                                      fontFamily: 'monospace',
+                                                    ),
+                                                  ),
+                                                ),
+                                              ],
+                                            ),
+                                            AppSpacing.v4,
+                                            Text(
+                                              AppLocalizations.of(
+                                                context,
+                                              ).unitStock(
+                                                '${_variants[idx].unitValue > 0 ? (_variants[idx].unitValue == _variants[idx].unitValue.roundToDouble() ? _variants[idx].unitValue.toInt() : _variants[idx].unitValue) : (_variants[idx].size.isNotEmpty ? _variants[idx].size : "1")}',
+                                                _variants[idx]
+                                                        .unitType
+                                                        .isNotEmpty
+                                                    ? _variants[idx].unitType
+                                                    : _unitTypeCtrl.text.trim(),
+                                                '${_variants[idx].isUnlimitedStock ? AppLocalizations.of(context).unlimited : _variants[idx].stockQty}',
+                                                _variants[idx].priceOverride > 0
+                                                    ? AppLocalizations.of(
+                                                        context,
+                                                      ).price2(
+                                                        '${_variants[idx].priceOverride % 1 == 0 ? _variants[idx].priceOverride.toInt() : _variants[idx].priceOverride.toStringAsFixed(2)}',
+                                                      )
+                                                    : AppLocalizations.of(
+                                                        context,
+                                                      ).basePrice,
+                                                _variants[idx]
+                                                        .attributes
+                                                        .isNotEmpty
+                                                    ? " • ${_variants[idx].attributes.entries.map((e) => "${e.key}: ${e.value}").join(", ")}"
+                                                    : '',
+                                              ),
+                                              style: TextStyle(
+                                                fontSize: 11,
+                                                color: isDark
+                                                    ? AppTheme.textSecondaryDark
+                                                    : AppTheme
+                                                          .textSecondaryLight,
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                      IconButton(
+                                        icon: const Icon(
+                                          Icons.edit_outlined,
+                                          size: 18,
+                                        ),
+                                        tooltip: AppLocalizations.of(context)
+                                            .editStockPriceOverride,
+                                        onPressed: () => _editVariant(idx),
+                                      ),
+                                      IconButton(
+                                        icon: const Icon(
+                                          Icons.delete_outline,
+                                          size: 18,
+                                        ),
+                                        tooltip: AppLocalizations.of(context)
+                                            .remove,
+                                        onPressed: () => _removeVariant(idx),
+                                      ),
+                                    ],
                                   ),
                                 ),
-                              ),
-                              IconButton(
-                                icon: const Icon(Icons.close, size: 18),
-                                onPressed: () => _removeSpecRow(i),
-                              ),
+                              ],
                             ],
                           ),
-                          AppSpacing.v10,
-                        ],
-                        AppSpacing.v8,
                       ],
-
-                      // Return & Delivery Policy
-                      TextFormField(
-                        controller: _policyCtrl,
-                        maxLines: 3,
-                        decoration: InputDecoration(
-                          labelText: AppLocalizations.of(context)
-                              .deliveryReturnPolicy,
-                          hintText: AppLocalizations.of(
-                            context,
-                          ).eGFreeShippingOnOrdersAbove499Easy7DayHassleFreeReplacementForDefectiveProducts,
-                          alignLabelWithHint: true,
-                          prefixIcon: const Icon(Icons.local_shipping_outlined),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-
-                // ==========================================
-                // Customer reviews of this product (this shop only)
-                // ==========================================
-                if (isEditMode) ...[
-                  AppSpacing.v32,
-                  Text(
-                    'Customer reviews',
-                    style: theme.textTheme.titleMedium?.copyWith(
-                      fontWeight: FontWeight.bold,
                     ),
                   ),
-                  AppSpacing.v8,
-                  ProductReviewsList(
-                    key: ValueKey('admin-reviews-$_companyId'),
-                    productId:
-                        _loadedProductId ??
-                        widget.product?.id ??
-                        widget.productId ??
-                        '',
-                    companyId: _companyId,
-                    forStaff: true,
+
+                  AppSpacing.v20,
+
+                  // ==========================================
+                  // Add-ons (optional extras sold with the product)
+                  // ==========================================
+                  AddOnsEditor(
+                    addOns: _addOns,
+                    selectionType: _addOnSelection,
+                    onChanged: (list) => setState(() => _addOns = list),
+                    onSelectionChanged: (v) =>
+                        setState(() => _addOnSelection = v),
                   ),
+
+                  AppSpacing.v20,
+
+                  // ==========================================
+                  // Step 5: Specifications & Policies
+                  // ==========================================
+                  ModernCard(
+                    padding: const EdgeInsets.all(20),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            Icon(
+                              Icons.fact_check_outlined,
+                              color: theme.colorScheme.primary,
+                              size: 20,
+                            ),
+                            AppSpacing.h8,
+                            Expanded(
+                              child: Text(
+                                AppLocalizations.of(context)
+                                    .specificationsPolicies,
+                                style: theme.textTheme.titleMedium?.copyWith(
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ),
+                            TextButton.icon(
+                              onPressed: _addSpecRow,
+                              icon: const Icon(Icons.add, size: 16),
+                              label: Text(
+                                AppLocalizations.of(context).addSpec,
+                                style: const TextStyle(fontSize: 12),
+                              ),
+                            ),
+                          ],
+                        ),
+                        AppSpacing.v8,
+                        Text(
+                          AppLocalizations.of(
+                            context,
+                          ).addDynamicKeyValueSpecificationsEGFabricShelfLifeProcessorStorageOriginAndReturnDeliveryPolicies,
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: isDark
+                                ? AppTheme.textSecondaryDark
+                                : AppTheme.textSecondaryLight,
+                          ),
+                        ),
+                        AppSpacing.v16,
+
+                        // Specifications List
+                        if (_specControllers.isNotEmpty) ...[
+                          for (int i = 0; i < _specControllers.length; i++) ...[
+                            Row(
+                              children: [
+                                Expanded(
+                                  flex: 2,
+                                  child: TextFormField(
+                                    controller: _specControllers[i].key,
+                                    decoration: InputDecoration(
+                                      labelText: AppLocalizations.of(context)
+                                          .specKey,
+                                      hintText: AppLocalizations.of(context)
+                                          .eGFabricShelfLife,
+                                    ),
+                                  ),
+                                ),
+                                AppSpacing.h12,
+                                Expanded(
+                                  flex: 3,
+                                  child: TextFormField(
+                                    controller: _specControllers[i].value,
+                                    decoration: InputDecoration(
+                                      labelText: AppLocalizations.of(context)
+                                          .specValue,
+                                      hintText: AppLocalizations.of(context)
+                                          .eGPureSilk30Days,
+                                    ),
+                                  ),
+                                ),
+                                IconButton(
+                                  icon: const Icon(Icons.close, size: 18),
+                                  onPressed: () => _removeSpecRow(i),
+                                ),
+                              ],
+                            ),
+                            AppSpacing.v10,
+                          ],
+                          AppSpacing.v8,
+                        ],
+
+                        // Return & Delivery Policy
+                        TextFormField(
+                          controller: _policyCtrl,
+                          maxLines: 3,
+                          decoration: InputDecoration(
+                            labelText: AppLocalizations.of(context)
+                                .deliveryReturnPolicy,
+                            hintText: AppLocalizations.of(
+                              context,
+                            ).eGFreeShippingOnOrdersAbove499Easy7DayHassleFreeReplacementForDefectiveProducts,
+                            alignLabelWithHint: true,
+                            prefixIcon: const Icon(
+                              Icons.local_shipping_outlined,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+
+                  // ==========================================
+                  // Customer reviews of this product (this shop only)
+                  // ==========================================
+                  if (isEditMode) ...[
+                    AppSpacing.v32,
+                    Text(
+                      'Customer reviews',
+                      style: theme.textTheme.titleMedium?.copyWith(
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                    AppSpacing.v8,
+                    ProductReviewsList(
+                      key: ValueKey('admin-reviews-$_companyId'),
+                      productId:
+                          _loadedProductId ??
+                          widget.product?.id ??
+                          widget.productId ??
+                          '',
+                      companyId: _companyId,
+                      forStaff: true,
+                    ),
+                  ],
+
+                  AppSpacing.v32,
+
+                  // ==========================================
+                  // Save / Publish Action
+                  // ==========================================
+                  ModernButton(
+                    key: const Key('product-save-button'),
+                    text: isEditMode
+                        ? AppLocalizations.of(context).updateProduct
+                        : AppLocalizations.of(context).createProduct,
+                    icon: const Icon(Icons.check, size: 20),
+                    isLoading: _isSaving && !_awaitingLimitPrompt,
+                    loadingText: _isUploadingImages
+                        ? 'Uploading images...'
+                        : (isEditMode
+                              ? 'Updating product...'
+                              : 'Creating product...'),
+                    height: 52,
+                    width: double.infinity,
+                    onPressed: _isSaving ? null : _handleSave,
+                  ),
+
+                  AppSpacing.v40,
                 ],
-
-                AppSpacing.v32,
-
-                // ==========================================
-                // Save / Publish Action
-                // ==========================================
-                ModernButton(
-                  text: isEditMode
-                      ? AppLocalizations.of(context).updateProduct
-                      : AppLocalizations.of(context).createProduct,
-                  icon: const Icon(Icons.check, size: 20),
-                  isLoading: _isSaving,
-                  height: 52,
-                  width: double.infinity,
-                  onPressed: _isSaving ? null : _handleSave,
-                ),
-
-                AppSpacing.v40,
-              ],
+              ),
             ),
           ),
         ),

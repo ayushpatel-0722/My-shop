@@ -58,19 +58,49 @@
       "android": {
         "default": {
           "projectId": "myshop-8bd4d",
-          "appId": "1:563228964842:android:5816550a1c49bdd7242493",
+          "appId": "1:563228964842:android:7be6e0e2c1d72d52242493",
           "fileOutput": "android/app/google-services.json"
+        },
+        "uat": {
+          "projectId": "myshop-8bd4d",
+          "appId": "1:563228964842:android:7be6e0e2c1d72d52242493",
+          "fileOutput": "android/app/src/uat/google-services.json"
+        },
+        "prod": {
+          "projectId": "mega-basket-hub",
+          "appId": "1:123390474291:android:5434169e2330f14e8d8b46",
+          "fileOutput": "android/app/src/prod/google-services.json"
         }
       },
       "dart": {
         "lib/firebase_options.dart": {
           "projectId": "myshop-8bd4d",
           "configurations": {
-            "android": "1:563228964842:android:5816550a1c49bdd7242493",
-            "ios": "1:563228964842:ios:546d61b0934c524a242493",
-            "macos": "1:563228964842:ios:546d61b0934c524a242493",
+            "android": "1:563228964842:android:7be6e0e2c1d72d52242493",
+            "ios": "1:563228964842:ios:b77859f7a74f34fa242493",
+            "macos": "1:563228964842:ios:b77859f7a74f34fa242493",
             "web": "1:563228964842:web:a9253391747f19ae242493",
             "windows": "1:563228964842:web:1f815e05bfc20ac7242493"
+          }
+        },
+        "lib/firebase_options_uat.dart": {
+          "projectId": "myshop-8bd4d",
+          "configurations": {
+            "android": "1:563228964842:android:7be6e0e2c1d72d52242493",
+            "ios": "1:563228964842:ios:b77859f7a74f34fa242493",
+            "macos": "1:563228964842:ios:b77859f7a74f34fa242493",
+            "web": "1:563228964842:web:a9253391747f19ae242493",
+            "windows": "1:563228964842:web:1f815e05bfc20ac7242493"
+          }
+        },
+        "lib/firebase_options_prod.dart": {
+          "projectId": "mega-basket-hub",
+          "configurations": {
+            "android": "1:123390474291:android:5434169e2330f14e8d8b46",
+            "ios": "1:123390474291:ios:407416f592ca4e018d8b46",
+            "macos": "1:123390474291:ios:407416f592ca4e018d8b46",
+            "web": "1:123390474291:web:a8f24ef7e2ec59088d8b46",
+            "windows": "1:123390474291:web:60875053e034ef2a8d8b46"
           }
         }
       }

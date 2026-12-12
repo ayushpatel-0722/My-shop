@@ -1,8 +1,4 @@
-# Bynora
-
-Suggested brand meaning
-- Buy – Easy and convenient purchasing.
-- Nora – A stylish, memorable brand ending that gives the name a premium identity.
+# Mega Basket Hub
 
 A multi-tenant e-commerce marketplace built with Flutter and Firebase. Customers browse stores and order products, store admins manage their catalog and orders, and employees pick and pack orders. The UI supports English, Hindi, and Gujarati.
 
@@ -32,9 +28,12 @@ Other features:
 
 ```
 lib/
-├── main.dart            # Firebase init, DI wiring, app bootstrap
-├── main_uat.dart        # UAT flavor entry point (main_prod.dart for PROD)
-├── app/                 # App widget, router, theme, l10n (en/hi/gu)
+├── main.dart                    # Firebase init, DI wiring, release log suppression
+├── main_uat.dart                # UAT entry point (myshop-8bd4d)
+├── main_prod.dart               # PROD entry point (mega-basket-hub)
+├── firebase_options_uat.dart    # UAT FirebaseOptions
+├── firebase_options_prod.dart   # PROD FirebaseOptions
+├── app/                         # App widget, router, theme, l10n (en/hi/gu)
 ├── core/
 │   ├── config/          # AppConfig (flags, min version)
 │   ├── domain/          # Pure business logic (pricing, vouchers, order status, ...)
@@ -74,14 +73,82 @@ make run DEVICE=chrome   # pick a device
 
 Run `make help` to list every command.
 
-### Connect your own Firebase project
+### Environments (UAT & Production)
 
-The repo ships with a sample Firebase config. To use your own:
+The app separates **UAT** and **Production** across Firebase projects, Android product flavors, iOS Xcode schemes, and Dart entry points (`com.example.megabaskethub`):
 
-1. Install the [FlutterFire CLI](https://firebase.flutter.dev/docs/cli): `dart pub global activate flutterfire_cli`
-2. Run `flutterfire configure`. This regenerates `lib/firebase_options.dart` and the platform config files.
-3. Deploy the backend: `make rules-deploy` and `make functions-deploy`.
-4. Optional: for App Check on debug builds, set the debug tokens in [`lib/core/config/app_config.dart`](lib/core/config/app_config.dart). On web, App Check is skipped because it needs reCAPTCHA.
+| Environment | Flavor / Scheme | Entry Point | Firebase Project | App Display Name |
+| --- | --- | --- | --- | --- |
+| **UAT** (default) | `uat` | `lib/main_uat.dart` | `myshop-8bd4d` | Mega Basket Hub UAT |
+| **Production** | `prod` | `lib/main_prod.dart` | `mega-basket-hub` | Mega Basket Hub |
+
+Platform Firebase config files:
+- Android: `android/app/src/uat/google-services.json` and `android/app/src/prod/google-services.json`
+- iOS / macOS: `ios/config/uat/GoogleService-Info.plist` and `ios/config/prod/GoogleService-Info.plist`
+
+### Build & Run Commands (UAT & PROD)
+
+#### Run locally (Debug)
+
+```bash
+# Android / iOS
+flutter run --flavor uat -t lib/main_uat.dart
+flutter run --flavor prod -t lib/main_prod.dart
+
+# Web (Chrome)
+flutter run -d chrome -t lib/main_uat.dart
+flutter run -d chrome -t lib/main_prod.dart
+```
+
+#### Android Release Builds
+
+```bash
+# UAT APK / Play App Bundle (obfuscated + R8 minified)
+flutter build apk --release --flavor uat -t lib/main_uat.dart --obfuscate --split-debug-info=build/debug-info/android-uat
+flutter build appbundle --release --flavor uat -t lib/main_uat.dart --obfuscate --split-debug-info=build/debug-info/android-uat
+
+# PROD APK / Play App Bundle (obfuscated + R8 minified)
+flutter build apk --release --flavor prod -t lib/main_prod.dart --obfuscate --split-debug-info=build/debug-info/android-prod
+flutter build appbundle --release --flavor prod -t lib/main_prod.dart --obfuscate --split-debug-info=build/debug-info/android-prod
+```
+
+#### Web Release Builds
+
+```bash
+# UAT Web (no source maps emitted)
+flutter build web --release -t lib/main_uat.dart --no-source-maps
+
+# PROD Web (no source maps emitted)
+flutter build web --release -t lib/main_prod.dart --no-source-maps
+```
+
+#### iOS Release Builds
+
+```bash
+# UAT IPA (requires Apple signing profile) / unsigned device bundle
+flutter build ipa --release --flavor uat -t lib/main_uat.dart --obfuscate --split-debug-info=build/debug-info/ios-uat
+flutter build ios --release --flavor uat -t lib/main_uat.dart --no-codesign --obfuscate --split-debug-info=build/debug-info/ios-uat
+
+# PROD IPA (requires Apple signing profile) / unsigned device bundle
+flutter build ipa --release --flavor prod -t lib/main_prod.dart --obfuscate --split-debug-info=build/debug-info/ios-prod
+flutter build ios --release --flavor prod -t lib/main_prod.dart --no-codesign --obfuscate --split-debug-info=build/debug-info/ios-prod
+```
+
+*(Note: Keep `build/debug-info/` safely backed up for stack-trace symbolication, and never distribute debug-info directories with the app binaries.)*
+
+### Firebase CLI & Deployment
+
+1. Switch project alias in `.firebaserc`:
+   ```bash
+   firebase use uat     # myshop-8bd4d (active default)
+   firebase use prod    # mega-basket-hub
+   ```
+2. Deploy rules, indexes, and functions:
+   ```bash
+   make rules-deploy
+   make functions-deploy
+   ```
+3. Optional: for App Check on debug builds, set the debug tokens in [`lib/core/config/app_config.dart`](lib/core/config/app_config.dart). On web, App Check requires a reCAPTCHA Enterprise/v3 site key.
 
 If Firebase fails to initialize, the app falls back to mock mode automatically.
 
@@ -96,7 +163,10 @@ If Firebase fails to initialize, the app falls back to mock mode automatically.
 | `make test` / `make coverage` | Run tests / with coverage |
 | `make check` | Format check, analyze and test (run before pushing) |
 | `make l10n` | Regenerate localizations after editing `.arb` files |
-| `make build-apk` / `build-appbundle` / `build-web` | Release builds |
+| `make build-apk-uat` / `build-apk-prod` | Obfuscated UAT / PROD release APK |
+| `make build-aab-uat` / `build-aab-prod` | Obfuscated UAT / PROD release App Bundle |
+| `make build-web-uat` / `build-web-prod` | UAT / PROD release web bundle (no source maps) |
+| `make build-ios-uat` / `build-ios-prod` | Obfuscated UAT / PROD release iOS IPA |
 | `make functions-deploy` / `rules-deploy` | Deploy Cloud Functions / security rules |
 
 ## Localization
@@ -118,6 +188,14 @@ flutter test test/features/cart_screen_test.dart
 Universal and app links are configured through the files in [`platform_setup/`](platform_setup/): `apple-app-site-association`, `assetlinks.json`, and the Android manifest and iOS Info.plist reference snippets. Route builders are in `AppRoutes` ([`app_router.dart`](lib/app/routes/app_router.dart)).
 
 ## Security notes
+
+### Release Build & Inspection Hardening
+
+- **Release log suppression (`kReleaseMode`)**: [`lib/main.dart`](lib/main.dart) replaces `debugPrint` with a no-op in release builds, and [`AppRouteLogger`](lib/core/utils/app_route_logger.dart) and [`StartupTrace`](lib/core/utils/startup_trace.dart) skip all logging in `kReleaseMode`. Browser DevTools Console, Android `logcat`, and iOS Console receive no internal app/route/auth logs in release builds.
+- **Android R8 minification & manifest hardening**: [`android/app/build.gradle.kts`](android/app/build.gradle.kts) enables `isMinifyEnabled = true`, `isShrinkResources = true`, and [`android/app/proguard-rules.pro`](android/app/proguard-rules.pro) (which strips Android `Log.v/d/i` calls in release). [`AndroidManifest.xml`](android/app/src/main/AndroidManifest.xml) sets `android:allowBackup="false"` and `android:usesCleartextTraffic="false"`.
+- **Binary & Web obfuscation**: Android and iOS release build commands pass `--obfuscate --split-debug-info=...` to strip readable Dart class/method symbols from native binaries. Web release builds use `--release --no-source-maps` so `.dart`/`.map` sources are not served to Chrome DevTools.
+- **Encrypted local session cache**: [`SecureSessionCache`](lib/core/services/secure_session_cache.dart) encrypts stored user session payloads with authenticated HMAC-SHA256 CTR encryption (`EncryptionHelper`) before writing to `SharedPreferences` / Keychain / EncryptedSharedPreferences.
+- **Web DevTools reality**: Because web clients run in the user's browser, browser DevTools network requests cannot be blocked purely by client-side JavaScript; true data protection on Web and Mobile is enforced server-side by `firestore.rules`, `database.rules.json`, Cloud Functions, and Firebase App Check.
 
 **Company (shop) password.** It is stored as a salted PBKDF2-SHA256 hash
 (`lib/core/services/company_password.dart`). Passwords saved as plain text

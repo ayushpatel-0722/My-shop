@@ -11,6 +11,8 @@ import 'package:myshop/features/product/widgets/product_discovery_sections.dart'
 
 import '../../../app/l10n/app_localizations.dart';
 import '../../../app/routes/app_router.dart';
+import '../../../core/domain/product_pricing.dart';
+import '../../../core/domain/quantity_validator.dart';
 import '../../../core/domain/store_profile.dart';
 import '../../../core/models/cart_item.dart';
 import '../../../core/models/company.dart';
@@ -143,13 +145,22 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
 
   /// Starting quantity and pre-selected pack size of a freshly loaded product.
   void _applyProductDefaults(Product p) {
-    final minQ = p.minimumQuantity > 0 ? p.minimumQuantity : 1;
-    _qty = minQ;
     if (p.variants.isNotEmpty && _selectedVariantIndex == -1) {
       // Pre-select the product's own pack size ("1 kg" of a 1 kg
       // product) — never an arbitrary first chip.
       _selectedVariantIndex = p.defaultVariantIndex;
     }
+    _qty = ProductPricing.effectiveMinQty(minQty: p.minimumQuantity);
+  }
+
+  void _selectVariantIndex(Product p, int index) {
+    setState(() {
+      _selectedVariantIndex = index;
+      final effMin = ProductPricing.effectiveMinQty(minQty: p.minimumQuantity);
+      if (_qty < effMin) {
+        _qty = effMin;
+      }
+    });
   }
 
   ProductVariant? get _selectedVariant {
@@ -291,11 +302,58 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
     final p = _product!;
     final symbol = _company?.currencySymbol ?? '₹';
     final selectedVariant = _selectedVariant;
-    final effectivePrice = p.priceOf(selectedVariant);
-    final effectiveMrp = p.mrpOf(selectedVariant);
+    final unitSellingPrice = ProductPricing.effectiveUnitPriceForQty(
+      p,
+      _qty,
+      selectedVariant,
+    );
+    final unitMrpPrice = ProductPricing.unitMrp(p, selectedVariant);
+    final effectivePrice = ProductPricing.totalForProductQuantity(
+      p,
+      _qty,
+      selectedVariant,
+    );
+    final effectiveMrp = ProductPricing.totalForQuantity(
+      unitPrice: unitMrpPrice,
+      qty: _qty,
+    );
+    final activeDiscountTier = ProductPricing.applicableTier(
+      p,
+      _qty,
+      selectedVariant,
+    );
+    final showDiscountTiers =
+        p.discountTiers.isNotEmpty &&
+        (selectedVariant == null || selectedVariant.priceOverride <= 0);
+    final trackedStock = selectedVariant != null
+        ? (selectedVariant.isUnlimitedStock ? null : selectedVariant.stockQty)
+        : (p.isUnlimitedStock ? null : p.stockQty);
+    final effectiveMaxQty = ProductPricing.maxPurchasableQty(
+      trackedStock: trackedStock,
+      minQty: p.minimumQuantity,
+      cap: p.discountTiers.fold<int>(
+        999,
+        (maxVal, t) => t.minQty > maxVal ? t.minQty : maxVal,
+      ),
+    );
     final unitDisplay = _variantDisplay(selectedVariant, p);
     final unitText = _unitTextOf(selectedVariant, p);
     final skuText = _skuOf(selectedVariant, p);
+    final uType =
+        (selectedVariant != null && selectedVariant.unitType.isNotEmpty)
+        ? selectedVariant.unitType
+        : p.unitType;
+    final perUnitNote = (!p.isMeasuredProduct && uType.isNotEmpty)
+        ? (_qty > 1
+              ? '${formatCurrency(unitSellingPrice, symbol: symbol)} / '
+                    '${CartUnit.singularUnitType(uType)} '
+                    '• Total for $_qty ${CartUnit.formatUnitType(uType)}'
+              : '${formatCurrency(unitSellingPrice, symbol: symbol)} / '
+                    '${CartUnit.singularUnitType(uType)}')
+        : '';
+    final effectiveMinQty = ProductPricing.effectiveMinQty(
+      minQty: p.minimumQuantity,
+    );
     final isDesktop = context.isDesktop;
 
     return wrapWithPopScope(
@@ -382,6 +440,36 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
                                 mrp: effectiveMrp,
                                 symbol: symbol,
                               ),
+                              if (perUnitNote.isNotEmpty) ...[
+                                AppSpacing.v4,
+                                KeyedSubtree(
+                                  key: const Key('product-per-unit-price'),
+                                  child: Text(
+                                    perUnitNote,
+                                    style: TextStyle(
+                                      fontSize: 13,
+                                      fontWeight: FontWeight.w600,
+                                      color: Theme.of(context)
+                                          .colorScheme
+                                          .primary,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                              if (showDiscountTiers) ...[
+                                AppSpacing.v8,
+                                _QuantityDiscountTiersSection(
+                                  tiers: p.discountTiers,
+                                  activeTier: activeDiscountTier,
+                                  unitMrp: unitMrpPrice,
+                                  unitType: uType,
+                                  symbol: symbol,
+                                  minQty: effectiveMinQty,
+                                  maxQty: effectiveMaxQty,
+                                  onSelectTierQty: (q) =>
+                                      setState(() => _qty = q),
+                                ),
+                              ],
                               if (unitText.isNotEmpty ||
                                   skuText.isNotEmpty) ...[
                                 AppSpacing.v6,
@@ -437,18 +525,14 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
                                 key: ValueKey('stock-$unitDisplay'),
                                 inStock: selectedVariant != null
                                     ? selectedVariant.isAvailableForMinQty(
-                                        p.minimumQuantity > 0
-                                            ? p.minimumQuantity
-                                            : 1,
+                                        effectiveMinQty,
                                       )
-                                    : p.isInStock,
+                                    : QuantityValidator.isProductAvailable(p),
                                 isUnlimited:
                                     selectedVariant?.isUnlimitedStock ??
                                     p.isUnlimitedStock,
                                 stock: selectedVariant?.stockQty ?? p.stockQty,
-                                minQuantity: p.minimumQuantity > 0
-                                    ? p.minimumQuantity
-                                    : 1,
+                                minQuantity: effectiveMinQty,
                               ),
 
                               // 5. Select Variant
@@ -458,8 +542,7 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
                                   product: p,
                                   symbol: symbol,
                                   selectedIndex: _selectedVariantIndex,
-                                  onSelected: (i) =>
-                                      setState(() => _selectedVariantIndex = i),
+                                  onSelected: (i) => _selectVariantIndex(p, i),
                                 ),
                               ],
 
@@ -556,6 +639,36 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
                                 mrp: effectiveMrp,
                                 symbol: symbol,
                               ),
+                              if (perUnitNote.isNotEmpty) ...[
+                                AppSpacing.v4,
+                                KeyedSubtree(
+                                  key: const Key('product-per-unit-price'),
+                                  child: Text(
+                                    perUnitNote,
+                                    style: TextStyle(
+                                      fontSize: 12.5,
+                                      fontWeight: FontWeight.w600,
+                                      color: Theme.of(context)
+                                          .colorScheme
+                                          .primary,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                              if (showDiscountTiers) ...[
+                                AppSpacing.v8,
+                                _QuantityDiscountTiersSection(
+                                  tiers: p.discountTiers,
+                                  activeTier: activeDiscountTier,
+                                  unitMrp: unitMrpPrice,
+                                  unitType: uType,
+                                  symbol: symbol,
+                                  minQty: effectiveMinQty,
+                                  maxQty: effectiveMaxQty,
+                                  onSelectTierQty: (q) =>
+                                      setState(() => _qty = q),
+                                ),
+                              ],
                               if (unitText.isNotEmpty ||
                                   skuText.isNotEmpty) ...[
                                 AppSpacing.v6,
@@ -611,18 +724,14 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
                                 key: ValueKey('stock-$unitDisplay'),
                                 inStock: selectedVariant != null
                                     ? selectedVariant.isAvailableForMinQty(
-                                        p.minimumQuantity > 0
-                                            ? p.minimumQuantity
-                                            : 1,
+                                        effectiveMinQty,
                                       )
-                                    : p.isInStock,
+                                    : QuantityValidator.isProductAvailable(p),
                                 isUnlimited:
                                     selectedVariant?.isUnlimitedStock ??
                                     p.isUnlimitedStock,
                                 stock: selectedVariant?.stockQty ?? p.stockQty,
-                                minQuantity: p.minimumQuantity > 0
-                                    ? p.minimumQuantity
-                                    : 1,
+                                minQuantity: effectiveMinQty,
                               ),
 
                               // ------------------------------------- 5. Select Variant
@@ -632,8 +741,7 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
                                   product: p,
                                   symbol: symbol,
                                   selectedIndex: _selectedVariantIndex,
-                                  onSelected: (i) =>
-                                      setState(() => _selectedVariantIndex = i),
+                                  onSelected: (i) => _selectVariantIndex(p, i),
                                 ),
                               ],
 
@@ -691,25 +799,14 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
         return variant.attributes.values.join(' / ');
       }
     }
-    if (p.unit > 0) return CartUnit.format(p.unit, p.unitType);
+    if (p.unitType.isNotEmpty) {
+      return ProductPricing.displayUnitLabel(p);
+    }
     return p.name;
   }
 
   String _unitTextOf(ProductVariant? variant, Product p) {
-    if (variant != null && variant.unitValue > 0) {
-      final uType = variant.unitType.isNotEmpty ? variant.unitType : p.unitType;
-      return CartUnit.format(variant.unitValue, uType);
-    }
-    if (variant != null && variant.label.isNotEmpty) {
-      return variant.label;
-    }
-    if (p.unit > 0 && p.unitType.isNotEmpty) {
-      return CartUnit.format(p.unit, p.unitType);
-    }
-    if (p.unitType.isNotEmpty) {
-      return p.unitType;
-    }
-    return '';
+    return ProductPricing.displayUnitLabel(p, variant);
   }
 
   String _skuOf(ProductVariant? variant, Product p) {
@@ -1043,10 +1140,10 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
   Widget _bottomBar(Product p, String symbol, ProductVariant? selectedVariant) {
     final l10n = AppLocalizations.of(context);
     final activeVariant = _selectedVariant ?? selectedVariant;
-    final minQty = p.minimumQuantity > 0 ? p.minimumQuantity : 1;
+    final minQty = ProductPricing.effectiveMinQty(minQty: p.minimumQuantity);
     final inStock = activeVariant != null
         ? activeVariant.isAvailableForMinQty(minQty)
-        : p.isInStock;
+        : QuantityValidator.isProductAvailable(p);
     final canPurchase = inStock;
 
     return Container(
@@ -1203,8 +1300,14 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
     bool compact = false,
   }) {
     final p = _product;
-    final minQty = p != null && p.minimumQuantity > 0 ? p.minimumQuantity : 1;
-    final maxStock = p != null && !p.isUnlimitedStock ? p.stock : null;
+    final activeVariant = _selectedVariant;
+    final minQty = ProductPricing.effectiveMinQty(
+      minQty: p?.minimumQuantity ?? 1,
+    );
+    final int? maxStock = activeVariant != null
+        ? (activeVariant.isUnlimitedStock ? null : activeVariant.stockQty)
+        : (p != null && !p.isUnlimitedStock ? p.stock : null);
+    final unitLabel = p != null ? CartUnit.formatUnitType(p.unitType) : 'Unit';
 
     final borderColor = enabled
         ? AppColors.grey.shade300
@@ -1266,6 +1369,7 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
                       minQuantity: minQty,
                       maxStock: maxStock,
                       productName: p?.name,
+                      unitLabel: unitLabel,
                     );
                     if (entered != null && mounted) {
                       setState(() => _qty = entered);
@@ -1542,10 +1646,10 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
   ) {
     final l10n = AppLocalizations.of(context);
     final activeVariant = _selectedVariant ?? selectedVariant;
-    final minQty = p.minimumQuantity > 0 ? p.minimumQuantity : 1;
+    final minQty = ProductPricing.effectiveMinQty(minQty: p.minimumQuantity);
     final inStock = activeVariant != null
         ? activeVariant.isAvailableForMinQty(minQty)
-        : p.isInStock;
+        : QuantityValidator.isProductAvailable(p);
     final canPurchase = inStock;
 
     WishlistCubit? wishlistCubit;
@@ -1799,6 +1903,116 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
 // ---------------------------------------------------------------------------
 
 /// Price row: selling price, MRP strikethrough and the discount % chip.
+class _QuantityDiscountTiersSection extends StatelessWidget {
+  final List<ProductDiscountTier> tiers;
+  final ProductDiscountTier? activeTier;
+  final double unitMrp;
+  final String unitType;
+  final String symbol;
+  final int minQty;
+  final int maxQty;
+  final ValueChanged<int> onSelectTierQty;
+
+  const _QuantityDiscountTiersSection({
+    required this.tiers,
+    required this.activeTier,
+    required this.unitMrp,
+    required this.unitType,
+    required this.symbol,
+    required this.minQty,
+    required this.maxQty,
+    required this.onSelectTierQty,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final sorted = [...tiers]..sort((a, b) => a.minQty.compareTo(b.minQty));
+    final unitPlural = CartUnit.formatUnitType(unitType);
+    final unitSingular = CartUnit.singularUnitType(unitType);
+    return KeyedSubtree(
+      key: const Key('product-discount-tiers'),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'Bulk Quantity Discounts',
+            style: TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.w600,
+              color: AppColors.grey.shade700,
+            ),
+          ),
+          AppSpacing.v6,
+          Wrap(
+            spacing: 8,
+            runSpacing: 6,
+            children: [
+              for (final tier in sorted)
+                Builder(
+                  builder: (context) {
+                    final isActive =
+                        activeTier != null && activeTier!.minQty == tier.minQty;
+                    final canSelect = tier.minQty <= maxQty;
+                    final targetQty = tier.minQty < minQty
+                        ? minQty
+                        : tier.minQty;
+                    final unitRate = tier.discountedUnitPriceFor(unitMrp);
+                    final resolvedPct = tier.resolvedDiscountPercentFor(
+                      unitMrp,
+                    );
+                    final pctText =
+                        (resolvedPct - resolvedPct.roundToDouble()).abs() < 1e-4
+                        ? '${resolvedPct.round()}'
+                        : resolvedPct
+                              .toStringAsFixed(2)
+                              .replaceFirst(RegExp(r'\.?0+$'), '');
+                    return InkWell(
+                      onTap: canSelect
+                          ? () => onSelectTierQty(targetQty)
+                          : null,
+                      borderRadius: BorderRadius.circular(8),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 6,
+                        ),
+                        decoration: BoxDecoration(
+                          color: isActive
+                              ? AppColors.green.withValues(alpha: 0.12)
+                              : AppColors.grey.withValues(alpha: 0.08),
+                          borderRadius: BorderRadius.circular(8),
+                          border: Border.all(
+                            color: isActive
+                                ? AppColors.green
+                                : AppColors.grey.withValues(alpha: 0.25),
+                          ),
+                        ),
+                        child: Text(
+                          '${tier.minQty}+ $unitPlural: $pctText% OFF (${formatCurrency(unitRate, symbol: symbol)}/$unitSingular)',
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: isActive
+                                ? FontWeight.w700
+                                : FontWeight.w500,
+                            color: !canSelect
+                                ? AppColors.grey
+                                : isActive
+                                ? AppColors.green
+                                : null,
+                          ),
+                        ),
+                      ),
+                    );
+                  },
+                ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 class _PriceRow extends StatelessWidget {
   final double price;
   final double mrp;
@@ -1813,7 +2027,10 @@ class _PriceRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final discounted = mrp > price + 0.001;
-    final percent = discounted && mrp > 0 ? ((mrp - price) / mrp) * 100 : 0;
+    final percent = ProductPricing.discountPercent(
+      originalPrice: mrp,
+      sellingPrice: price,
+    );
     return Row(
       key: const Key('product-price'),
       crossAxisAlignment: CrossAxisAlignment.end,

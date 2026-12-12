@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show kReleaseMode;
 import 'package:material_ui/material_ui.dart';
 
 /// Logs route transitions with clear screen class names and paths.
@@ -87,6 +88,7 @@ class AppRouteLogger extends NavigatorObserver {
 
   @override
   void didPush(Route<dynamic> route, Route<dynamic>? previousRoute) {
+    if (kReleaseMode) return;
     final to = _screenLabel(route);
     final from = _screenLabel(previousRoute);
     if (from.isEmpty) {
@@ -98,6 +100,7 @@ class AppRouteLogger extends NavigatorObserver {
 
   @override
   void didPop(Route<dynamic> route, Route<dynamic>? previousRoute) {
+    if (kReleaseMode) return;
     final from = _screenLabel(route);
     final to = _screenLabel(previousRoute);
     if (to.isEmpty) {
@@ -109,6 +112,7 @@ class AppRouteLogger extends NavigatorObserver {
 
   @override
   void didReplace({Route<dynamic>? newRoute, Route<dynamic>? oldRoute}) {
+    if (kReleaseMode) return;
     final oldLabel = _screenLabel(oldRoute);
     final newLabel = _screenLabel(newRoute);
     debugPrint('[ROUTE REPLACE] $oldLabel  ===>  $newLabel');
@@ -116,6 +120,7 @@ class AppRouteLogger extends NavigatorObserver {
 
   @override
   void didRemove(Route<dynamic> route, Route<dynamic>? previousRoute) {
+    if (kReleaseMode) return;
     final removed = _screenLabel(route);
     if (removed.isNotEmpty) {
       debugPrint('[ROUTE REMOVE] $removed');

@@ -65,9 +65,8 @@ class CartCalculator {
   ///   itemDiscount = itemMrpTotal − itemTotal
   ///   totalQuantityInUnit = variant.unitValue × quantity
   CartLineCalc line(CartItem item) {
-    final qty = item.qty < 0 ? 0 : item.qty;
-    final itemTotal = roundMoney(item.unitPriceWithAddOns * qty);
-    final itemMrpTotal = roundMoney(item.unitMrpWithAddOns * qty);
+    final itemTotal = roundMoney(item.lineTotal);
+    final itemMrpTotal = roundMoney(item.lineMrpTotal);
     final discount = itemMrpTotal - itemTotal;
     return CartLineCalc(
       cartItemId: item.cartKey,

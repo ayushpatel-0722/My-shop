@@ -286,7 +286,7 @@ class LocationService {
           'https://nominatim.openstreetmap.org/reverse?format=json&lat=$lat&lon=$lon&addressdetails=1',
         ),
       );
-      req.headers.set('User-Agent', 'BynoraApp/1.0');
+      req.headers.set('User-Agent', 'MegaBasketHubApp/1.0');
       final resp = await req.close();
       if (resp.statusCode == 200) {
         final body = await resp.transform(utf8.decoder).join();

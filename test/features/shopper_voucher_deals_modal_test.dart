@@ -70,9 +70,14 @@ void main() {
         await tester.pumpWidget(buildTestWidget(child: const HomeScreen()));
         await tester.pumpAndSettle();
 
-        // 1. Verify "Store Vouchers & Deals" section exists
+        // 1. Verify "Store Vouchers & Deals" section exists and starts at the left edge
         final vouchersHeader = find.text('Store Vouchers & Deals');
         expect(vouchersHeader, findsOneWidget);
+        final headerLeft = tester.getTopLeft(vouchersHeader).dx;
+        final firstCardRect = tester.getRect(
+          find.byKey(const Key('voucher-card-v_1')),
+        );
+        expect(firstCardRect.left, closeTo(headerLeft, 0.5));
 
         // 2. Find the "See All" button corresponding to Store Vouchers & Deals
         final vouchersSectionHeader = find.ancestor(
@@ -161,14 +166,23 @@ void main() {
         await tester.pumpWidget(buildTestWidget(child: const HomeScreen()));
         await tester.pumpAndSettle();
 
-        // 1. Verify "Store Vouchers & Deals" section exists
+        // 1. Verify "Store Vouchers & Deals" section exists, starts left, and spans full width cleanly
         final vouchersHeader = find.text('Store Vouchers & Deals');
         expect(vouchersHeader, findsOneWidget);
-
         final vouchersSectionHeader = find.ancestor(
           of: vouchersHeader,
           matching: find.byType(SectionHeader),
         );
+        final headerRect = tester.getRect(vouchersSectionHeader);
+        final firstCardRect = tester.getRect(
+          find.byKey(const Key('voucher-card-v_1')),
+        );
+        final lastCardRect = tester.getRect(
+          find.byKey(const Key('voucher-card-v_3')),
+        );
+        expect(firstCardRect.left, closeTo(headerRect.left, 0.5));
+        expect(lastCardRect.right, closeTo(headerRect.right, 1.0));
+        expect(firstCardRect.height, closeTo(lastCardRect.height, 0.5));
         final seeAllInVouchers = find.descendant(
           of: vouchersSectionHeader,
           matching: find.text('See All'),

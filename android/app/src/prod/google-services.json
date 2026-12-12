@@ -1,22 +1,21 @@
 {
-  "_comment": "PLACEHOLDER — Replace with real PROD Firebase google-services.json. See docs/FLAVORS.md.",
   "project_info": {
-    "project_number": "000000000000",
-    "project_id": "myshop-prod-REPLACE-ME",
-    "storage_bucket": "myshop-prod-REPLACE-ME.firebasestorage.app"
+    "project_number": "123390474291",
+    "project_id": "mega-basket-hub",
+    "storage_bucket": "mega-basket-hub.firebasestorage.app"
   },
   "client": [
     {
       "client_info": {
-        "mobilesdk_app_id": "1:000000000000:android:0000000000000000",
+        "mobilesdk_app_id": "1:123390474291:android:5434169e2330f14e8d8b46",
         "android_client_info": {
-          "package_name": "com.example.myshop"
+          "package_name": "com.example.megabaskethub"
         }
       },
       "oauth_client": [],
       "api_key": [
         {
-          "current_key": "REPLACE-WITH-PROD-API-KEY"
+          "current_key": "AIzaSyBdOr75Diq2htwd3J8xZKnT69FEVBsnCKg"
         }
       ],
       "services": {

@@ -7,6 +7,7 @@ import 'package:intl/intl.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 
+import '../domain/product_pricing.dart';
 import '../models/order.dart';
 import '../models/product.dart';
 
@@ -228,7 +229,9 @@ class ReportService {
 
     for (final p in products) {
       buffer
-        ..writeln('${p.name}  —  ₹${p.price}  (${p.unit} ${p.unitType})')
+        ..writeln(
+          '${p.name}  —  ₹${p.price}  (${ProductPricing.displayUnitLabel(p)})',
+        )
         ..writeln(p.details.isEmpty ? 'No description' : p.details)
         ..writeln();
     }

@@ -18,6 +18,7 @@ import '../../../core/services/supabase_storage_service.dart';
 import '../../../core/widgets/app_product_image.dart';
 import '../../../core/widgets/full_screen_image_viewer.dart';
 import '../../../core/widgets/modern_card.dart';
+import '../../../core/widgets/submission_loading_overlay.dart';
 import '../admin_shell.dart';
 
 /// "Shop Settings": the shop admin edits the public details of their own shop
@@ -72,6 +73,7 @@ class _AdminShopSettingsScreenState extends State<AdminShopSettingsScreen> {
 
   bool _loading = true;
   bool _saving = false;
+  String? _savingTitle;
   _LoadFailure? _loadFailure;
   String _loadErrorDetail = '';
 
@@ -234,7 +236,16 @@ class _AdminShopSettingsScreenState extends State<AdminShopSettingsScreen> {
       return;
     }
 
-    setState(() => _saving = true);
+    setState(() {
+      _saving = true;
+      _savingTitle = _pickedLogo != null
+          ? 'Uploading shop logo...'
+          : (_pickedBanner != null
+                ? 'Uploading shop banner...'
+                : (_pickedProfile != null
+                      ? 'Uploading storefront image...'
+                      : 'Saving shop settings...'));
+    });
     try {
       final companyId = _saved!.id;
       final oldLogo = _saved!.logoUrl.trim();
@@ -243,6 +254,7 @@ class _AdminShopSettingsScreenState extends State<AdminShopSettingsScreen> {
 
       // 1. Upload any local picked images to Supabase Storage in shopBucket
       if (_pickedLogo != null) {
+        setState(() => _savingTitle = 'Uploading shop logo...');
         final url = await SupabaseStorageService.instance.uploadCompanyImage(
           companyId: companyId,
           type: StorageType.shopLogo,
@@ -251,6 +263,9 @@ class _AdminShopSettingsScreenState extends State<AdminShopSettingsScreen> {
         _logo.text = url;
       }
       if (_pickedBanner != null) {
+        if (mounted) {
+          setState(() => _savingTitle = 'Uploading shop banner...');
+        }
         final url = await SupabaseStorageService.instance.uploadCompanyImage(
           companyId: companyId,
           type: StorageType.shopBanner,
@@ -259,6 +274,9 @@ class _AdminShopSettingsScreenState extends State<AdminShopSettingsScreen> {
         _banner.text = url;
       }
       if (_pickedProfile != null) {
+        if (mounted) {
+          setState(() => _savingTitle = 'Uploading storefront image...');
+        }
         final url = await SupabaseStorageService.instance.uploadCompanyImage(
           companyId: companyId,
           type: StorageType.shopFront,
@@ -267,6 +285,9 @@ class _AdminShopSettingsScreenState extends State<AdminShopSettingsScreen> {
         _profile.text = url;
       }
 
+      if (mounted) {
+        setState(() => _savingTitle = 'Saving shop settings...');
+      }
       final draft = _draft();
       await repo.updateCompanyDetails(draft);
       if (!mounted) return;
@@ -309,13 +330,18 @@ class _AdminShopSettingsScreenState extends State<AdminShopSettingsScreen> {
         _pickedBanner = null;
         _pickedProfile = null;
         _saved = _saved!.withEditableFieldsFrom(draft);
-        _saving = false;
       });
       _snack(AppLocalizations.of(context).shopDetailsSaved);
     } catch (e) {
       if (!mounted) return;
-      setState(() => _saving = false);
       _snack(AppLocalizations.of(context).shopCouldNotSave('$e'), error: true);
+    } finally {
+      if (mounted) {
+        setState(() {
+          _saving = false;
+          _savingTitle = null;
+        });
+      }
     }
   }
 
@@ -471,44 +497,56 @@ class _AdminShopSettingsScreenState extends State<AdminShopSettingsScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return AdminShell(
-      title: AppLocalizations.of(context).shopSettings,
-      child: _loading
-          ? const Center(child: CircularProgressIndicator())
-          : _loadFailure != null
-          ? Center(
-              child: Padding(
-                padding: const EdgeInsets.all(24),
-                child: Text(_loadFailureText(), textAlign: TextAlign.center),
-              ),
-            )
-          : Form(
-              key: _formKey,
-              child: Column(
-                children: [
-                  Expanded(
-                    child: ListView(
-                      padding: EdgeInsets.fromLTRB(
-                        MediaQuery.sizeOf(context).width >= 900 ? 32 : 16,
-                        16,
-                        MediaQuery.sizeOf(context).width >= 900 ? 32 : 16,
-                        24,
-                      ),
-                      children: [
-                        _basicInfo(context),
-                        AppSpacing.v16,
-                        _hours(context),
-                        AppSpacing.v16,
-                        _delivery(context),
-                        AppSpacing.v16,
-                        _branding(context),
-                      ],
+    return PopScope(
+      canPop: !_saving,
+      child: SubmissionLoadingOverlay(
+        overlayKey: const Key('shop-saving-overlay'),
+        isLoading: _saving,
+        title: _savingTitle ?? 'Saving shop settings...',
+        subtitle: 'Please wait while we update your store details.',
+        child: AdminShell(
+          title: AppLocalizations.of(context).shopSettings,
+          child: _loading
+              ? const Center(child: CircularProgressIndicator())
+              : _loadFailure != null
+              ? Center(
+                  child: Padding(
+                    padding: const EdgeInsets.all(24),
+                    child: Text(
+                      _loadFailureText(),
+                      textAlign: TextAlign.center,
                     ),
                   ),
-                  _saveBar(context),
-                ],
-              ),
-            ),
+                )
+              : Form(
+                  key: _formKey,
+                  child: Column(
+                    children: [
+                      Expanded(
+                        child: ListView(
+                          padding: EdgeInsets.fromLTRB(
+                            MediaQuery.sizeOf(context).width >= 900 ? 32 : 16,
+                            16,
+                            MediaQuery.sizeOf(context).width >= 900 ? 32 : 16,
+                            24,
+                          ),
+                          children: [
+                            _basicInfo(context),
+                            AppSpacing.v16,
+                            _hours(context),
+                            AppSpacing.v16,
+                            _delivery(context),
+                            AppSpacing.v16,
+                            _branding(context),
+                          ],
+                        ),
+                      ),
+                      _saveBar(context),
+                    ],
+                  ),
+                ),
+        ),
+      ),
     );
   }
 
@@ -1159,12 +1197,15 @@ class _AdminShopSettingsScreenState extends State<AdminShopSettingsScreen> {
                 onPressed: dirty && !_saving ? _save : null,
                 icon: _saving
                     ? const SizedBox(
-                        width: 16,
-                        height: 16,
-                        child: CircularProgressIndicator(strokeWidth: 2),
+                        width: 18,
+                        height: 18,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2.2,
+                          color: AppColors.white,
+                        ),
                       )
                     : const Icon(Icons.save_outlined, size: 18),
-                label: Text(l10n.shopSaveChanges),
+                label: Text(_saving ? 'Saving...' : l10n.shopSaveChanges),
               ),
             ],
           ),

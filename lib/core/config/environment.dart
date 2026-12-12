@@ -50,7 +50,28 @@ class EnvironmentConfig {
       case AppEnvironment.uat:
         return 'https://myshop-8bd4d.web.app';
       case AppEnvironment.prod:
-        return 'https://myshop-prod.web.app';
+        return 'https://mega-basket-hub.web.app';
+    }
+  }
+
+  // ── Google Sign-In Configuration ─────────────────────────────────────
+
+  /// OAuth 2.0 Web Client ID required by `google_sign_in` v7+ on Android
+  /// (`serverClientId`) when retrieving an ID token for Firebase Auth.
+  static String? get googleServerClientId {
+    const globalId = String.fromEnvironment('GOOGLE_SERVER_CLIENT_ID');
+    if (globalId.isNotEmpty) return globalId;
+
+    switch (_current) {
+      case AppEnvironment.uat:
+        const uatId = String.fromEnvironment(
+          'GOOGLE_SERVER_CLIENT_ID_UAT',
+          defaultValue: '563228964842-u9k3psjdqmptp4r77c25suf1c0ggsj97.apps.googleusercontent.com',
+        );
+        return uatId.isEmpty ? null : uatId;
+      case AppEnvironment.prod:
+        const prodId = String.fromEnvironment('GOOGLE_SERVER_CLIENT_ID_PROD');
+        return prodId.isEmpty ? null : prodId;
     }
   }
 

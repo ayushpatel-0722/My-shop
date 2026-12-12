@@ -1,5 +1,5 @@
 {
-  "appTitle": "Bynora",
+  "appTitle": "Mega Basket Hub",
   "appSubtitle": "Multi-tenant commerce platform",
   "continueAs": "Continue as...",
   "selectRole": "Choose how you want to continue",
@@ -597,7 +597,7 @@
   "weight500g1kg2kg5kg": "Weight (500g, 1kg, 2kg, 5kg)",
   "weight50g100g250g500g": "Weight (50g, 100g, 250g, 500g)",
   "weight50mg100mg250mg500mg": "Weight (50mg, 100mg, 250mg, 500mg)",
-  "welcomeToBazaar": "Welcome to Bynora",
+  "welcomeToBazaar": "Welcome to Mega Basket Hub",
   "wordDocx": "Word (.docx)",
   "writeAShortMessage": "Write a short message",
   "writeToUs": "Write to Us",
@@ -3341,6 +3341,15 @@
   "productPublishLimitBody": "Your plan lets you publish up to {max} products, and all {max} slots are in use.\n\nYou can still save this product. It will stay unpublished (hidden from shoppers) until you free up a slot or upgrade your plan to publish more.\n\nDo you want to save it as unpublished?",
   "productCreateLimitTitle": "Product limit reached",
   "productCreateLimitBody": "You have reached the maximum of {cap} products allowed on your current plan.\n\nTo add more products, upgrade your plan or delete products you no longer need to free up space.",
+  "categoryCreateLimitTitle": "Category limit reached",
+  "categoryCreateLimitBody": "You have reached the maximum of {cap} categories allowed on your current plan.\n\nTo add more categories, upgrade your plan or delete categories you no longer need to free up space.",
+  "@categoryCreateLimitBody": {
+    "placeholders": {
+      "cap": {
+        "type": "int"
+      }
+    }
+  },
   "productLimitClose": "Close",
   "upgradePlan": "Upgrade plan",
   "productPublishedLabel": "Published",
@@ -3350,7 +3359,7 @@
   "subscriptionPublishedUsage": "Published products",
   "subscriptionTotalUsage": "All products (published + unpublished)",
   "subscriptionNoLimit": "Your plan has no product limit set.",
-  "subscriptionRulesNote": "You can publish up to {max} products. You can create up to {cap} in total; the extra ones stay unpublished. To raise these limits, contact support to upgrade your plan.",
+  "subscriptionRulesNote": "You can publish up to {max} products. You can create up to {cap} in total (5 extra unpublished). To raise these limits, contact support to upgrade your plan.",
   "@subscriptionRulesNote": {
     "placeholders": {
       "max": {
@@ -3402,10 +3411,13 @@
       }
     }
   },
-  "planCreateFeature": "Keep up to {count} products in total (extra ones stay unpublished)",
+  "planCreateFeature": "Keep up to {count} products in total ({extra} extra products can remain unpublished)",
   "@planCreateFeature": {
     "placeholders": {
       "count": {
+        "type": "int"
+      },
+      "extra": {
         "type": "int"
       }
     }
@@ -3821,5 +3833,17 @@
   "takePhoto": "Take Photo",
   "noImageSelected": "No image selected",
   "reviewsLoadError": "Could not load reviews. Please try again.",
-  "loginToViewNotifications": "Please log in to view your notifications."
+  "loginToViewNotifications": "Please log in to view your notifications.",
+  "comingSoonBadge": "COMING SOON",
+  "comingSoonHeadline": "Fresh Stores Launching Soon!",
+  "comingSoonDescription": "We are onboarding trusted local merchants and stocking fresh essentials on Mega Basket Hub. Check back soon or partner with us to launch your storefront.",
+  "comingSoonFeatureVerified": "Verified Local Stores",
+  "comingSoonFeatureVerifiedDesc": "Curated quality from neighborhood sellers",
+  "comingSoonFeatureDeals": "Exclusive Store Deals",
+  "comingSoonFeatureDealsDesc": "Vouchers and bulk savings on every basket",
+  "comingSoonFeatureDelivery": "Fast Local Delivery",
+  "comingSoonFeatureDeliveryDesc": "Reliable dispatch as stores go live",
+  "comingSoonCheckAgain": "Check Again",
+  "comingSoonOpenShop": "Open Your Shop",
+  "comingSoonRefreshedNote": "Refreshing available stores..."
 }

@@ -46,7 +46,7 @@ class UatFirebaseOptions {
 
   static const FirebaseOptions android = FirebaseOptions(
     apiKey: 'AIzaSyCxKYK2y-x8_SBi4PUACR_lXVyzC8CQ9vU',
-    appId: '1:563228964842:android:5816550a1c49bdd7242493',
+    appId: '1:563228964842:android:7be6e0e2c1d72d52242493',
     messagingSenderId: '563228964842',
     projectId: 'myshop-8bd4d',
     databaseURL: 'https://myshop-8bd4d-default-rtdb.firebaseio.com',
@@ -55,22 +55,22 @@ class UatFirebaseOptions {
 
   static const FirebaseOptions ios = FirebaseOptions(
     apiKey: 'AIzaSyB9kO35n_R3UhG1Vg6p3JiyvVg2yUzJCdE',
-    appId: '1:563228964842:ios:546d61b0934c524a242493',
+    appId: '1:563228964842:ios:b77859f7a74f34fa242493',
     messagingSenderId: '563228964842',
     projectId: 'myshop-8bd4d',
     databaseURL: 'https://myshop-8bd4d-default-rtdb.firebaseio.com',
     storageBucket: 'myshop-8bd4d.firebasestorage.app',
-    iosBundleId: 'com.example.myshop',
+    iosBundleId: 'com.example.megabaskethub',
   );
 
   static const FirebaseOptions macos = FirebaseOptions(
     apiKey: 'AIzaSyB9kO35n_R3UhG1Vg6p3JiyvVg2yUzJCdE',
-    appId: '1:563228964842:ios:546d61b0934c524a242493',
+    appId: '1:563228964842:ios:b77859f7a74f34fa242493',
     messagingSenderId: '563228964842',
     projectId: 'myshop-8bd4d',
     databaseURL: 'https://myshop-8bd4d-default-rtdb.firebaseio.com',
     storageBucket: 'myshop-8bd4d.firebasestorage.app',
-    iosBundleId: 'com.example.myshop',
+    iosBundleId: 'com.example.megabaskethub',
   );
 
   static const FirebaseOptions windows = FirebaseOptions(

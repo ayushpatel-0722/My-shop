@@ -1,7 +1,10 @@
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:myshop/core/constants/app_colors.dart';
 import 'package:myshop/core/constants/app_spacing.dart';
 
 import '../../../../app/l10n/app_localizations.dart';
+import '../../../../app/routes/app_router.dart';
 
 /// What the admin chose in a plan-limit dialog.
 enum PlanLimitChoice { cancel, confirm, upgrade }
@@ -183,4 +186,32 @@ Future<PlanLimitChoice> showPlanLimitDialog(
     },
   );
   return choice ?? PlanLimitChoice.cancel;
+}
+
+/// Shared limit dialog shown when the shop has reached its plan's category cap.
+Future<void> showCategoryLimitDialog(
+  BuildContext context, {
+  required int used,
+  required int maxCategories,
+}) async {
+  final l10n = AppLocalizations.of(context);
+  final choice = await showPlanLimitDialog(
+    context,
+    dialogKey: const Key('category-create-limit-dialog'),
+    icon: Icons.category_outlined,
+    color: AppColors.red.shade700,
+    title: l10n.categoryCreateLimitTitle,
+    message: l10n.categoryCreateLimitBody(maxCategories),
+    usageLabel: l10n.planCategoriesUsage,
+    used: used,
+    total: maxCategories,
+    cancelLabel: l10n.productLimitClose,
+    cancelKey: const Key('category-create-limit-close'),
+    upgradeKey: const Key('category-create-limit-upgrade'),
+  );
+  if (choice == PlanLimitChoice.upgrade && context.mounted) {
+    try {
+      context.go(AppRoutes.adminSubscription);
+    } catch (_) {}
+  }
 }

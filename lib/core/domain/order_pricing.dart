@@ -1,4 +1,5 @@
 import '../models/cart_item.dart';
+import '../models/product.dart';
 import '../models/product_addon.dart';
 import '../models/voucher.dart';
 import 'voucher_evaluator.dart';
@@ -168,8 +169,10 @@ class OrderPricer {
             variantTitle: e.variantLabel,
             variantSku: e.variantId,
             variantLabel: e.variantLabel,
-            unitValue: e.unitValue,
-            unitType: e.unitType,
+            unitValue: e.unitValue > 0 ? e.unitValue : 1,
+            unitType: CartUnit.formatUnitType(
+              e.unitType.isNotEmpty ? e.unitType : e.product.unitType,
+            ),
             mrp: e.unitMrpWithAddOns,
             variantAttributes: const {},
             addOns: e.addOns,

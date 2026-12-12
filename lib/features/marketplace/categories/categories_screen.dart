@@ -17,6 +17,7 @@ import '../../../core/utils/responsive_extensions.dart';
 import '../../../core/widgets/back_to_admin_button.dart';
 import '../../../core/widgets/modern_shimmer.dart';
 import '../../../core/widgets/replay_stream_builder.dart';
+import '../../../core/widgets/shops_coming_soon_view.dart';
 import '../widgets/app_bar_cart_button.dart';
 import '../widgets/marketplace_bottom_nav.dart';
 import '../widgets/section_header.dart';
@@ -36,8 +37,8 @@ class CategoriesScreen extends StatefulWidget {
 class _CategoriesScreenState extends State<CategoriesScreen> {
   // Opened once: a rebuild must not open the queries again (and flash a
   // loader), and the tab keeps these while another tab is shown.
-  late final Stream<List<Category>> _categories = repo.categories();
-  late final Stream<List<Company>> _companies = repo.companies();
+  late Stream<List<Category>> _categories = repo.categories();
+  late Stream<List<Company>> _companies = repo.companies();
 
   static const _pastelColors = [
     AppColors.tintMint, // Mint Green
@@ -183,9 +184,9 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
             SliverToBoxAdapter(
               child: Padding(
                 padding: EdgeInsets.fromLTRB(
-                  context.isDesktop ? 24 : 16,
+                  context.isMobile ? 16 : 24,
                   context.isDesktop ? 20 : 16,
-                  context.isDesktop ? 24 : 16,
+                  context.isMobile ? 16 : 24,
                   10,
                 ),
                 child: SectionHeader(
@@ -199,9 +200,9 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
             SliverToBoxAdapter(
               child: Padding(
                 padding: EdgeInsets.fromLTRB(
-                  context.isDesktop ? 24 : 16,
+                  context.isMobile ? 16 : 24,
                   24,
-                  context.isDesktop ? 24 : 16,
+                  context.isMobile ? 16 : 24,
                   10,
                 ),
                 child: SectionHeader(
@@ -221,42 +222,80 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
     );
   }
 
+  ({int cols, double tile, double labelHeight, double mainAxisExtent})
+  _categoryGridMetrics(BuildContext context, double maxWidth) {
+    const spacing = 12.0;
+    final int cols;
+    if (maxWidth < 260) {
+      cols = 2;
+    } else if (maxWidth < 560) {
+      cols = kMobileCategoryColumns;
+    } else {
+      cols = ((maxWidth + spacing) / 120).floor().clamp(4, 12);
+    }
+    final cellWidth = (maxWidth - (cols - 1) * spacing) / cols;
+    final baseTile = cols <= kMobileCategoryColumns ? 92.0 : 80.0;
+    final tile = baseTile.clamp(56.0, (cellWidth - 4).clamp(56.0, 92.0));
+    final labelHeight = MediaQuery.textScalerOf(context)
+        .scale(32.0)
+        .clamp(32.0, 52.0);
+    final mainAxisExtent = tile + 6.0 + labelHeight + 2.0;
+    return (
+      cols: cols,
+      tile: tile,
+      labelHeight: labelHeight,
+      mainAxisExtent: mainAxisExtent,
+    );
+  }
+
   Widget _buildCategoriesGrid(Stream<List<Category>> categoriesStream) {
     return ReplayStreamBuilder<List<Category>>(
       stream: categoriesStream,
       builder: (context, snap) {
         if (snap.connectionState == ConnectionState.waiting && !snap.hasData) {
           return Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: GridView.builder(
-              shrinkWrap: true,
-              physics: const NeverScrollableScrollPhysics(),
-              itemCount: 8,
-              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                crossAxisCount: kMobileCategoryColumns,
-                mainAxisSpacing: 16,
-                crossAxisSpacing: 12,
-                childAspectRatio: 0.9,
-              ),
-              itemBuilder: (context, i) => const Column(
-                children: [
-                  M3ShadowCardContainer(
-                    padding: EdgeInsets.zero,
-                    width: 62,
-                    height: 62,
-                    borderRadius: 31,
-                    child: ClipOval(
-                      child: ModernShimmer(width: 62, height: 62),
-                    ),
+            padding: EdgeInsets.symmetric(
+              horizontal: context.isMobile ? 16 : 24,
+            ),
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                final m = _categoryGridMetrics(context, constraints.maxWidth);
+                final shimmerSize = m.tile.clamp(56.0, 68.0);
+                return GridView.builder(
+                  shrinkWrap: true,
+                  physics: const NeverScrollableScrollPhysics(),
+                  itemCount: m.cols * 2,
+                  gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                    crossAxisCount: m.cols,
+                    mainAxisSpacing: 16,
+                    crossAxisSpacing: 12,
+                    mainAxisExtent: m.mainAxisExtent,
                   ),
-                  AppSpacing.v6,
-                  ModernShimmer.rectangular(
-                    width: 50,
-                    height: 10,
-                    borderRadius: BorderRadius.all(Radius.circular(4)),
+                  itemBuilder: (context, i) => Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      M3ShadowCardContainer(
+                        padding: EdgeInsets.zero,
+                        width: shimmerSize,
+                        height: shimmerSize,
+                        borderRadius: shimmerSize / 2,
+                        child: ClipOval(
+                          child: ModernShimmer(
+                            width: shimmerSize,
+                            height: shimmerSize,
+                          ),
+                        ),
+                      ),
+                      AppSpacing.v6,
+                      const ModernShimmer.rectangular(
+                        width: 50,
+                        height: 10,
+                        borderRadius: BorderRadius.all(Radius.circular(4)),
+                      ),
+                    ],
                   ),
-                ],
-              ),
+                );
+              },
             ),
           );
         }
@@ -284,26 +323,19 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
         }
 
         return Padding(
-          padding: EdgeInsets.symmetric(
-            horizontal: context.isDesktop ? 24 : 16,
-          ),
+          padding: EdgeInsets.symmetric(horizontal: context.isMobile ? 16 : 24),
           child: LayoutBuilder(
             builder: (context, constraints) {
-              // At most three categories per row on a phone, so each one is big
-              // enough to read and to recognise by its picture.
-              final cols = context.isDesktop
-                  ? ((constraints.maxWidth + 14) / 120).floor().clamp(4, 12)
-                  : kMobileCategoryColumns;
-              final tile = cols == kMobileCategoryColumns ? 92.0 : 76.0;
+              final m = _categoryGridMetrics(context, constraints.maxWidth);
               return GridView.builder(
                 shrinkWrap: true,
                 physics: const NeverScrollableScrollPhysics(),
                 itemCount: roots.length,
                 gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                  crossAxisCount: cols,
+                  crossAxisCount: m.cols,
                   mainAxisSpacing: 16,
                   crossAxisSpacing: 12,
-                  childAspectRatio: cols == kMobileCategoryColumns ? 0.8 : 0.66,
+                  mainAxisExtent: m.mainAxisExtent,
                 ),
                 itemBuilder: (context, i) {
                   final cat = roots[i].category;
@@ -319,8 +351,8 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           Container(
-                            width: tile,
-                            height: tile,
+                            width: m.tile,
+                            height: m.tile,
                             decoration: BoxDecoration(
                               color: bgColor,
                               shape: BoxShape.circle,
@@ -340,7 +372,7 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
                           ),
                           AppSpacing.v6,
                           SizedBox(
-                            height: 32,
+                            height: m.labelHeight,
                             child: Center(
                               child: Text(
                                 cat.name,
@@ -419,19 +451,20 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
         final list = snap.data ?? const <Company>[];
         if (list.isEmpty) {
           return SliverToBoxAdapter(
-            child: Padding(
-              padding: const EdgeInsets.all(32),
-              child: Center(
-                child: Text(
-                  AppLocalizations.of(context).noShopsRegisteredYet,
-                  style: const TextStyle(color: AppColors.black54),
-                ),
-              ),
+            child: ShopsComingSoonView(
+              compact: true,
+              onRefresh: () {
+                if (!mounted) return;
+                setState(() {
+                  _categories = repo.categories();
+                  _companies = repo.companies();
+                });
+              },
             ),
           );
         }
 
-        if (context.isDesktop) {
+        if (!context.isMobile) {
           return SliverPadding(
             padding: const EdgeInsets.symmetric(horizontal: 24),
             sliver: SliverGrid(
@@ -586,82 +619,97 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
                     // Badges row: open state + real fulfilment options
                     Row(
                       children: [
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 6,
-                            vertical: 2,
-                          ),
-                          decoration: BoxDecoration(
-                            color: isOpen
-                                ? AppColors.tintGreen
-                                : AppColors.gray100,
-                            borderRadius: BorderRadius.circular(6),
-                          ),
+                        Expanded(
                           child: Row(
-                            mainAxisSize: MainAxisSize.min,
                             children: [
-                              Icon(
-                                isOpen ? Icons.schedule : Icons.event_busy,
-                                size: 14,
-                                color: isOpen
-                                    ? AppColors.success
-                                    : AppColors.gray500,
-                              ),
-                              AppSpacing.h2,
-                              Text(
-                                isOpen
-                                    ? AppLocalizations.of(context).openNow
-                                    : AppLocalizations.of(context).closed,
-                                style: TextStyle(
-                                  fontSize: 11,
-                                  fontWeight: FontWeight.bold,
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 6,
+                                  vertical: 2,
+                                ),
+                                decoration: BoxDecoration(
                                   color: isOpen
-                                      ? AppColors.success
-                                      : AppColors.gray500,
+                                      ? AppColors.tintGreen
+                                      : AppColors.gray100,
+                                  borderRadius: BorderRadius.circular(6),
+                                ),
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Icon(
+                                      isOpen
+                                          ? Icons.schedule
+                                          : Icons.event_busy,
+                                      size: 14,
+                                      color: isOpen
+                                          ? AppColors.success
+                                          : AppColors.gray500,
+                                    ),
+                                    AppSpacing.h2,
+                                    Text(
+                                      isOpen
+                                          ? AppLocalizations.of(context).openNow
+                                          : AppLocalizations.of(context).closed,
+                                      style: TextStyle(
+                                        fontSize: 11,
+                                        fontWeight: FontWeight.bold,
+                                        color: isOpen
+                                            ? AppColors.success
+                                            : AppColors.gray500,
+                                      ),
+                                    ),
+                                  ],
                                 ),
                               ),
+                              AppSpacing.h8,
+                              if (offersHomeDelivery || offersPickup)
+                                Flexible(
+                                  child: Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 6,
+                                      vertical: 2,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: AppColors.gray100,
+                                      borderRadius: BorderRadius.circular(6),
+                                    ),
+                                    child: Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        const Icon(
+                                          Icons.bolt_rounded,
+                                          size: 14,
+                                          color: AppColors.primary,
+                                        ),
+                                        AppSpacing.h2,
+                                        Flexible(
+                                          child: Text(
+                                            offersHomeDelivery && offersPickup
+                                                ? AppLocalizations.of(context)
+                                                      .deliveryPickup
+                                                : offersHomeDelivery
+                                                ? AppLocalizations.of(context)
+                                                      .homeDelivery2
+                                                : AppLocalizations.of(context)
+                                                      .selfPickup,
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: const TextStyle(
+                                              fontSize: 11,
+                                              fontWeight: FontWeight.w600,
+                                              color: AppColors.gray600,
+                                            ),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ),
                             ],
                           ),
                         ),
-                        AppSpacing.h8,
-                        if (offersHomeDelivery || offersPickup)
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 6,
-                              vertical: 2,
-                            ),
-                            decoration: BoxDecoration(
-                              color: AppColors.gray100,
-                              borderRadius: BorderRadius.circular(6),
-                            ),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                const Icon(
-                                  Icons.bolt_rounded,
-                                  size: 14,
-                                  color: AppColors.primary,
-                                ),
-                                AppSpacing.h2,
-                                Text(
-                                  offersHomeDelivery && offersPickup
-                                      ? AppLocalizations.of(context)
-                                            .deliveryPickup
-                                      : offersHomeDelivery
-                                      ? AppLocalizations.of(context)
-                                            .homeDelivery2
-                                      : AppLocalizations.of(context).selfPickup,
-                                  style: const TextStyle(
-                                    fontSize: 11,
-                                    fontWeight: FontWeight.w600,
-                                    color: AppColors.gray600,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        const Spacer(),
-                        if (!company.isActive)
+                        if (!company.isActive) ...[
+                          AppSpacing.h8,
                           Container(
                             padding: const EdgeInsets.symmetric(
                               horizontal: 8,
@@ -680,6 +728,7 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
                               ),
                             ),
                           ),
+                        ],
                       ],
                     ),
                   ],

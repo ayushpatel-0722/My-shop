@@ -245,21 +245,25 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      // Check card presence
+      // Check card presence and top-left logo + Order ID / Store Name header
       expect(find.byKey(Key('order-card-${order.id}')), findsOneWidget);
+      expect(find.byKey(Key('order-shop-logo-${order.id}')), findsOneWidget);
+      expect(find.byKey(Key('order-ref-${order.id}')), findsOneWidget);
+      expect(find.byKey(Key('order-shop-name-${order.id}')), findsOneWidget);
 
-      // Check Desktop Header Bar metadata labels
-      expect(find.text('ORDER PLACED'), findsOneWidget);
-      expect(find.text('TOTAL'), findsOneWidget);
-      expect(find.text('STORE'), findsOneWidget);
-
-      // Check order details
+      // Check collapsed header and bottom row
       expect(find.text('GreenLeaf Organics'), findsWidgets);
+      expect(find.byKey(Key('order-bottom-row-${order.id}')), findsOneWidget);
+      expect(find.text('Total Amount'), findsOneWidget);
+      expect(find.text('Payment Status'), findsOneWidget);
+      expect(find.byKey(Key('reorder-${order.id}')), findsOneWidget);
+
+      // Expand desktop card to reveal product items and Track order button
+      expect(find.text('Organic Black Pepper'), findsNothing);
+      await tester.tap(find.byKey(Key('order-expand-toggle-${order.id}')));
+      await tester.pumpAndSettle();
       expect(find.text('Organic Black Pepper'), findsOneWidget);
       expect(find.text('Qty: 2'), findsOneWidget);
-
-      // Check desktop action column
-      expect(find.byKey(Key('reorder-${order.id}')), findsOneWidget);
       expect(find.text('Track order'), findsOneWidget);
     },
   );

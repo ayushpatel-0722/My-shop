@@ -174,9 +174,9 @@ class _AdminProductsScreenState extends State<AdminProductsScreen> {
               missing > 0 ? AppColors.red : AppColors.grey,
             ),
             const Divider(height: 20),
-            const Text(
-              'Online CDN: https://myshop-8bd4d.web.app\nStatus: 100% Online Images Verified',
-              style: TextStyle(fontSize: 12, color: AppColors.slate500),
+            Text(
+              'Online CDN: ${QrDeepLinkService.baseUrl}\nStatus: 100% Online Images Verified',
+              style: const TextStyle(fontSize: 12, color: AppColors.slate500),
             ),
           ],
         ),
@@ -961,8 +961,10 @@ class _ProductTile extends StatelessWidget {
                     Text(
                       product.isUnlimitedStock
                           ? AppLocalizations.of(context).stockUnlimited
-                          : AppLocalizations.of(context)
-                                .stock('${product.stockQty}', product.unitType),
+                          : AppLocalizations.of(context).stock(
+                              '${product.stockQty}',
+                              CartUnit.formatUnitType(product.unitType),
+                            ),
                       style: TextStyle(
                         fontSize: 11.5,
                         fontWeight: FontWeight.w500,
@@ -1237,7 +1239,7 @@ class _ProductTile extends StatelessWidget {
               Text(
                 product.isUnlimitedStock
                     ? AppLocalizations.of(context).unlimited
-                    : '${product.stockQty} ${product.unitType}',
+                    : '${product.stockQty} ${CartUnit.formatUnitType(product.unitType)}',
                 style: const TextStyle(
                   fontWeight: FontWeight.w600,
                   fontSize: 14.5,
@@ -1526,8 +1528,10 @@ class _ProductGridCard extends StatelessWidget {
                 Text(
                   product.isUnlimitedStock
                       ? AppLocalizations.of(context).stockUnlimited
-                      : AppLocalizations.of(context)
-                            .stock('${product.stockQty}', product.unitType),
+                      : AppLocalizations.of(context).stock(
+                          '${product.stockQty}',
+                          CartUnit.formatUnitType(product.unitType),
+                        ),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(

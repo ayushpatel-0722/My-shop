@@ -1,6 +1,11 @@
 const functions = require('firebase-functions');
 const admin = require('firebase-admin');
-const { limitsForCompany, enforce } = require('./product_limits');
+const {
+  limitsForCompany,
+  categoryLimitForCompany,
+  enforce,
+  enforceCategory,
+} = require('./product_limits');
 
 admin.initializeApp();
 const db = admin.firestore();
@@ -363,13 +368,14 @@ exports.ping = functions.https.onCall(async (data, context) => {
 });
 
 // ---------------------------------------------------------------------------
-// Plan limits: `max_products` on the company is the most products the shop may
-// publish; the shop may hold 20% more, unpublished. The app checks first, this
-// is the final word (a modified client, or two saves at the same moment).
+// Plan limits: `max_products` / `plan` on the company sets the most products
+// the shop may publish; every plan allows an extra 5 unpublished products. The
+// app checks first, and these Cloud Functions enforce the final limit on the
+// server (protecting against modified clients or concurrent writes).
 //
-// Every write to a shop's products is checked inside a transaction that also
-// writes one small lock document per shop, so two writes at once are handled
-// one after the other and see each other's result.
+// Every write to a shop's products or categories runs inside a transaction that
+// also writes a small per-shop lock document, serializing concurrent writes so
+// they always observe each other's counts.
 // ---------------------------------------------------------------------------
 exports.enforceProductLimits = functions.firestore
   .document('companies/{companyId}/products/{productId}')
@@ -408,6 +414,46 @@ exports.enforceProductLimits = functions.firestore
         tx.delete(change.after.ref);
       } else if (action === 'unpublish') {
         tx.update(change.after.ref, { isPublished: false });
+      }
+      tx.set(
+        lockRef,
+        { checkedAt: admin.firestore.FieldValue.serverTimestamp() },
+        { merge: true },
+      );
+    });
+    return null;
+  });
+
+exports.enforceCategoryLimits = functions.firestore
+  .document('companies/{companyId}/categories/{categoryId}')
+  .onWrite(async (change, context) => {
+    if (!change.after.exists) return null; // deletions only free room
+    const { companyId } = context.params;
+
+    const company = await db.collection('companies').doc(companyId).get();
+    const maxCategories = categoryLimitForCompany(company.data());
+    if (maxCategories == null) return null;
+
+    const createdNow = !change.before.exists;
+    if (!createdNow) return null; // edits never consume another category slot
+
+    const lockRef = db.collection('category_limit_locks').doc(companyId);
+    const categoriesRef = db
+      .collection('companies')
+      .doc(companyId)
+      .collection('categories');
+
+    await db.runTransaction(async (tx) => {
+      await tx.get(lockRef);
+      const snap = await tx.get(categoriesRef);
+      const docs = snap.docs.map((d) => ({ id: d.id }));
+      const action = enforceCategory({
+        maxCategories,
+        docs,
+        createdNow,
+      });
+      if (action === 'delete') {
+        tx.delete(change.after.ref);
       }
       tx.set(
         lockRef,

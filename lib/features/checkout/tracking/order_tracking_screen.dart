@@ -11,6 +11,7 @@ import '../../../app/routes/app_router.dart';
 import '../../../app/theme/app_theme.dart';
 import '../../../core/domain/order_status.dart';
 import '../../../core/models/order.dart';
+import '../../../core/models/product.dart';
 import '../../../core/services/service_locator.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../core/utils/responsive_extensions.dart';
@@ -705,7 +706,7 @@ class _OrderTrackingScreenState extends State<OrderTrackingScreen> {
                                   ),
                                 AppSpacing.v3,
                                 Text(
-                                  '${item.qty} × ${formatCurrency(item.unitPrice)}',
+                                  '${item.qty}${item.variantTitle.isEmpty && item.unitType.isNotEmpty && !CartUnit.isMeasured(item.unitType) ? ' ${CartUnit.formatUnitType(item.unitType)}' : ''} × ${formatCurrency(item.unitPrice)}',
                                   style: TextStyle(
                                     fontSize: 12,
                                     fontWeight: FontWeight.w500,

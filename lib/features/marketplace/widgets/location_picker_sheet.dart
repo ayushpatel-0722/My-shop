@@ -657,12 +657,16 @@ class _LocationPickerSheetState extends State<LocationPickerSheet> {
                 Row(
                   children: [
                     if (addr.name.isNotEmpty)
-                      Text(
-                        addr.name,
-                        style: const TextStyle(
-                          fontSize: 14,
-                          fontWeight: FontWeight.bold,
-                          color: AppColors.textPrimary,
+                      Flexible(
+                        child: Text(
+                          addr.name,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            fontSize: 14,
+                            fontWeight: FontWeight.bold,
+                            color: AppColors.textPrimary,
+                          ),
                         ),
                       ),
                     if (addr.name.isNotEmpty && addr.phone.isNotEmpty)

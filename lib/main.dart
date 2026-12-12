@@ -32,6 +32,11 @@ import 'features/splash/splash_screen.dart';
 Future<void> main() async {
   StartupTrace.mark('main');
   WidgetsFlutterBinding.ensureInitialized();
+  // Suppress all Dart debugPrint output in release builds (prevents leaking
+  // internal state/logs to Chrome DevTools console or device logcat/Console).
+  if (kReleaseMode) {
+    debugPrint = (String? message, {int? wrapWidth}) {};
+  }
   // Phones stay upright (tablets and the web rotate freely).
   unawaited(OrientationLock.apply());
   // The splash is the very first thing drawn: nothing is awaited before it.

@@ -39,11 +39,11 @@ Product _p(String id, {bool published = true, String shop = _shop}) => Product(
 
 void main() {
   group('ProductLimits (pure rules)', () {
-    test('total cap is max_products + 20%, computed from the plan', () {
-      expect(const ProductLimits(50).totalCap, 60);
-      expect(const ProductLimits(100).totalCap, 120);
-      expect(const ProductLimits(5).totalCap, 6);
-      expect(const ProductLimits(33).totalCap, 39); // rounded down
+    test('total cap is max_products + fixed 5 unpublished products', () {
+      expect(const ProductLimits(30).totalCap, 35);
+      expect(const ProductLimits(40).totalCap, 45);
+      expect(const ProductLimits(60).totalCap, 65);
+      expect(const ProductLimits(5).totalCap, 10);
       expect(const ProductLimits(null).totalCap, isNull);
       expect(const ProductLimits(null).hasLimit, isFalse);
     });
@@ -65,35 +65,35 @@ void main() {
 
     test('publish within the plan limit: allowed', () {
       expect(
-        d(50, isNew: true, total: 49, published: 49),
+        d(30, isNew: true, total: 29, published: 29),
         ProductLimitDecision.allowed,
       );
     });
     test('publish beyond the plan limit: warn, keep unpublished', () {
       expect(
-        d(50, isNew: true, total: 50, published: 50),
+        d(30, isNew: true, total: 30, published: 30),
         ProductLimitDecision.publishBlocked,
       );
     });
-    test('create unpublished inside the extra 20%: allowed', () {
+    test('create unpublished inside the fixed +5 allowance: allowed', () {
       expect(
-        d(50, isNew: true, wantsPublished: false, total: 59, published: 50),
+        d(30, isNew: true, wantsPublished: false, total: 34, published: 30),
         ProductLimitDecision.allowed,
       );
     });
-    test('create beyond the total limit: blocked (even unpublished)', () {
+    test('create beyond the total limit (6th extra unpublished): blocked', () {
       expect(
-        d(50, isNew: true, wantsPublished: false, total: 60, published: 50),
+        d(30, isNew: true, wantsPublished: false, total: 35, published: 30),
         ProductLimitDecision.createBlocked,
       );
       expect(
-        d(50, isNew: true, total: 60, published: 50),
+        d(30, isNew: true, total: 35, published: 30),
         ProductLimitDecision.createBlocked,
       );
     });
     test('publish an existing unpublished product when full: warn', () {
       expect(
-        d(50, isNew: false, total: 59, published: 50),
+        d(30, isNew: false, total: 34, published: 30),
         ProductLimitDecision.publishBlocked,
       );
     });
@@ -160,7 +160,7 @@ void main() {
     });
   });
 
-  group('Repository guard (plan 5: publish 5, hold 6)', () {
+  group('Repository guard (plan 5: publish 5, hold 10)', () {
     late MockAppRepository repo;
 
     setUp(() async {
@@ -194,17 +194,17 @@ void main() {
     });
 
     test('creating beyond the total limit throws; nothing is saved', () async {
-      await fill(5, 1);
+      await fill(5, 5);
       await expectLater(
-        repo.saveProduct(_p('seventh', published: false)),
-        throwsA(isA<ProductLimitException>().having((e) => e.cap, 'cap', 6)),
+        repo.saveProduct(_p('eleventh', published: false)),
+        throwsA(isA<ProductLimitException>().having((e) => e.cap, 'cap', 10)),
       );
-      expect(await repo.product('seventh'), isNull);
-      expect((await repo.productCounts(_shop)).total, 6);
+      expect(await repo.product('eleventh'), isNull);
+      expect((await repo.productCounts(_shop)).total, 10);
     });
 
     test('unpublishing frees a publishing slot', () async {
-      await fill(5, 1);
+      await fill(5, 5);
       await repo.saveProduct(_p('pub0', published: false));
       await repo.saveProduct(_p('unp0', published: true));
       expect((await repo.product('unp0'))!.isPublished, isTrue);
@@ -214,32 +214,32 @@ void main() {
     test(
       'publishing an unpublished product when full stays unpublished',
       () async {
-        await fill(5, 1);
+        await fill(5, 5);
         await repo.saveProduct(_p('unp0', published: true));
         expect((await repo.product('unp0'))!.isPublished, isFalse);
       },
     );
 
     test('deleting frees room to create again', () async {
-      await fill(5, 1);
+      await fill(5, 5);
       await repo.deleteProduct('unp0', companyId: _shop);
       await repo.saveProduct(_p('again', published: false));
-      expect((await repo.productCounts(_shop)).total, 6);
+      expect((await repo.productCounts(_shop)).total, 10);
     });
 
     test('updating a product is not counted twice', () async {
-      await fill(5, 1); // full on both counts
+      await fill(5, 5); // full on both counts
       await repo.saveProduct(_p('pub0').copyWith(name: 'Renamed'));
       final saved = (await repo.product('pub0'))!;
       expect(saved.name, 'Renamed');
       expect(saved.isPublished, isTrue, reason: 'already published: stays');
-      expect((await repo.productCounts(_shop)).total, 6);
+      expect((await repo.productCounts(_shop)).total, 10);
     });
 
     test('other shops are not counted', () async {
-      await fill(5, 1);
+      await fill(5, 5);
       await repo.saveProduct(_p('foreign', shop: 'c_organic'));
-      expect((await repo.productCounts(_shop)).total, 6);
+      expect((await repo.productCounts(_shop)).total, 10);
     });
 
     test('shoppers see only published products', () async {
@@ -400,7 +400,9 @@ void main() {
       for (var i = 0; i < 5; i++) {
         await repo.saveProduct(_p('pub$i'));
       }
-      await repo.saveProduct(_p('unp0', published: false)); // 6 = cap
+      for (var i = 0; i < 5; i++) {
+        await repo.saveProduct(_p('unp$i', published: false)); // 10 = cap
+      }
       await open(tester);
       await fillNew(tester, 'One Too Many');
       await tap(tester, 'Create Product');
@@ -411,7 +413,7 @@ void main() {
       );
       expect(
         find.textContaining(
-          'You have reached the maximum of 6 products allowed on your current plan.',
+          'You have reached the maximum of 10 products allowed on your current plan.',
         ),
         findsOneWidget,
       );
@@ -421,7 +423,7 @@ void main() {
         ),
         findsOneWidget,
       );
-      expect(find.text('6 of 6 used'), findsOneWidget);
+      expect(find.text('10 of 10 used'), findsOneWidget);
       expect(
         find.byKey(const Key('product-create-limit-upgrade')),
         findsOneWidget,
@@ -430,7 +432,7 @@ void main() {
       await settle(tester);
       expect(
         (await repo.productCounts(_shop)).total,
-        6,
+        10,
         reason: 'nothing added',
       );
     });
@@ -441,7 +443,9 @@ void main() {
       for (var i = 0; i < 5; i++) {
         await repo.saveProduct(_p('pub$i'));
       }
-      await repo.saveProduct(_p('unp0', published: false));
+      for (var i = 0; i < 5; i++) {
+        await repo.saveProduct(_p('unp$i', published: false));
+      }
       final router = GoRouter(
         routes: [
           GoRoute(path: '/', builder: (_, _) => const AdminAddProductScreen()),
@@ -603,7 +607,7 @@ void main() {
       expect(
         find.descendant(
           of: find.byKey(const Key('subscription-total')),
-          matching: find.text('2 / 6'),
+          matching: find.text('2 / 10'),
         ),
         findsOneWidget,
       );

@@ -5,6 +5,8 @@ import 'package:myshop/core/constants/app_spacing.dart';
 import '../../../app/routes/app_router.dart';
 import '../../../core/models/recommendation.dart';
 import '../../../core/services/service_locator.dart';
+import '../../../core/widgets/app_toast.dart';
+import '../../../core/widgets/submission_loading_overlay.dart';
 import '../admin_shell.dart';
 
 /// Recommended products manager — pin a product, else auto best-seller
@@ -89,6 +91,7 @@ class _PinProductSheet extends StatefulWidget {
 class _PinProductSheetState extends State<_PinProductSheet> {
   final _productIdCtrl = TextEditingController();
   String _strategy = 'curated';
+  bool _saving = false;
 
   @override
   void dispose() {
@@ -96,71 +99,111 @@ class _PinProductSheetState extends State<_PinProductSheet> {
     super.dispose();
   }
 
+  Future<void> _save() async {
+    if (_saving) return;
+    final productId = _productIdCtrl.text.trim();
+    if (productId.isEmpty) {
+      ScaffoldMessenger.of(context).showAppToast(
+        SnackBar(
+          content: Text(AppLocalizations.of(context).productId),
+          backgroundColor: Theme.of(context).colorScheme.error,
+        ),
+      );
+      return;
+    }
+
+    setState(() => _saving = true);
+    try {
+      await repo.saveRecommendation(
+        Recommendation(id: '', pinnedProductId: productId, strategy: _strategy),
+      );
+      if (!mounted) return;
+      Navigator.pop(context);
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showAppToast(
+        SnackBar(
+          content: Text('Failed to save recommendation: $e'),
+          backgroundColor: Theme.of(context).colorScheme.error,
+        ),
+      );
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: EdgeInsets.only(
-        left: 24,
-        right: 24,
-        top: 24,
-        bottom: MediaQuery.of(context).viewInsets.bottom + 24,
-      ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Text(
-            AppLocalizations.of(context).pinAProduct,
-            style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+    return PopScope(
+      canPop: !_saving,
+      child: SubmissionLoadingOverlay(
+        overlayKey: const Key('recommendation-saving-overlay'),
+        isLoading: _saving,
+        title: 'Saving recommendation...',
+        subtitle: 'Please wait while we pin this product.',
+        child: Padding(
+          padding: EdgeInsets.only(
+            left: 24,
+            right: 24,
+            top: 24,
+            bottom: MediaQuery.of(context).viewInsets.bottom + 24,
           ),
-          AppSpacing.v16,
-          TextField(
-            controller: _productIdCtrl,
-            decoration: InputDecoration(
-              labelText: AppLocalizations.of(context).productId,
-            ),
-          ),
-          AppSpacing.v12,
-          DropdownButtonFormField<String>(
-            initialValue: _strategy,
-            decoration: InputDecoration(
-              labelText: AppLocalizations.of(context).strategy,
-            ),
-            items: [
-              DropdownMenuItem(
-                value: 'curated',
-                child: Text(AppLocalizations.of(context).curated),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(
+                AppLocalizations.of(context).pinAProduct,
+                style: const TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.bold,
+                ),
               ),
-              DropdownMenuItem(
-                value: 'top_sellers',
-                child: Text(AppLocalizations.of(context).topSellers),
+              AppSpacing.v16,
+              TextField(
+                key: const Key('recommendation-product-id-field'),
+                controller: _productIdCtrl,
+                decoration: InputDecoration(
+                  labelText: AppLocalizations.of(context).productId,
+                ),
               ),
-              DropdownMenuItem(
-                value: 'trending',
-                child: Text(AppLocalizations.of(context).trending),
+              AppSpacing.v12,
+              DropdownButtonFormField<String>(
+                initialValue: _strategy,
+                decoration: InputDecoration(
+                  labelText: AppLocalizations.of(context).strategy,
+                ),
+                items: [
+                  DropdownMenuItem(
+                    value: 'curated',
+                    child: Text(AppLocalizations.of(context).curated),
+                  ),
+                  DropdownMenuItem(
+                    value: 'top_sellers',
+                    child: Text(AppLocalizations.of(context).topSellers),
+                  ),
+                  DropdownMenuItem(
+                    value: 'trending',
+                    child: Text(AppLocalizations.of(context).trending),
+                  ),
+                  DropdownMenuItem(
+                    value: 'cross_sell',
+                    child: Text(AppLocalizations.of(context).crossSell),
+                  ),
+                ],
+                onChanged: (v) => setState(() => _strategy = v ?? 'curated'),
               ),
-              DropdownMenuItem(
-                value: 'cross_sell',
-                child: Text(AppLocalizations.of(context).crossSell),
+              AppSpacing.v24,
+              FilledButton(
+                key: const Key('recommendation-save-button'),
+                onPressed: _saving ? null : _save,
+                child: _saving
+                    ? const SubmissionButtonContent(label: 'Saving...')
+                    : Text(AppLocalizations.of(context).save),
               ),
             ],
-            onChanged: (v) => setState(() => _strategy = v ?? 'curated'),
           ),
-          AppSpacing.v24,
-          FilledButton(
-            onPressed: () {
-              repo.saveRecommendation(
-                Recommendation(
-                  id: '',
-                  pinnedProductId: _productIdCtrl.text.trim(),
-                  strategy: _strategy,
-                ),
-              );
-              Navigator.pop(context);
-            },
-            child: Text(AppLocalizations.of(context).save),
-          ),
-        ],
+        ),
       ),
     );
   }

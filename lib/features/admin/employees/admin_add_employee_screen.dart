@@ -13,6 +13,7 @@ import '../../../core/services/auth_session.dart';
 import '../../../core/services/service_locator.dart';
 import '../../../core/widgets/modern_button.dart';
 import '../../../core/widgets/modern_card.dart';
+import '../../../core/widgets/submission_loading_overlay.dart';
 import 'employee_role_labels.dart';
 
 /// Screen for creating and editing an Employee (Section 6.3 & 17.1).
@@ -159,6 +160,7 @@ class _AdminAddEmployeeScreenState extends State<AdminAddEmployeeScreen> {
   }
 
   Future<void> _handleSave() async {
+    if (_isSaving) return;
     if (!_formKey.currentState!.validate()) return;
 
     if (_companyId.isEmpty) {
@@ -260,472 +262,508 @@ class _AdminAddEmployeeScreenState extends State<AdminAddEmployeeScreen> {
       );
     }
 
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(
-          isEditMode
-              ? AppLocalizations.of(context).editEmployee
-              : AppLocalizations.of(context).provisionEmployee,
+    return PopScope(
+      canPop: !_isSaving,
+      child: Scaffold(
+        appBar: AppBar(
+          title: Text(
+            isEditMode
+                ? AppLocalizations.of(context).editEmployee
+                : AppLocalizations.of(context).provisionEmployee,
+          ),
+          leading: IconButton(
+            icon: const Icon(Icons.arrow_back),
+            onPressed: _isSaving
+                ? null
+                : () {
+                    if (context.canPop()) {
+                      context.pop();
+                    } else {
+                      context.go(AppRoutes.adminEmployees);
+                    }
+                  },
+          ),
         ),
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back),
-          onPressed: () {
-            if (context.canPop()) {
-              context.pop();
-            } else {
-              context.go(AppRoutes.adminEmployees);
-            }
-          },
-        ),
-      ),
-      body: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 780),
-          child: Form(
-            key: _formKey,
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  // Header & Read-only Company Scope Pill
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    crossAxisAlignment: CrossAxisAlignment.center,
+        body: SubmissionLoadingOverlay(
+          overlayKey: const Key('employee-saving-overlay'),
+          isLoading: _isSaving,
+          title: isEditMode
+              ? 'Updating employee...'
+              : 'Creating employee account...',
+          subtitle: 'Please wait while we save employee details.',
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 780),
+              child: Form(
+                key: _formKey,
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 20,
+                    vertical: 24,
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      Expanded(
+                      // Header & Read-only Company Scope Pill
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        crossAxisAlignment: CrossAxisAlignment.center,
+                        children: [
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  isEditMode
+                                      ? AppLocalizations.of(context)
+                                            .employeeProfile
+                                      : AppLocalizations.of(context)
+                                            .staffProvisioning,
+                                  style: theme.textTheme.headlineSmall
+                                      ?.copyWith(fontWeight: FontWeight.bold),
+                                ),
+                                AppSpacing.v4,
+                                Text(
+                                  AppLocalizations.of(
+                                    context,
+                                  ).manageStaffAccountDesignationSalaryAndOperationalAccess,
+                                  style: theme.textTheme.bodyMedium?.copyWith(
+                                    color: isDark
+                                        ? AppTheme.textSecondaryDark
+                                        : AppTheme.textSecondaryLight,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          AppSpacing.h12,
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 12,
+                              vertical: 6,
+                            ),
+                            decoration: BoxDecoration(
+                              color: theme.colorScheme.primary.withValues(
+                                alpha: 0.1,
+                              ),
+                              borderRadius: BorderRadius.circular(16),
+                              border: Border.all(
+                                color: theme.colorScheme.primary.withValues(
+                                  alpha: 0.3,
+                                ),
+                              ),
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(
+                                  Icons.store,
+                                  size: 16,
+                                  color: theme.colorScheme.primary,
+                                ),
+                                AppSpacing.h6,
+                                Text(
+                                  _companyName.isNotEmpty
+                                      ? _companyName
+                                      : (_companyId.isNotEmpty
+                                            ? AppLocalizations.of(context)
+                                                  .companyScope
+                                            : AppLocalizations.of(context)
+                                                  .globalScope),
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w600,
+                                    color: theme.colorScheme.primary,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                      AppSpacing.v24,
+
+                      // Card 1: Account & Profile Information
+                      ModernCard(
+                        padding: const EdgeInsets.all(20),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text(
-                              isEditMode
-                                  ? AppLocalizations.of(context).employeeProfile
-                                  : AppLocalizations.of(context)
-                                        .staffProvisioning,
-                              style: theme.textTheme.headlineSmall?.copyWith(
-                                fontWeight: FontWeight.bold,
+                            Row(
+                              children: [
+                                Icon(
+                                  Icons.person_outline,
+                                  color: theme.colorScheme.primary,
+                                  size: 20,
+                                ),
+                                AppSpacing.h8,
+                                Text(
+                                  AppLocalizations.of(context).basicInformation,
+                                  style: theme.textTheme.titleMedium?.copyWith(
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                              ],
+                            ),
+                            AppSpacing.v16,
+                            TextFormField(
+                              controller: _nameCtrl,
+                              decoration: InputDecoration(
+                                labelText: AppLocalizations.of(context)
+                                    .fullName,
+                                hintText: AppLocalizations.of(context)
+                                    .eGRameshKumar,
+                                prefixIcon: const Icon(Icons.badge_outlined),
+                              ),
+                              validator: (v) => (v == null || v.trim().isEmpty)
+                                  ? AppLocalizations.of(context)
+                                        .fullNameIsRequired
+                                  : null,
+                            ),
+                            AppSpacing.v16,
+                            TextFormField(
+                              controller: _emailCtrl,
+                              keyboardType: TextInputType.emailAddress,
+                              decoration: InputDecoration(
+                                labelText: AppLocalizations.of(context)
+                                    .loginEmail,
+                                hintText: AppLocalizations.of(context)
+                                    .eGRameshCompanyCom,
+                                prefixIcon: const Icon(Icons.email_outlined),
+                              ),
+                              validator: (v) {
+                                if (v == null || v.trim().isEmpty) {
+                                  return AppLocalizations.of(context)
+                                      .emailIsRequired;
+                                }
+                                if (!v.contains('@') || !v.contains('.')) {
+                                  return AppLocalizations.of(context)
+                                      .enterAValidEmail;
+                                }
+                                return null;
+                              },
+                            ),
+                            if (!isEditMode) ...[
+                              AppSpacing.v16,
+                              TextFormField(
+                                controller: _passwordCtrl,
+                                obscureText: true,
+                                decoration: InputDecoration(
+                                  labelText: AppLocalizations.of(context)
+                                      .initialPassword,
+                                  hintText: AppLocalizations.of(context)
+                                      .minimum6Characters,
+                                  prefixIcon: const Icon(Icons.lock_outline),
+                                ),
+                                validator: (v) {
+                                  if (!isEditMode &&
+                                      (v == null || v.trim().length < 6)) {
+                                    return AppLocalizations.of(context)
+                                        .passwordMustBeAtLeast6Characters;
+                                  }
+                                  return null;
+                                },
+                              ),
+                            ],
+                            AppSpacing.v16,
+                            DropdownButtonFormField<EmployeeRole>(
+                              key: const Key('employee-role-field'),
+                              initialValue: _employeeRole,
+                              decoration: InputDecoration(
+                                labelText: AppLocalizations.of(context)
+                                    .designationRole,
+                                prefixIcon: const Icon(Icons.work_outline),
+                              ),
+                              items: [
+                                for (final r in EmployeeRole.values)
+                                  DropdownMenuItem(
+                                    value: r,
+                                    child: Text(
+                                      r.label(AppLocalizations.of(context)),
+                                    ),
+                                  ),
+                              ],
+                              onChanged: (v) => setState(
+                                () => _employeeRole =
+                                    v ?? EmployeeRole.orderPacker,
                               ),
                             ),
-                            AppSpacing.v4,
+                            AppSpacing.v8,
+                            Text(
+                              _employeeRole.description(
+                                AppLocalizations.of(context),
+                              ),
+                              key: const Key('employee-role-description'),
+                              style: theme.textTheme.bodySmall,
+                            ),
+                            AppSpacing.v16,
+                            Text(
+                              AppLocalizations.of(context).gender,
+                              style: theme.textTheme.labelMedium?.copyWith(
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                            AppSpacing.v8,
+                            SizedBox(
+                              width: double.infinity,
+                              child: SegmentedButton<String>(
+                                segments: [
+                                  ButtonSegment(
+                                    value: 'male',
+                                    label: Text(
+                                      AppLocalizations.of(context).male,
+                                    ),
+                                    icon: const Icon(Icons.male, size: 18),
+                                  ),
+                                  ButtonSegment(
+                                    value: 'female',
+                                    label: Text(
+                                      AppLocalizations.of(context).female,
+                                    ),
+                                    icon: const Icon(Icons.female, size: 18),
+                                  ),
+                                  ButtonSegment(
+                                    value: 'other',
+                                    label: Text(
+                                      AppLocalizations.of(context).other,
+                                    ),
+                                    icon: const Icon(Icons.person, size: 18),
+                                  ),
+                                ],
+                                selected: {_gender},
+                                onSelectionChanged: (set) =>
+                                    setState(() => _gender = set.first),
+                              ),
+                            ),
+                            AppSpacing.v16,
+                            InkWell(
+                              onTap: _pickDate,
+                              borderRadius: BorderRadius.circular(12),
+                              child: InputDecorator(
+                                decoration: InputDecoration(
+                                  labelText: AppLocalizations.of(context)
+                                      .dateOfBirth,
+                                  prefixIcon: const Icon(Icons.cake_outlined),
+                                  suffixIcon: const Icon(
+                                    Icons.calendar_today_outlined,
+                                    size: 18,
+                                  ),
+                                ),
+                                child: Text(
+                                  _selectedDob != null
+                                      ? '${_selectedDob!.day.toString().padLeft(2, '0')}/${_selectedDob!.month.toString().padLeft(2, '0')}/${_selectedDob!.year}'
+                                      : AppLocalizations.of(context)
+                                            .selectDateOfBirth,
+                                  style: TextStyle(
+                                    color: _selectedDob != null
+                                        ? (isDark
+                                              ? AppColors.white
+                                              : AppColors.black87)
+                                        : AppColors.grey,
+                                  ),
+                                ),
+                              ),
+                            ),
+                            AppSpacing.v16,
+                            TextFormField(
+                              controller: _addressCtrl,
+                              maxLines: 2,
+                              decoration: InputDecoration(
+                                labelText: AppLocalizations.of(context)
+                                    .residentialAddress,
+                                hintText: AppLocalizations.of(context)
+                                    .streetAreaCityPincode,
+                                prefixIcon: const Icon(Icons.home_outlined),
+                                alignLabelWithHint: true,
+                              ),
+                            ),
+                            AppSpacing.v16,
+                            TextFormField(
+                              controller: _detailsCtrl,
+                              maxLines: 2,
+                              decoration: InputDecoration(
+                                labelText: AppLocalizations.of(context)
+                                    .notesQualifications,
+                                hintText: AppLocalizations.of(
+                                  context,
+                                ).emergencyContactCertificationsQualifications,
+                                prefixIcon: const Icon(Icons.notes_outlined),
+                                alignLabelWithHint: true,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+
+                      AppSpacing.v20,
+
+                      // Card 2: Compensation / Salary (Monthly or Yearly)
+                      ModernCard(
+                        padding: const EdgeInsets.all(20),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              children: [
+                                Icon(
+                                  Icons.currency_rupee,
+                                  color: theme.colorScheme.primary,
+                                  size: 20,
+                                ),
+                                AppSpacing.h8,
+                                Text(
+                                  AppLocalizations.of(context)
+                                      .compensationSalary,
+                                  style: theme.textTheme.titleMedium?.copyWith(
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                              ],
+                            ),
+                            AppSpacing.v6,
                             Text(
                               AppLocalizations.of(
                                 context,
-                              ).manageStaffAccountDesignationSalaryAndOperationalAccess,
-                              style: theme.textTheme.bodyMedium?.copyWith(
+                              ).defineStaffCompensationPackageAndPaymentFrequency,
+                              style: theme.textTheme.bodySmall?.copyWith(
                                 color: isDark
                                     ? AppTheme.textSecondaryDark
                                     : AppTheme.textSecondaryLight,
                               ),
                             ),
-                          ],
-                        ),
-                      ),
-                      AppSpacing.h12,
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 12,
-                          vertical: 6,
-                        ),
-                        decoration: BoxDecoration(
-                          color: theme.colorScheme.primary.withValues(
-                            alpha: 0.1,
-                          ),
-                          borderRadius: BorderRadius.circular(16),
-                          border: Border.all(
-                            color: theme.colorScheme.primary.withValues(
-                              alpha: 0.3,
+                            AppSpacing.v16,
+                            TextFormField(
+                              controller: _salaryCtrl,
+                              keyboardType:
+                                  const TextInputType.numberWithOptions(
+                                    decimal: true,
+                                  ),
+                              decoration: InputDecoration(
+                                labelText: AppLocalizations.of(context)
+                                    .salaryAmount,
+                                hintText: AppLocalizations.of(context).eG25000,
+                                prefixIcon: const Icon(
+                                  Icons.account_balance_wallet_outlined,
+                                ),
+                              ),
                             ),
-                          ),
-                        ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Icon(
-                              Icons.store,
-                              size: 16,
-                              color: theme.colorScheme.primary,
-                            ),
-                            AppSpacing.h6,
+                            AppSpacing.v16,
                             Text(
-                              _companyName.isNotEmpty
-                                  ? _companyName
-                                  : (_companyId.isNotEmpty
-                                        ? AppLocalizations.of(context)
-                                              .companyScope
-                                        : AppLocalizations.of(context)
-                                              .globalScope),
-                              style: TextStyle(
-                                fontSize: 12,
+                              AppLocalizations.of(context).salaryFrequency,
+                              style: theme.textTheme.labelMedium?.copyWith(
                                 fontWeight: FontWeight.w600,
-                                color: theme.colorScheme.primary,
+                              ),
+                            ),
+                            AppSpacing.v8,
+                            SizedBox(
+                              width: double.infinity,
+                              child: SegmentedButton<String>(
+                                segments: [
+                                  ButtonSegment(
+                                    value: 'monthly',
+                                    label: Text(
+                                      AppLocalizations.of(context).monthlyMonth,
+                                    ),
+                                    icon: const Icon(
+                                      Icons.calendar_month_outlined,
+                                      size: 18,
+                                    ),
+                                  ),
+                                  ButtonSegment(
+                                    value: 'yearly',
+                                    label: Text(
+                                      AppLocalizations.of(context)
+                                          .yearlyCtcYear,
+                                    ),
+                                    icon: const Icon(
+                                      Icons.date_range_outlined,
+                                      size: 18,
+                                    ),
+                                  ),
+                                ],
+                                selected: {_salaryType},
+                                onSelectionChanged: (set) =>
+                                    setState(() => _salaryType = set.first),
                               ),
                             ),
                           ],
                         ),
                       ),
+
+                      AppSpacing.v20,
+
+                      // Card 3: Shift & Work Schedule Controls
+                      ModernCard(
+                        padding: const EdgeInsets.all(20),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              children: [
+                                Icon(
+                                  Icons.schedule,
+                                  color: theme.colorScheme.primary,
+                                  size: 20,
+                                ),
+                                AppSpacing.h8,
+                                Text(
+                                  AppLocalizations.of(context).shiftWorkStatus,
+                                  style: theme.textTheme.titleMedium?.copyWith(
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                              ],
+                            ),
+                            AppSpacing.v12,
+                            SwitchListTile(
+                              contentPadding: EdgeInsets.zero,
+                              title: Text(
+                                AppLocalizations.of(context).shiftActive,
+                              ),
+                              subtitle: Text(
+                                AppLocalizations.of(
+                                  context,
+                                ).gatesLoginToScheduledWorkingHoursWhenDisabledTheEmployeeCannotLogIntoTheMobileApp,
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  color: isDark
+                                      ? AppTheme.textSecondaryDark
+                                      : AppTheme.textSecondaryLight,
+                                ),
+                              ),
+                              value: _shiftActive,
+                              onChanged: (v) =>
+                                  setState(() => _shiftActive = v),
+                            ),
+                          ],
+                        ),
+                      ),
+
+                      AppSpacing.v20,
+
+                      // Card 4: Granular Operational Permissions
+                      AppSpacing.v32,
+
+                      // Save Action Button
+                      ModernButton(
+                        key: const Key('employee-save-button'),
+                        text: isEditMode
+                            ? AppLocalizations.of(context).saveChanges
+                            : AppLocalizations.of(context)
+                                  .provisionEmployeeAccount,
+                        icon: const Icon(Icons.check, size: 20),
+                        isLoading: _isSaving,
+                        loadingText: isEditMode
+                            ? 'Updating employee...'
+                            : 'Creating employee...',
+                        height: 52,
+                        onPressed: _isSaving ? null : _handleSave,
+                      ),
+
+                      AppSpacing.v40,
                     ],
                   ),
-                  AppSpacing.v24,
-
-                  // Card 1: Account & Profile Information
-                  ModernCard(
-                    padding: const EdgeInsets.all(20),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          children: [
-                            Icon(
-                              Icons.person_outline,
-                              color: theme.colorScheme.primary,
-                              size: 20,
-                            ),
-                            AppSpacing.h8,
-                            Text(
-                              AppLocalizations.of(context).basicInformation,
-                              style: theme.textTheme.titleMedium?.copyWith(
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                          ],
-                        ),
-                        AppSpacing.v16,
-                        TextFormField(
-                          controller: _nameCtrl,
-                          decoration: InputDecoration(
-                            labelText: AppLocalizations.of(context).fullName,
-                            hintText: AppLocalizations.of(context)
-                                .eGRameshKumar,
-                            prefixIcon: const Icon(Icons.badge_outlined),
-                          ),
-                          validator: (v) => (v == null || v.trim().isEmpty)
-                              ? AppLocalizations.of(context).fullNameIsRequired
-                              : null,
-                        ),
-                        AppSpacing.v16,
-                        TextFormField(
-                          controller: _emailCtrl,
-                          keyboardType: TextInputType.emailAddress,
-                          decoration: InputDecoration(
-                            labelText: AppLocalizations.of(context).loginEmail,
-                            hintText: AppLocalizations.of(context)
-                                .eGRameshCompanyCom,
-                            prefixIcon: const Icon(Icons.email_outlined),
-                          ),
-                          validator: (v) {
-                            if (v == null || v.trim().isEmpty) {
-                              return AppLocalizations.of(context)
-                                  .emailIsRequired;
-                            }
-                            if (!v.contains('@') || !v.contains('.')) {
-                              return AppLocalizations.of(context)
-                                  .enterAValidEmail;
-                            }
-                            return null;
-                          },
-                        ),
-                        if (!isEditMode) ...[
-                          AppSpacing.v16,
-                          TextFormField(
-                            controller: _passwordCtrl,
-                            obscureText: true,
-                            decoration: InputDecoration(
-                              labelText: AppLocalizations.of(context)
-                                  .initialPassword,
-                              hintText: AppLocalizations.of(context)
-                                  .minimum6Characters,
-                              prefixIcon: const Icon(Icons.lock_outline),
-                            ),
-                            validator: (v) {
-                              if (!isEditMode &&
-                                  (v == null || v.trim().length < 6)) {
-                                return AppLocalizations.of(context)
-                                    .passwordMustBeAtLeast6Characters;
-                              }
-                              return null;
-                            },
-                          ),
-                        ],
-                        AppSpacing.v16,
-                        DropdownButtonFormField<EmployeeRole>(
-                          key: const Key('employee-role-field'),
-                          initialValue: _employeeRole,
-                          decoration: InputDecoration(
-                            labelText: AppLocalizations.of(context)
-                                .designationRole,
-                            prefixIcon: const Icon(Icons.work_outline),
-                          ),
-                          items: [
-                            for (final r in EmployeeRole.values)
-                              DropdownMenuItem(
-                                value: r,
-                                child: Text(
-                                  r.label(AppLocalizations.of(context)),
-                                ),
-                              ),
-                          ],
-                          onChanged: (v) => setState(
-                            () => _employeeRole = v ?? EmployeeRole.orderPacker,
-                          ),
-                        ),
-                        AppSpacing.v8,
-                        Text(
-                          _employeeRole.description(
-                            AppLocalizations.of(context),
-                          ),
-                          key: const Key('employee-role-description'),
-                          style: theme.textTheme.bodySmall,
-                        ),
-                        AppSpacing.v16,
-                        Text(
-                          AppLocalizations.of(context).gender,
-                          style: theme.textTheme.labelMedium?.copyWith(
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                        AppSpacing.v8,
-                        SizedBox(
-                          width: double.infinity,
-                          child: SegmentedButton<String>(
-                            segments: [
-                              ButtonSegment(
-                                value: 'male',
-                                label: Text(AppLocalizations.of(context).male),
-                                icon: const Icon(Icons.male, size: 18),
-                              ),
-                              ButtonSegment(
-                                value: 'female',
-                                label: Text(
-                                  AppLocalizations.of(context).female,
-                                ),
-                                icon: const Icon(Icons.female, size: 18),
-                              ),
-                              ButtonSegment(
-                                value: 'other',
-                                label: Text(AppLocalizations.of(context).other),
-                                icon: const Icon(Icons.person, size: 18),
-                              ),
-                            ],
-                            selected: {_gender},
-                            onSelectionChanged: (set) =>
-                                setState(() => _gender = set.first),
-                          ),
-                        ),
-                        AppSpacing.v16,
-                        InkWell(
-                          onTap: _pickDate,
-                          borderRadius: BorderRadius.circular(12),
-                          child: InputDecorator(
-                            decoration: InputDecoration(
-                              labelText: AppLocalizations.of(context)
-                                  .dateOfBirth,
-                              prefixIcon: const Icon(Icons.cake_outlined),
-                              suffixIcon: const Icon(
-                                Icons.calendar_today_outlined,
-                                size: 18,
-                              ),
-                            ),
-                            child: Text(
-                              _selectedDob != null
-                                  ? '${_selectedDob!.day.toString().padLeft(2, '0')}/${_selectedDob!.month.toString().padLeft(2, '0')}/${_selectedDob!.year}'
-                                  : AppLocalizations.of(context)
-                                        .selectDateOfBirth,
-                              style: TextStyle(
-                                color: _selectedDob != null
-                                    ? (isDark
-                                          ? AppColors.white
-                                          : AppColors.black87)
-                                    : AppColors.grey,
-                              ),
-                            ),
-                          ),
-                        ),
-                        AppSpacing.v16,
-                        TextFormField(
-                          controller: _addressCtrl,
-                          maxLines: 2,
-                          decoration: InputDecoration(
-                            labelText: AppLocalizations.of(context)
-                                .residentialAddress,
-                            hintText: AppLocalizations.of(context)
-                                .streetAreaCityPincode,
-                            prefixIcon: const Icon(Icons.home_outlined),
-                            alignLabelWithHint: true,
-                          ),
-                        ),
-                        AppSpacing.v16,
-                        TextFormField(
-                          controller: _detailsCtrl,
-                          maxLines: 2,
-                          decoration: InputDecoration(
-                            labelText: AppLocalizations.of(context)
-                                .notesQualifications,
-                            hintText: AppLocalizations.of(context)
-                                .emergencyContactCertificationsQualifications,
-                            prefixIcon: const Icon(Icons.notes_outlined),
-                            alignLabelWithHint: true,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-
-                  AppSpacing.v20,
-
-                  // Card 2: Compensation / Salary (Monthly or Yearly)
-                  ModernCard(
-                    padding: const EdgeInsets.all(20),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          children: [
-                            Icon(
-                              Icons.currency_rupee,
-                              color: theme.colorScheme.primary,
-                              size: 20,
-                            ),
-                            AppSpacing.h8,
-                            Text(
-                              AppLocalizations.of(context).compensationSalary,
-                              style: theme.textTheme.titleMedium?.copyWith(
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                          ],
-                        ),
-                        AppSpacing.v6,
-                        Text(
-                          AppLocalizations.of(
-                            context,
-                          ).defineStaffCompensationPackageAndPaymentFrequency,
-                          style: theme.textTheme.bodySmall?.copyWith(
-                            color: isDark
-                                ? AppTheme.textSecondaryDark
-                                : AppTheme.textSecondaryLight,
-                          ),
-                        ),
-                        AppSpacing.v16,
-                        TextFormField(
-                          controller: _salaryCtrl,
-                          keyboardType: const TextInputType.numberWithOptions(
-                            decimal: true,
-                          ),
-                          decoration: InputDecoration(
-                            labelText: AppLocalizations.of(context)
-                                .salaryAmount,
-                            hintText: AppLocalizations.of(context).eG25000,
-                            prefixIcon: const Icon(
-                              Icons.account_balance_wallet_outlined,
-                            ),
-                          ),
-                        ),
-                        AppSpacing.v16,
-                        Text(
-                          AppLocalizations.of(context).salaryFrequency,
-                          style: theme.textTheme.labelMedium?.copyWith(
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                        AppSpacing.v8,
-                        SizedBox(
-                          width: double.infinity,
-                          child: SegmentedButton<String>(
-                            segments: [
-                              ButtonSegment(
-                                value: 'monthly',
-                                label: Text(
-                                  AppLocalizations.of(context).monthlyMonth,
-                                ),
-                                icon: const Icon(
-                                  Icons.calendar_month_outlined,
-                                  size: 18,
-                                ),
-                              ),
-                              ButtonSegment(
-                                value: 'yearly',
-                                label: Text(
-                                  AppLocalizations.of(context).yearlyCtcYear,
-                                ),
-                                icon: const Icon(
-                                  Icons.date_range_outlined,
-                                  size: 18,
-                                ),
-                              ),
-                            ],
-                            selected: {_salaryType},
-                            onSelectionChanged: (set) =>
-                                setState(() => _salaryType = set.first),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-
-                  AppSpacing.v20,
-
-                  // Card 3: Shift & Work Schedule Controls
-                  ModernCard(
-                    padding: const EdgeInsets.all(20),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          children: [
-                            Icon(
-                              Icons.schedule,
-                              color: theme.colorScheme.primary,
-                              size: 20,
-                            ),
-                            AppSpacing.h8,
-                            Text(
-                              AppLocalizations.of(context).shiftWorkStatus,
-                              style: theme.textTheme.titleMedium?.copyWith(
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                          ],
-                        ),
-                        AppSpacing.v12,
-                        SwitchListTile(
-                          contentPadding: EdgeInsets.zero,
-                          title: Text(AppLocalizations.of(context).shiftActive),
-                          subtitle: Text(
-                            AppLocalizations.of(
-                              context,
-                            ).gatesLoginToScheduledWorkingHoursWhenDisabledTheEmployeeCannotLogIntoTheMobileApp,
-                            style: TextStyle(
-                              fontSize: 12,
-                              color: isDark
-                                  ? AppTheme.textSecondaryDark
-                                  : AppTheme.textSecondaryLight,
-                            ),
-                          ),
-                          value: _shiftActive,
-                          onChanged: (v) => setState(() => _shiftActive = v),
-                        ),
-                      ],
-                    ),
-                  ),
-
-                  AppSpacing.v20,
-
-                  // Card 4: Granular Operational Permissions
-                  AppSpacing.v32,
-
-                  // Save Action Button
-                  ModernButton(
-                    text: isEditMode
-                        ? AppLocalizations.of(context).saveChanges
-                        : AppLocalizations.of(context).provisionEmployeeAccount,
-                    icon: const Icon(Icons.check, size: 20),
-                    isLoading: _isSaving,
-                    height: 52,
-                    onPressed: _isSaving ? null : _handleSave,
-                  ),
-
-                  AppSpacing.v40,
-                ],
+                ),
               ),
             ),
           ),

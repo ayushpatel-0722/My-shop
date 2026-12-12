@@ -5,7 +5,9 @@
     <application
         android:label="@string/app_name"
         android:name="${applicationName}"
-        android:icon="@mipmap/ic_launcher">
+        android:icon="@mipmap/ic_launcher"
+        android:allowBackup="false"
+        android:usesCleartextTraffic="false">
         <activity
             android:name=".MainActivity"
             android:exported="true"
@@ -52,11 +54,11 @@
                 <!-- Production domain (QrDeepLinkService.baseUrl for prod) -->
                 <data
                     android:scheme="https"
-                    android:host="myshop-prod.web.app"
+                    android:host="mega-basket-hub.web.app"
                     android:pathPrefix="/shop" />
                 <data
                     android:scheme="https"
-                    android:host="myshop-prod.firebaseapp.com"
+                    android:host="mega-basket-hub.firebaseapp.com"
                     android:pathPrefix="/shop" />
             </intent-filter>
         </activity>

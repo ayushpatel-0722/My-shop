@@ -8,25 +8,25 @@
   "client": [
     {
       "client_info": {
-        "mobilesdk_app_id": "1:563228964842:android:5816550a1c49bdd7242493",
+        "mobilesdk_app_id": "1:563228964842:android:7be6e0e2c1d72d52242493",
         "android_client_info": {
-          "package_name": "com.example.myshop"
+          "package_name": "com.example.megabaskethub"
         }
       },
       "oauth_client": [
         {
-          "client_id": "563228964842-2l03u7e6m5k4arg5q024ujqk4pevkt95.apps.googleusercontent.com",
+          "client_id": "563228964842-ile1lbb35a8s0auh0q2275e97g146uvi.apps.googleusercontent.com",
           "client_type": 1,
           "android_info": {
-            "package_name": "com.example.myshop",
-            "certificate_hash": "90142a80a5574ae04bc88e64b97cb2eeab3b9b0e"
+            "package_name": "com.example.megabaskethub",
+            "certificate_hash": "5cba11b9f104c52b9eebb678c2578eb25eb5a0e3"
           }
         },
         {
-          "client_id": "563228964842-4qgu4dj8sg37uupavn8kh6d2ndtnitfa.apps.googleusercontent.com",
+          "client_id": "563228964842-p388im4h7jaepi0jiot1hu3ul0gojkhf.apps.googleusercontent.com",
           "client_type": 1,
           "android_info": {
-            "package_name": "com.example.myshop",
+            "package_name": "com.example.megabaskethub",
             "certificate_hash": "b20f44c64f654ab987b9823cbcd4bc5a3ff4f393"
           }
         },
@@ -48,10 +48,10 @@
               "client_type": 3
             },
             {
-              "client_id": "563228964842-omooekf125567gk3hia93043l37dhmpv.apps.googleusercontent.com",
+              "client_id": "563228964842-531lvpnafu72aipe722h7eqqffjv99j3.apps.googleusercontent.com",
               "client_type": 2,
               "ios_info": {
-                "bundle_id": "com.example.myshop"
+                "bundle_id": "com.example.megabaskethub"
               }
             }
           ]

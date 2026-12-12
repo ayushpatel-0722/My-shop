@@ -2,6 +2,7 @@ import '../../app/l10n/l10n_service.dart';
 import '../models/category.dart';
 import '../models/product.dart';
 import '../models/voucher.dart';
+import 'product_pricing.dart';
 
 /// Field name -> first error message. Empty means "valid".
 ///
@@ -62,6 +63,15 @@ class ProductValidator {
 
     if (product.type == ProductType.weightBased && product.unitType.isEmpty) {
       errors['unitType'] = L10n.current.weightBasedProductsNeedAUnitKgG;
+    }
+
+    final tierValidation = ProductPricing.validateDiscountTiers(
+      baseOriginalPrice: product.amount,
+      baseSellingPrice: product.discountAmt,
+      tiers: product.discountTiers,
+    );
+    if (tierValidation.hasErrors) {
+      errors['discountTiers'] = tierValidation.firstError!;
     }
 
     return ValidationResult(errors);

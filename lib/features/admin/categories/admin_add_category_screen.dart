@@ -7,6 +7,7 @@ import '../../../app/l10n/app_localizations.dart';
 import '../../../app/routes/app_router.dart';
 import '../../../app/theme/app_theme.dart';
 import '../../../core/config/environment.dart';
+import '../../../core/domain/category_limits.dart';
 import '../../../core/models/category.dart';
 import '../../../core/models/product.dart';
 import '../../../core/services/admin_company_name.dart';
@@ -20,6 +21,8 @@ import '../../../core/widgets/app_toast.dart';
 import '../../../core/widgets/full_screen_image_viewer.dart';
 import '../../../core/widgets/modern_button.dart';
 import '../../../core/widgets/modern_card.dart';
+import '../../../core/widgets/submission_loading_overlay.dart';
+import '../products/widgets/plan_limit_dialog.dart';
 import '../qr/widgets/entity_qr_dialog.dart';
 import 'widgets/product_assignment_picker.dart';
 
@@ -62,6 +65,7 @@ class _AdminAddCategoryScreenState extends State<AdminAddCategoryScreen> {
   String? _selectedParentId;
   List<String> _selectedProductIds = [];
   bool _isSaving = false;
+  bool _awaitingLimitPrompt = false;
   bool _isLoadingCategory = false;
   String? _loadedCategoryId;
 
@@ -218,81 +222,111 @@ class _AdminAddCategoryScreenState extends State<AdminAddCategoryScreen> {
   }
 
   Future<void> _handleSave(List<Category> existingCategories) async {
+    if (_isSaving) return;
     if (!_formKey.currentState!.validate()) return;
-
-    if (_selectedProductIds.isEmpty) {
-      ScaffoldMessenger.of(context).showAppToast(
-        SnackBar(
-          content: Text(
-            AppLocalizations.of(context)
-                .pleaseSelectAtLeastOneProductForTheCategory,
-          ),
-          backgroundColor: AppColors.orange,
-        ),
-      );
-      return;
-    }
-
-    final trimmedName = _nameCtrl.text.trim();
-    final trimmedType = _typeCtrl.text.trim();
-    final currentCatId =
-        _loadedCategoryId ?? widget.category?.id ?? widget.categoryId ?? '';
-
-    // 1. Validate Name uniqueness (case-insensitive) within the same companyId
-    final isDuplicate = existingCategories.any((cat) {
-      if (currentCatId.isNotEmpty && cat.id == currentCatId) return false;
-      final sameCompany =
-          cat.companyId == _companyId ||
-          (_companyId.isEmpty && cat.companyId.isEmpty);
-      return sameCompany &&
-          cat.name.trim().toLowerCase() == trimmedName.toLowerCase();
-    });
-
-    if (isDuplicate) {
-      ScaffoldMessenger.of(context).showAppToast(
-        SnackBar(
-          content: Text(
-            AppLocalizations.of(context)
-                .aCategoryNamedAlreadyExistsInThisCompany(trimmedName),
-          ),
-          backgroundColor: Theme.of(context).colorScheme.error,
-        ),
-      );
-      return;
-    }
-
-    // 2. Validate parentId cycle prevention
-    if (currentCatId.isNotEmpty && _selectedParentId != null) {
-      if (_selectedParentId == currentCatId) {
-        ScaffoldMessenger.of(context).showAppToast(
-          SnackBar(
-            content: Text(
-              AppLocalizations.of(context).aCategoryCannotHaveItselfAsItsParent,
-            ),
-            backgroundColor: Theme.of(context).colorScheme.error,
-          ),
-        );
-        return;
-      }
-
-      final descendants = _getDescendantIds(currentCatId, existingCategories);
-      if (descendants.contains(_selectedParentId)) {
-        ScaffoldMessenger.of(context).showAppToast(
-          SnackBar(
-            content: Text(
-              AppLocalizations.of(context)
-                  .invalidParentSelectingADescendantCategoryCreatesACycle,
-            ),
-            backgroundColor: Theme.of(context).colorScheme.error,
-          ),
-        );
-        return;
-      }
-    }
 
     setState(() => _isSaving = true);
 
     try {
+      // 1. Validate plan category limit before saving a new category so admins
+      // at capacity see the limit dialog right away.
+      if (!isEditMode && _companyId.trim().isNotEmpty) {
+        final shopId = _companyId.trim();
+        final company = await repo.company(shopId);
+        if (!mounted) return;
+        final maxCategories = company?.effectiveMaxCategories;
+        if (maxCategories != null) {
+          final currentCount = await repo.categoryCount(shopId);
+          if (!mounted) return;
+          if (!CategoryLimits(maxCategories)
+              .canSave(isNew: true, otherTotal: currentCount)) {
+            setState(() => _awaitingLimitPrompt = true);
+            try {
+              await showCategoryLimitDialog(
+                context,
+                used: currentCount,
+                maxCategories: maxCategories,
+              );
+            } finally {
+              if (mounted) setState(() => _awaitingLimitPrompt = false);
+            }
+            return;
+          }
+        }
+      }
+
+      if (_selectedProductIds.isEmpty) {
+        ScaffoldMessenger.of(context).showAppToast(
+          SnackBar(
+            content: Text(
+              AppLocalizations.of(context)
+                  .pleaseSelectAtLeastOneProductForTheCategory,
+            ),
+            backgroundColor: AppColors.orange,
+          ),
+        );
+        return;
+      }
+
+      final trimmedName = _nameCtrl.text.trim();
+      final trimmedType = _typeCtrl.text.trim();
+      final currentCatId =
+          _loadedCategoryId ?? widget.category?.id ?? widget.categoryId ?? '';
+
+      // 1. Validate Name uniqueness (case-insensitive) within the same companyId
+      final isDuplicate = existingCategories.any((cat) {
+        if (currentCatId.isNotEmpty && cat.id == currentCatId) return false;
+        final sameCompany =
+            cat.companyId == _companyId ||
+            (_companyId.isEmpty && cat.companyId.isEmpty);
+        return sameCompany &&
+            cat.name.trim().toLowerCase() == trimmedName.toLowerCase();
+      });
+
+      if (isDuplicate) {
+        ScaffoldMessenger.of(context).showAppToast(
+          SnackBar(
+            content: Text(
+              AppLocalizations.of(context)
+                  .aCategoryNamedAlreadyExistsInThisCompany(trimmedName),
+            ),
+            backgroundColor: Theme.of(context).colorScheme.error,
+          ),
+        );
+        return;
+      }
+
+      // 2. Validate parentId cycle prevention
+      if (currentCatId.isNotEmpty && _selectedParentId != null) {
+        if (_selectedParentId == currentCatId) {
+          ScaffoldMessenger.of(context).showAppToast(
+            SnackBar(
+              content: Text(
+                AppLocalizations.of(context)
+                    .aCategoryCannotHaveItselfAsItsParent,
+              ),
+              backgroundColor: Theme.of(context).colorScheme.error,
+            ),
+          );
+          return;
+        }
+
+        final descendants = _getDescendantIds(currentCatId, existingCategories);
+        if (descendants.contains(_selectedParentId)) {
+          ScaffoldMessenger.of(context).showAppToast(
+            SnackBar(
+              content: Text(
+                AppLocalizations.of(context)
+                    .invalidParentSelectingADescendantCategoryCreatesACycle,
+              ),
+              backgroundColor: Theme.of(context).colorScheme.error,
+            ),
+          );
+          return;
+        }
+      }
+
+      // 3. Parent cycle check complete; proceed to upload and save.
       var finalIconUrl = _iconCtrl.text.trim().isEmpty
           ? '🛍️'
           : _iconCtrl.text.trim();
@@ -306,6 +340,9 @@ class _AdminAddCategoryScreenState extends State<AdminAddCategoryScreen> {
               image: _pickedCategoryImage!,
             );
         finalIconUrl = uploaded;
+        if (mounted) {
+          setState(() => _isUploadingImage = false);
+        }
       }
 
       final category = Category(
@@ -359,6 +396,22 @@ class _AdminAddCategoryScreenState extends State<AdminAddCategoryScreen> {
       } else {
         context.go(AppRoutes.adminCategories);
       }
+    } on CategoryLimitException catch (e) {
+      if (mounted) {
+        setState(() {
+          _awaitingLimitPrompt = true;
+          _isUploadingImage = false;
+        });
+        try {
+          await showCategoryLimitDialog(
+            context,
+            used: e.cap,
+            maxCategories: e.cap,
+          );
+        } finally {
+          if (mounted) setState(() => _awaitingLimitPrompt = false);
+        }
+      }
     } catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showAppToast(
@@ -374,6 +427,7 @@ class _AdminAddCategoryScreenState extends State<AdminAddCategoryScreen> {
         setState(() {
           _isSaving = false;
           _isUploadingImage = false;
+          _awaitingLimitPrompt = false;
         });
       }
     }
@@ -541,7 +595,7 @@ class _AdminAddCategoryScreenState extends State<AdminAddCategoryScreen> {
         return PopScope(
           canPop: false,
           onPopInvokedWithResult: (didPop, _) async {
-            if (didPop) return;
+            if (didPop || _isSaving) return;
             final navigator = Navigator.of(context);
             if (!_isDirty) {
               navigator.pop();
@@ -582,481 +636,503 @@ class _AdminAddCategoryScreenState extends State<AdminAddCategoryScreen> {
               ),
               leading: IconButton(
                 icon: const Icon(Icons.arrow_back),
-                onPressed: () {
-                  if (context.canPop()) {
-                    context.pop();
-                  } else {
-                    context.go(AppRoutes.adminCategories);
-                  }
-                },
+                onPressed: _isSaving
+                    ? null
+                    : () {
+                        if (context.canPop()) {
+                          context.pop();
+                        } else {
+                          context.go(AppRoutes.adminCategories);
+                        }
+                      },
               ),
               actions: [
                 if (isEditMode)
                   IconButton(
                     icon: const Icon(Icons.qr_code_2_rounded),
                     tooltip: 'QR Code & Share Link',
-                    onPressed: () {
-                      final catId =
-                          widget.categoryId ?? widget.category?.id ?? '';
-                      final catName = _nameCtrl.text.trim().isNotEmpty
-                          ? _nameCtrl.text.trim()
-                          : (widget.category?.name ?? 'Category');
-                      final shopId =
-                          widget.category?.companyId.isNotEmpty == true
-                          ? widget.category!.companyId
-                          : (_companyId.isNotEmpty
-                                ? _companyId
-                                : 'masala-mart');
-                      showEntityQrDialog(
-                        context: context,
-                        type: QrEntityType.category,
-                        title: catName,
-                        shopId: shopId,
-                        shopName: AdminCompanyName.instance.displayName(
-                          AuthSession.currentUser,
-                          fallback: shopId,
-                        ),
-                        categoryId: catId,
-                        subtitle: 'Category ID: $catId · Shop: $shopId',
-                      );
-                    },
+                    onPressed: _isSaving
+                        ? null
+                        : () {
+                            final catId =
+                                widget.categoryId ?? widget.category?.id ?? '';
+                            final catName = _nameCtrl.text.trim().isNotEmpty
+                                ? _nameCtrl.text.trim()
+                                : (widget.category?.name ?? 'Category');
+                            final shopId =
+                                widget.category?.companyId.isNotEmpty == true
+                                ? widget.category!.companyId
+                                : (_companyId.isNotEmpty
+                                      ? _companyId
+                                      : 'masala-mart');
+                            showEntityQrDialog(
+                              context: context,
+                              type: QrEntityType.category,
+                              title: catName,
+                              shopId: shopId,
+                              shopName: AdminCompanyName.instance.displayName(
+                                AuthSession.currentUser,
+                                fallback: shopId,
+                              ),
+                              categoryId: catId,
+                              subtitle: 'Category ID: $catId · Shop: $shopId',
+                            );
+                          },
                   ),
               ],
             ),
-            body: Form(
-              key: _formKey,
-              child: ListView(
-                // Full width of the screen (no max-width cap).
-                padding: EdgeInsets.symmetric(
-                  horizontal: context.isMobile
-                      ? 14
-                      : (MediaQuery.sizeOf(context).width >= 900 ? 32 : 20),
-                  vertical: context.isMobile ? 16 : 24,
-                ),
-                children: [
-                  // Header Info
-                  if (context.isMobile)
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            Text(
-                              isEditMode
-                                  ? AppLocalizations.of(context).editCategory
-                                  : AppLocalizations.of(context)
-                                        .categoryDetails,
-                              style: theme.textTheme.titleLarge?.copyWith(
-                                fontWeight: FontWeight.bold,
-                              ),
-                            ),
-                            _buildCompanyPill(theme),
-                          ],
-                        ),
-                        AppSpacing.v4,
-                        Text(
-                          AppLocalizations.of(
-                            context,
-                          ).configureHierarchyCatalogClassificationAndAssignedProducts,
-                          style: theme.textTheme.bodySmall?.copyWith(
-                            color: isDark
-                                ? AppTheme.textSecondaryDark
-                                : AppTheme.textSecondaryLight,
-                          ),
-                        ),
-                      ],
-                    )
-                  else
-                    Row(
-                      crossAxisAlignment: CrossAxisAlignment.center,
-                      children: [
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
+            body: SubmissionLoadingOverlay(
+              overlayKey: const Key('category-saving-overlay'),
+              isLoading: _isSaving && !_awaitingLimitPrompt,
+              title: _isUploadingImage
+                  ? 'Uploading category image...'
+                  : (isEditMode
+                        ? 'Updating category...'
+                        : 'Creating category...'),
+              subtitle: _isUploadingImage
+                  ? 'Please wait while we upload your category image.'
+                  : 'Please wait while we save your changes.',
+              child: Form(
+                key: _formKey,
+                child: ListView(
+                  // Full width of the screen (no max-width cap).
+                  padding: EdgeInsets.symmetric(
+                    horizontal: context.isMobile
+                        ? 14
+                        : (MediaQuery.sizeOf(context).width >= 900 ? 32 : 20),
+                    vertical: context.isMobile ? 16 : 24,
+                  ),
+                  children: [
+                    // Header Info
+                    if (context.isMobile)
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             children: [
                               Text(
                                 isEditMode
                                     ? AppLocalizations.of(context).editCategory
                                     : AppLocalizations.of(context)
                                           .categoryDetails,
-                                style: theme.textTheme.headlineSmall?.copyWith(
+                                style: theme.textTheme.titleLarge?.copyWith(
                                   fontWeight: FontWeight.bold,
                                 ),
                               ),
-                              AppSpacing.v4,
+                              _buildCompanyPill(theme),
+                            ],
+                          ),
+                          AppSpacing.v4,
+                          Text(
+                            AppLocalizations.of(
+                              context,
+                            ).configureHierarchyCatalogClassificationAndAssignedProducts,
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              color: isDark
+                                  ? AppTheme.textSecondaryDark
+                                  : AppTheme.textSecondaryLight,
+                            ),
+                          ),
+                        ],
+                      )
+                    else
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.center,
+                        children: [
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  isEditMode
+                                      ? AppLocalizations.of(context)
+                                            .editCategory
+                                      : AppLocalizations.of(context)
+                                            .categoryDetails,
+                                  style: theme.textTheme.headlineSmall
+                                      ?.copyWith(fontWeight: FontWeight.bold),
+                                ),
+                                AppSpacing.v4,
+                                Text(
+                                  AppLocalizations.of(
+                                    context,
+                                  ).configureHierarchyCatalogClassificationAndAssignedProducts,
+                                  style: theme.textTheme.bodyMedium?.copyWith(
+                                    color: isDark
+                                        ? AppTheme.textSecondaryDark
+                                        : AppTheme.textSecondaryLight,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          AppSpacing.h16,
+                          _buildCompanyPill(theme),
+                        ],
+                      ),
+                    AppSpacing.v20,
+
+                    // Card 1: Core Information (Name, Type, Details)
+                    ModernCard(
+                      padding: const EdgeInsets.all(20),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              Icon(
+                                Icons.label_outline,
+                                color: theme.colorScheme.primary,
+                                size: 20,
+                              ),
+                              AppSpacing.h8,
                               Text(
-                                AppLocalizations.of(
-                                  context,
-                                ).configureHierarchyCatalogClassificationAndAssignedProducts,
-                                style: theme.textTheme.bodyMedium?.copyWith(
-                                  color: isDark
-                                      ? AppTheme.textSecondaryDark
-                                      : AppTheme.textSecondaryLight,
+                                AppLocalizations.of(context).basicInformation,
+                                style: theme.textTheme.titleMedium?.copyWith(
+                                  fontWeight: FontWeight.w600,
                                 ),
                               ),
                             ],
                           ),
-                        ),
-                        AppSpacing.h16,
-                        _buildCompanyPill(theme),
-                      ],
-                    ),
-                  AppSpacing.v20,
-
-                  // Card 1: Core Information (Name, Type, Details)
-                  ModernCard(
-                    padding: const EdgeInsets.all(20),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          children: [
-                            Icon(
-                              Icons.label_outline,
-                              color: theme.colorScheme.primary,
-                              size: 20,
-                            ),
-                            AppSpacing.h8,
-                            Text(
-                              AppLocalizations.of(context).basicInformation,
-                              style: theme.textTheme.titleMedium?.copyWith(
-                                fontWeight: FontWeight.w600,
+                          AppSpacing.v16,
+                          TextFormField(
+                            controller: _nameCtrl,
+                            decoration: InputDecoration(
+                              labelText: AppLocalizations.of(context)
+                                  .categoryName,
+                              hintText: AppLocalizations.of(context)
+                                  .eGFreshOrganicVegetables,
+                              prefixIcon: const Icon(
+                                Icons.drive_file_rename_outline,
                               ),
                             ),
-                          ],
-                        ),
-                        AppSpacing.v16,
-                        TextFormField(
-                          controller: _nameCtrl,
-                          decoration: InputDecoration(
-                            labelText: AppLocalizations.of(context)
-                                .categoryName,
-                            hintText: AppLocalizations.of(context)
-                                .eGFreshOrganicVegetables,
-                            prefixIcon: const Icon(
-                              Icons.drive_file_rename_outline,
-                            ),
+                            validator: (v) {
+                              if (v == null || v.trim().isEmpty) {
+                                return AppLocalizations.of(context)
+                                    .categoryNameIsRequired2;
+                              }
+                              return null;
+                            },
                           ),
-                          validator: (v) {
-                            if (v == null || v.trim().isEmpty) {
-                              return AppLocalizations.of(context)
-                                  .categoryNameIsRequired2;
-                            }
-                            return null;
-                          },
-                        ),
-                        AppSpacing.v16,
-                        TextFormField(
-                          controller: _typeCtrl,
-                          decoration: InputDecoration(
-                            labelText: AppLocalizations.of(context)
-                                .classificationType,
-                            hintText: AppLocalizations.of(context)
-                                .eGGroceryElectronics,
-                            prefixIcon: const Icon(Icons.category_outlined),
+                          AppSpacing.v16,
+                          TextFormField(
+                            controller: _typeCtrl,
+                            decoration: InputDecoration(
+                              labelText: AppLocalizations.of(context)
+                                  .classificationType,
+                              hintText: AppLocalizations.of(context)
+                                  .eGGroceryElectronics,
+                              prefixIcon: const Icon(Icons.category_outlined),
+                            ),
+                            validator: (v) {
+                              if (v == null || v.trim().isEmpty) {
+                                return AppLocalizations.of(context)
+                                    .classificationTypeIsRequired;
+                              }
+                              return null;
+                            },
                           ),
-                          validator: (v) {
-                            if (v == null || v.trim().isEmpty) {
-                              return AppLocalizations.of(context)
-                                  .classificationTypeIsRequired;
-                            }
-                            return null;
-                          },
-                        ),
-                        AppSpacing.v8,
-                        Wrap(
-                          spacing: 8,
-                          runSpacing: 6,
-                          children: _getSuggestedTypes(context).map((type) {
-                            final isSelected = _typeCtrl.text.trim() == type;
-                            return ChoiceChip(
-                              label: Text(
-                                type,
-                                style: const TextStyle(fontSize: 12),
-                              ),
-                              selected: isSelected,
-                              onSelected: (selected) {
-                                if (selected) {
-                                  setState(() => _typeCtrl.text = type);
-                                }
-                              },
-                            );
-                          }).toList(),
-                        ),
-                        AppSpacing.v16,
-                        TextFormField(
-                          controller: _detailsCtrl,
-                          maxLines: 3,
-                          decoration: InputDecoration(
-                            labelText: AppLocalizations.of(context)
-                                .descriptionDetails,
-                            hintText: AppLocalizations.of(context)
-                                .descriptionShownOnTheCategoryHeader,
-                            alignLabelWithHint: true,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-
-                  AppSpacing.v20,
-
-                  // Card 2: Icon & Visual Branding
-                  ModernCard(
-                    padding: const EdgeInsets.all(20),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          children: [
-                            Icon(
-                              Icons.palette_outlined,
-                              color: theme.colorScheme.primary,
-                              size: 20,
-                            ),
-                            AppSpacing.h8,
-                            Text(
-                              AppLocalizations.of(context).iconVisuals,
-                              style: theme.textTheme.titleMedium?.copyWith(
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                          ],
-                        ),
-                        AppSpacing.v16,
-                        Row(
-                          crossAxisAlignment: CrossAxisAlignment.center,
-                          children: [
-                            _buildIconPreview(context),
-                            AppSpacing.h16,
-                            Expanded(
-                              child: TextFormField(
-                                controller: _iconCtrl,
-                                onChanged: (_) => setState(() {}),
-                                decoration: InputDecoration(
-                                  labelText: AppLocalizations.of(context)
-                                      .categoryIconImageUrlOrEmoji,
-                                  hintText: AppLocalizations.of(context)
-                                      .enterImageUrlOrEmojiEG,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                        AppSpacing.v12,
-                        Wrap(
-                          spacing: 8,
-                          runSpacing: 8,
-                          children: [
-                            FilledButton.tonalIcon(
-                              key: const Key('category-gallery-btn'),
-                              onPressed: _isUploadingImage
-                                  ? null
-                                  : _pickCategoryFromGallery,
-                              icon: const Icon(
-                                Icons.photo_library_outlined,
-                                size: 18,
-                              ),
-                              label: const Text('From Gallery'),
-                            ),
-                            FilledButton.tonalIcon(
-                              key: const Key('category-camera-btn'),
-                              onPressed: _isUploadingImage
-                                  ? null
-                                  : _captureCategoryFromCamera,
-                              icon: const Icon(
-                                Icons.camera_alt_outlined,
-                                size: 18,
-                              ),
-                              label: const Text('Take Photo'),
-                            ),
-                            if (_pickedCategoryImage != null)
-                              TextButton.icon(
-                                onPressed: () => setState(() {
-                                  _pickedCategoryImage = null;
-                                  _iconCtrl.text = '🛍️';
-                                }),
-                                icon: const Icon(
-                                  Icons.close,
-                                  size: 18,
-                                  color: AppColors.red,
-                                ),
-                                label: const Text(
-                                  'Clear Picked Image',
-                                  style: TextStyle(color: AppColors.red),
-                                ),
-                              ),
-                          ],
-                        ),
-                        if (_isUploadingImage) ...[
-                          AppSpacing.v10,
-                          const LinearProgressIndicator(),
-                        ],
-                        AppSpacing.v12,
-                        Text(
-                          AppLocalizations.of(context).quickSelectEmoji,
-                          style: const TextStyle(
-                            fontSize: 12,
-                            color: AppColors.grey,
-                          ),
-                        ),
-                        AppSpacing.v6,
-                        Wrap(
-                          spacing: 8,
-                          runSpacing: 8,
-                          children: _suggestedEmojis.map((emoji) {
-                            return ActionChip(
-                              label: Text(
-                                emoji,
-                                style: const TextStyle(fontSize: 18),
-                              ),
-                              onPressed: () =>
-                                  setState(() => _iconCtrl.text = emoji),
-                            );
-                          }).toList(),
-                        ),
-                      ],
-                    ),
-                  ),
-
-                  AppSpacing.v20,
-
-                  // Card 3: Nesting Hierarchy & Cycle Prevention
-                  ModernCard(
-                    padding: const EdgeInsets.all(20),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          children: [
-                            Icon(
-                              Icons.account_tree_outlined,
-                              color: theme.colorScheme.primary,
-                              size: 20,
-                            ),
-                            AppSpacing.h8,
-                            Text(
-                              AppLocalizations.of(context).hierarchyNesting,
-                              style: theme.textTheme.titleMedium?.copyWith(
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                          ],
-                        ),
-                        AppSpacing.v6,
-                        Text(
-                          AppLocalizations.of(
-                            context,
-                          ).assignAnExistingParentCategoryInTheSameCompanyForNestingSelfAndDescendantCategoriesAreAutomaticallyBlockedToPreventHierarchyCycles,
-                          style: theme.textTheme.bodySmall?.copyWith(
-                            color: isDark
-                                ? AppTheme.textSecondaryDark
-                                : AppTheme.textSecondaryLight,
-                          ),
-                        ),
-                        AppSpacing.v16,
-                        DropdownButtonFormField<String?>(
-                          isExpanded: true,
-                          initialValue:
-                              validParentCategories.any(
-                                (c) => c.id == _selectedParentId,
-                              )
-                              ? _selectedParentId
-                              : null,
-                          decoration: InputDecoration(
-                            labelText: AppLocalizations.of(context)
-                                .parentCategory,
-                            prefixIcon: const Icon(
-                              Icons.subdirectory_arrow_right,
-                            ),
-                          ),
-                          items: [
-                            DropdownMenuItem<String?>(
-                              value: null,
-                              child: Text(
-                                AppLocalizations.of(context)
-                                    .noneTopLevelCategory,
-                                overflow: TextOverflow.ellipsis,
-                              ),
-                            ),
-                            ...validParentCategories.map((c) {
-                              final prefix = (c.hasIcon && !c.hasImageIcon)
-                                  ? '${c.iconUrl} '
-                                  : '📁 ';
-                              return DropdownMenuItem<String?>(
-                                value: c.id,
-                                child: Text(
-                                  '$prefix${c.name}',
-                                  overflow: TextOverflow.ellipsis,
-                                ),
-                              );
-                            }),
-                          ],
-                          onChanged: (val) =>
-                              setState(() => _selectedParentId = val),
-                        ),
-                        if (invalidParentIds.isNotEmpty && isEditMode) ...[
                           AppSpacing.v8,
+                          Wrap(
+                            spacing: 8,
+                            runSpacing: 6,
+                            children: _getSuggestedTypes(context).map((type) {
+                              final isSelected = _typeCtrl.text.trim() == type;
+                              return ChoiceChip(
+                                label: Text(
+                                  type,
+                                  style: const TextStyle(fontSize: 12),
+                                ),
+                                selected: isSelected,
+                                onSelected: (selected) {
+                                  if (selected) {
+                                    setState(() => _typeCtrl.text = type);
+                                  }
+                                },
+                              );
+                            }).toList(),
+                          ),
+                          AppSpacing.v16,
+                          TextFormField(
+                            controller: _detailsCtrl,
+                            maxLines: 3,
+                            decoration: InputDecoration(
+                              labelText: AppLocalizations.of(context)
+                                  .descriptionDetails,
+                              hintText: AppLocalizations.of(context)
+                                  .descriptionShownOnTheCategoryHeader,
+                              alignLabelWithHint: true,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+
+                    AppSpacing.v20,
+
+                    // Card 2: Icon & Visual Branding
+                    ModernCard(
+                      padding: const EdgeInsets.all(20),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              Icon(
+                                Icons.palette_outlined,
+                                color: theme.colorScheme.primary,
+                                size: 20,
+                              ),
+                              AppSpacing.h8,
+                              Text(
+                                AppLocalizations.of(context).iconVisuals,
+                                style: theme.textTheme.titleMedium?.copyWith(
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ],
+                          ),
+                          AppSpacing.v16,
+                          Row(
+                            crossAxisAlignment: CrossAxisAlignment.center,
+                            children: [
+                              _buildIconPreview(context),
+                              AppSpacing.h16,
+                              Expanded(
+                                child: TextFormField(
+                                  controller: _iconCtrl,
+                                  onChanged: (_) => setState(() {}),
+                                  decoration: InputDecoration(
+                                    labelText: AppLocalizations.of(context)
+                                        .categoryIconImageUrlOrEmoji,
+                                    hintText: AppLocalizations.of(context)
+                                        .enterImageUrlOrEmojiEG,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                          AppSpacing.v12,
+                          Wrap(
+                            spacing: 8,
+                            runSpacing: 8,
+                            children: [
+                              FilledButton.tonalIcon(
+                                key: const Key('category-gallery-btn'),
+                                onPressed: _isUploadingImage
+                                    ? null
+                                    : _pickCategoryFromGallery,
+                                icon: const Icon(
+                                  Icons.photo_library_outlined,
+                                  size: 18,
+                                ),
+                                label: const Text('From Gallery'),
+                              ),
+                              FilledButton.tonalIcon(
+                                key: const Key('category-camera-btn'),
+                                onPressed: _isUploadingImage
+                                    ? null
+                                    : _captureCategoryFromCamera,
+                                icon: const Icon(
+                                  Icons.camera_alt_outlined,
+                                  size: 18,
+                                ),
+                                label: const Text('Take Photo'),
+                              ),
+                              if (_pickedCategoryImage != null)
+                                TextButton.icon(
+                                  onPressed: () => setState(() {
+                                    _pickedCategoryImage = null;
+                                    _iconCtrl.text = '🛍️';
+                                  }),
+                                  icon: const Icon(
+                                    Icons.close,
+                                    size: 18,
+                                    color: AppColors.red,
+                                  ),
+                                  label: const Text(
+                                    'Clear Picked Image',
+                                    style: TextStyle(color: AppColors.red),
+                                  ),
+                                ),
+                            ],
+                          ),
+                          if (_isUploadingImage) ...[
+                            AppSpacing.v10,
+                            const LinearProgressIndicator(),
+                          ],
+                          AppSpacing.v12,
+                          Text(
+                            AppLocalizations.of(context).quickSelectEmoji,
+                            style: const TextStyle(
+                              fontSize: 12,
+                              color: AppColors.grey,
+                            ),
+                          ),
+                          AppSpacing.v6,
+                          Wrap(
+                            spacing: 8,
+                            runSpacing: 8,
+                            children: _suggestedEmojis.map((emoji) {
+                              return ActionChip(
+                                label: Text(
+                                  emoji,
+                                  style: const TextStyle(fontSize: 18),
+                                ),
+                                onPressed: () =>
+                                    setState(() => _iconCtrl.text = emoji),
+                              );
+                            }).toList(),
+                          ),
+                        ],
+                      ),
+                    ),
+
+                    AppSpacing.v20,
+
+                    // Card 3: Nesting Hierarchy & Cycle Prevention
+                    ModernCard(
+                      padding: const EdgeInsets.all(20),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              Icon(
+                                Icons.account_tree_outlined,
+                                color: theme.colorScheme.primary,
+                                size: 20,
+                              ),
+                              AppSpacing.h8,
+                              Text(
+                                AppLocalizations.of(context).hierarchyNesting,
+                                style: theme.textTheme.titleMedium?.copyWith(
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ],
+                          ),
+                          AppSpacing.v6,
                           Text(
                             AppLocalizations.of(
                               context,
-                            ).noteCategoriesThisCategoryAndItsDescendantsAreBlockedFromBeingChosenAsParent(
-                              '${invalidParentIds.length}',
-                            ),
-                            style: const TextStyle(
-                              fontSize: 11,
-                              color: AppColors.grey,
-                              fontStyle: FontStyle.italic,
+                            ).assignAnExistingParentCategoryInTheSameCompanyForNestingSelfAndDescendantCategoriesAreAutomaticallyBlockedToPreventHierarchyCycles,
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              color: isDark
+                                  ? AppTheme.textSecondaryDark
+                                  : AppTheme.textSecondaryLight,
                             ),
                           ),
+                          AppSpacing.v16,
+                          DropdownButtonFormField<String?>(
+                            isExpanded: true,
+                            initialValue:
+                                validParentCategories.any(
+                                  (c) => c.id == _selectedParentId,
+                                )
+                                ? _selectedParentId
+                                : null,
+                            decoration: InputDecoration(
+                              labelText: AppLocalizations.of(context)
+                                  .parentCategory,
+                              prefixIcon: const Icon(
+                                Icons.subdirectory_arrow_right,
+                              ),
+                            ),
+                            items: [
+                              DropdownMenuItem<String?>(
+                                value: null,
+                                child: Text(
+                                  AppLocalizations.of(context)
+                                      .noneTopLevelCategory,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ),
+                              ...validParentCategories.map((c) {
+                                final prefix = (c.hasIcon && !c.hasImageIcon)
+                                    ? '${c.iconUrl} '
+                                    : '📁 ';
+                                return DropdownMenuItem<String?>(
+                                  value: c.id,
+                                  child: Text(
+                                    '$prefix${c.name}',
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                );
+                              }),
+                            ],
+                            onChanged: (val) =>
+                                setState(() => _selectedParentId = val),
+                          ),
+                          if (invalidParentIds.isNotEmpty && isEditMode) ...[
+                            AppSpacing.v8,
+                            Text(
+                              AppLocalizations.of(
+                                context,
+                              ).noteCategoriesThisCategoryAndItsDescendantsAreBlockedFromBeingChosenAsParent(
+                                '${invalidParentIds.length}',
+                              ),
+                              style: const TextStyle(
+                                fontSize: 11,
+                                color: AppColors.grey,
+                                fontStyle: FontStyle.italic,
+                              ),
+                            ),
+                          ],
                         ],
-                      ],
+                      ),
                     ),
-                  ),
 
-                  AppSpacing.v20,
+                    AppSpacing.v20,
 
-                  // Card 4: Interactive Product Assignment Picker
-                  StreamBuilder<List<Product>>(
-                    stream: repo.products(
-                      companyId: _companyId,
-                      includeUnpublished: true,
+                    // Card 4: Interactive Product Assignment Picker
+                    StreamBuilder<List<Product>>(
+                      stream: repo.products(
+                        companyId: _companyId,
+                        includeUnpublished: true,
+                      ),
+                      builder: (context, prodSnap) {
+                        final allCompanyProducts =
+                            prodSnap.data ?? const <Product>[];
+
+                        return ModernCard(
+                          padding: const EdgeInsets.all(20),
+                          child: ProductAssignmentPicker(
+                            allProducts: allCompanyProducts,
+                            selectedProductIds: _selectedProductIds,
+                            onSelectedChanged: (updatedList) {
+                              setState(() => _selectedProductIds = updatedList);
+                            },
+                          ),
+                        );
+                      },
                     ),
-                    builder: (context, prodSnap) {
-                      final allCompanyProducts =
-                          prodSnap.data ?? const <Product>[];
 
-                      return ModernCard(
-                        padding: const EdgeInsets.all(20),
-                        child: ProductAssignmentPicker(
-                          allProducts: allCompanyProducts,
-                          selectedProductIds: _selectedProductIds,
-                          onSelectedChanged: (updatedList) {
-                            setState(() => _selectedProductIds = updatedList);
-                          },
-                        ),
-                      );
-                    },
-                  ),
+                    AppSpacing.v32,
 
-                  AppSpacing.v32,
+                    // Save Action Button
+                    ModernButton(
+                      key: const Key('category-save-button'),
+                      text: isEditMode
+                          ? AppLocalizations.of(context).saveChanges
+                          : AppLocalizations.of(context).createCategory,
+                      icon: const Icon(Icons.check, size: 20),
+                      isLoading: _isSaving && !_awaitingLimitPrompt,
+                      loadingText: _isUploadingImage
+                          ? 'Uploading image...'
+                          : (isEditMode
+                                ? 'Updating category...'
+                                : 'Creating category...'),
+                      height: 52,
+                      onPressed: _isSaving
+                          ? null
+                          : () => _handleSave(existingCategories),
+                    ),
 
-                  // Save Action Button
-                  ModernButton(
-                    text: isEditMode
-                        ? AppLocalizations.of(context).saveChanges
-                        : AppLocalizations.of(context).createCategory,
-                    icon: const Icon(Icons.check, size: 20),
-                    isLoading: _isSaving,
-                    height: 52,
-                    onPressed: _isSaving
-                        ? null
-                        : () => _handleSave(existingCategories),
-                  ),
-
-                  AppSpacing.v40,
-                ],
+                    AppSpacing.v40,
+                  ],
+                ),
               ),
             ),
           ),

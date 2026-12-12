@@ -164,4 +164,50 @@ void main() {
       expect(spinach.dy, lessThanOrEqualTo(tomatoes.dy));
     });
   });
+
+  group('CategoriesScreen responsive layout', () {
+    for (final width in const [320.0, 375.0, 600.0, 768.0, 1024.0, 1440.0]) {
+      testWidgets('keeps compact category cards at ${width.toInt()}px width', (
+        tester,
+      ) async {
+        for (var i = 0; i < 14; i++) {
+          await repo.saveCategory(
+            Category(
+              id: 'cat_grid_$i',
+              name: 'Cat $i',
+              companyId: 'c_organic',
+              sortOrder: i,
+            ),
+          );
+        }
+
+        await pumpTestApp(
+          tester,
+          const CategoriesScreen(),
+          size: Size(width, 900),
+        );
+
+        final gridFinder = find.byType(GridView).first;
+        final grid = tester.widget<GridView>(gridFinder);
+        final delegate =
+            grid.gridDelegate as SliverGridDelegateWithFixedCrossAxisCount;
+
+        if (width < 600) {
+          expect(delegate.crossAxisCount, kMobileCategoryColumns);
+        } else {
+          expect(delegate.crossAxisCount, greaterThanOrEqualTo(4));
+        }
+        expect(delegate.mainAxisExtent, isNotNull);
+        expect(delegate.mainAxisExtent!, lessThanOrEqualTo(140));
+
+        // Verify the vertical distance between row 1 and row 2 is compact.
+        final firstTop = tester.getTopLeft(find.text('Cat 0')).dy;
+        final secondRowLabel = 'Cat ${delegate.crossAxisCount}';
+        final secondTop = tester.getTopLeft(find.text(secondRowLabel)).dy;
+        final rowStep = secondTop - firstTop;
+        expect(rowStep, lessThanOrEqualTo(155));
+        expect(tester.takeException(), isNull);
+      });
+    }
+  });
 }

@@ -7,6 +7,7 @@ import 'package:myshop/core/services/admin_company_name.dart';
 import 'package:myshop/core/widgets/app_toast.dart';
 
 import '../../../app/routes/app_router.dart';
+import '../../../core/domain/category_limits.dart';
 import '../../../core/domain/category_tree.dart';
 import '../../../core/models/category.dart';
 import '../../../core/models/product.dart';
@@ -18,6 +19,7 @@ import '../../../core/widgets/copyable_id_badge.dart';
 import '../../../core/widgets/modern_card.dart';
 import '../../../core/widgets/modern_shimmer.dart';
 import '../admin_shell.dart';
+import '../products/widgets/plan_limit_dialog.dart';
 import '../qr/widgets/entity_qr_dialog.dart';
 
 /// Admin category manager with a real hierarchy view.
@@ -62,6 +64,29 @@ class _AdminCategoriesScreenState extends State<AdminCategoriesScreen> {
 
   String get _companyId => AuthSession.currentUser?.companyId ?? '';
 
+  Future<void> _openCreateCategory() async {
+    final shopId = _companyId.trim();
+    if (shopId.isNotEmpty) {
+      final company = await repo.company(shopId);
+      final maxCategories = company?.effectiveMaxCategories;
+      if (maxCategories != null) {
+        final used = await repo.categoryCount(shopId);
+        if (!CategoryLimits(maxCategories)
+            .canSave(isNew: true, otherTotal: used)) {
+          if (!mounted) return;
+          await showCategoryLimitDialog(
+            context,
+            used: used,
+            maxCategories: maxCategories,
+          );
+          return;
+        }
+      }
+    }
+    if (!mounted) return;
+    await context.push(AppRoutes.adminAddCategory);
+  }
+
   void _showQrForCategory(Category cat) {
     final effectiveShopId = cat.companyId.isNotEmpty
         ? cat.companyId
@@ -103,9 +128,10 @@ class _AdminCategoriesScreenState extends State<AdminCategoriesScreen> {
           onPressed: () => _backfillOrder(),
         ),
         IconButton(
+          key: const Key('category-add-button'),
           icon: const Icon(Icons.add),
           tooltip: AppLocalizations.of(context).addCategory,
-          onPressed: () => context.push(AppRoutes.adminAddCategory),
+          onPressed: _openCreateCategory,
         ),
       ],
       child: Column(
@@ -188,10 +214,7 @@ class _AdminCategoriesScreenState extends State<AdminCategoriesScreen> {
                           );
                         }
                         if (categories.isEmpty) {
-                          return _EmptyCategories(
-                            onAdd: () =>
-                                context.push(AppRoutes.adminAddCategory),
-                          );
+                          return _EmptyCategories(onAdd: _openCreateCategory);
                         }
 
                         final query = _searchCtrl.text.trim().toLowerCase();

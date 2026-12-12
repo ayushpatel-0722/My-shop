@@ -218,20 +218,47 @@ void main() {
     );
 
     testWidgets(
-      'desktop web view renders desktop search header and breadcrumbs',
+      'desktop web view renders single search field in WebHeader and breadcrumbs',
       (tester) async {
         await pumpTestApp(
           tester,
-          const SearchScreen(initialQuery: 'Tomatoes'),
+          const SearchScreen(
+            initialQuery: 'Tomatoes',
+            initialPopularQueries: ['Vegetables', 'Spices'],
+          ),
           size: const Size(1280, 800),
         );
         await tester.pumpAndSettle();
+
+        // Only one search TextField exists (in WebHeader, not duplicated below)
+        expect(find.byType(TextField), findsOneWidget);
+        expect(find.byKey(const Key('search-input-field')), findsOneWidget);
 
         // Desktop breadcrumbs rendered
         expect(find.text('Home'), findsWidgets);
         expect(find.text('Search: "Tomatoes"'), findsOneWidget);
         expect(find.text('Organic Tomatoes 1kg'), findsOneWidget);
+
+        // Clearing via the header Clear icon resets search to discovery view
+        await tester.tap(find.byTooltip('Clear'));
+        await tester.pumpAndSettle();
+        expect(find.text('Popular Searches'), findsOneWidget);
       },
     );
+
+    testWidgets('mobile view renders single search field in AppBar', (
+      tester,
+    ) async {
+      await pumpTestApp(
+        tester,
+        const SearchScreen(initialQuery: 'Turmeric'),
+        size: const Size(390, 844),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.byType(TextField), findsOneWidget);
+      expect(find.byKey(const Key('search-input-field')), findsOneWidget);
+      expect(find.text('Turmeric Powder 500g'), findsOneWidget);
+    });
   });
 }

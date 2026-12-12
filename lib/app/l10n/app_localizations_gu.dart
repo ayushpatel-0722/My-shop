@@ -10,7 +10,7 @@ class AppLocalizationsGu extends AppLocalizations {
   AppLocalizationsGu([String locale = 'gu']) : super(locale);
 
   @override
-  String get appTitle => 'બઝાર';
+  String get appTitle => 'Mega Basket Hub';
 
   @override
   String get appSubtitle => 'મલ્ટિ-ટેનન્ટ કોમર્સ પ્લેટફોર્મ';
@@ -1882,7 +1882,7 @@ class AppLocalizationsGu extends AppLocalizations {
   String get weight50mg100mg250mg500mg => 'વજન (50mg, 100mg, 250mg, 500mg)';
 
   @override
-  String get welcomeToBazaar => 'Bynora માં આપનું સ્વાગત છે';
+  String get welcomeToBazaar => 'Mega Basket Hub માં આપનું સ્વાગત છે';
 
   @override
   String get wordDocx => 'વર્ડ (.docx)';
@@ -5316,6 +5316,14 @@ class AppLocalizationsGu extends AppLocalizations {
   }
 
   @override
+  String get categoryCreateLimitTitle => 'કેટેગરી મર્યાદા પૂરી થઈ';
+
+  @override
+  String categoryCreateLimitBody(int cap) {
+    return 'તમે તમારા હાલના પ્લાનમાં માન્ય મહત્તમ $cap કેટેગરી સુધી પહોંચી ગયા છો.\n\nવધુ કેટેગરી ઉમેરવા માટે પ્લાન અપગ્રેડ કરો, અથવા જગ્યા બનાવવા બિનજરૂરી કેટેગરી કાઢી નાખો.';
+  }
+
+  @override
   String get productLimitClose => 'બંધ કરો';
 
   @override
@@ -5384,8 +5392,8 @@ class AppLocalizationsGu extends AppLocalizations {
   }
 
   @override
-  String planCreateFeature(int count) {
-    return 'કુલ $count પ્રોડક્ટ સુધી રાખો (વધારાની અપ્રકાશિત રહે છે)';
+  String planCreateFeature(int count, int extra) {
+    return 'કુલ $count પ્રોડક્ટ સુધી રાખો ($extra વધારાની પ્રોડક્ટ અપ્રકાશિત રહી શકે છે)';
   }
 
   @override
@@ -5882,4 +5890,43 @@ class AppLocalizationsGu extends AppLocalizations {
   @override
   String get loginToViewNotifications =>
       'તમારી સૂચનાઓ જોવા માટે કૃપા કરીને લૉગ ઇન કરો.';
+
+  @override
+  String get comingSoonBadge => 'ટૂંક સમયમાં આવી રહ્યું છે';
+
+  @override
+  String get comingSoonHeadline => 'નવા સ્ટોર્સ ટૂંક સમયમાં શરૂ થઈ રહ્યા છે!';
+
+  @override
+  String get comingSoonDescription =>
+      'અમે Mega Basket Hub પર વિશ્વસનીય સ્થાનિક વિક્રેતાઓને જોડી રહ્યા છીએ. ટૂંક સમયમાં ફરી જુઓ અથવા તમારો સ્ટોર શરૂ કરવા અમારી સાથે જોડાઓ.';
+
+  @override
+  String get comingSoonFeatureVerified => 'ચકાસાયેલ સ્થાનિક સ્ટોર્સ';
+
+  @override
+  String get comingSoonFeatureVerifiedDesc =>
+      'નજીકના વિક્રેતાઓ પાસેથી પસંદગીની ગુણવત્તા';
+
+  @override
+  String get comingSoonFeatureDeals => 'વિશિષ્ટ સ્ટોર ઑફર્સ';
+
+  @override
+  String get comingSoonFeatureDealsDesc => 'દરેક ઓર્ડર પર વાઉચર અને બલ્ક બચત';
+
+  @override
+  String get comingSoonFeatureDelivery => 'ઝડપી સ્થાનિક ડિલિવરી';
+
+  @override
+  String get comingSoonFeatureDeliveryDesc =>
+      'સ્ટોર્સ લાઇવ થતા જ વિશ્વસનીય ડિલિવરી';
+
+  @override
+  String get comingSoonCheckAgain => 'ફરી તપાસો';
+
+  @override
+  String get comingSoonOpenShop => 'તમારો સ્ટોર શરૂ કરો';
+
+  @override
+  String get comingSoonRefreshedNote => 'ઉપલબ્ધ સ્ટોર્સ રિફ્રેશ થઈ રહ્યા છે...';
 }

@@ -7,7 +7,7 @@
 	<key>com.apple.developer.associated-domains</key>
 	<array>
 		<string>applinks:myshop-8bd4d.web.app</string>
-		<string>applinks:myshop-prod.web.app</string>
+		<string>applinks:mega-basket-hub.web.app</string>
 	</array>
 </dict>
 </plist>

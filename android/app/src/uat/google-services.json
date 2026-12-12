@@ -1,18 +1,40 @@
 {
   "project_info": {
     "project_number": "563228964842",
+    "firebase_url": "https://myshop-8bd4d-default-rtdb.firebaseio.com",
     "project_id": "myshop-8bd4d",
     "storage_bucket": "myshop-8bd4d.firebasestorage.app"
   },
   "client": [
     {
       "client_info": {
-        "mobilesdk_app_id": "1:563228964842:android:5816550a1c49bdd7242493",
+        "mobilesdk_app_id": "1:563228964842:android:7be6e0e2c1d72d52242493",
         "android_client_info": {
-          "package_name": "com.example.myshop"
+          "package_name": "com.example.megabaskethub"
         }
       },
-      "oauth_client": [],
+      "oauth_client": [
+        {
+          "client_id": "563228964842-ile1lbb35a8s0auh0q2275e97g146uvi.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.example.megabaskethub",
+            "certificate_hash": "5cba11b9f104c52b9eebb678c2578eb25eb5a0e3"
+          }
+        },
+        {
+          "client_id": "563228964842-p388im4h7jaepi0jiot1hu3ul0gojkhf.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.example.megabaskethub",
+            "certificate_hash": "b20f44c64f654ab987b9823cbcd4bc5a3ff4f393"
+          }
+        },
+        {
+          "client_id": "563228964842-u9k3psjdqmptp4r77c25suf1c0ggsj97.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
       "api_key": [
         {
           "current_key": "AIzaSyCxKYK2y-x8_SBi4PUACR_lXVyzC8CQ9vU"
@@ -20,7 +42,19 @@
       ],
       "services": {
         "appinvite_service": {
-          "other_platform_oauth_client": []
+          "other_platform_oauth_client": [
+            {
+              "client_id": "563228964842-u9k3psjdqmptp4r77c25suf1c0ggsj97.apps.googleusercontent.com",
+              "client_type": 3
+            },
+            {
+              "client_id": "563228964842-531lvpnafu72aipe722h7eqqffjv99j3.apps.googleusercontent.com",
+              "client_type": 2,
+              "ios_info": {
+                "bundle_id": "com.example.megabaskethub"
+              }
+            }
+          ]
         }
       }
     }

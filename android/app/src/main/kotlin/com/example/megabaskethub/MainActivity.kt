@@ -1,4 +1,4 @@
-package com.example.myshop
+package com.example.megabaskethub
 
 import io.flutter.embedding.android.FlutterActivity
 

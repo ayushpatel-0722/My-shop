@@ -14,6 +14,7 @@ import '../../../core/services/auth_session.dart';
 import '../../../core/services/service_locator.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../core/widgets/app_product_image.dart';
+import '../../../core/widgets/submission_loading_overlay.dart';
 import '../admin_shell.dart';
 import '../storefront_lock/locked_admin_shell.dart';
 import 'widgets/shop_selector_bar.dart';
@@ -30,6 +31,49 @@ class AdminTrendingNowScreen extends StatefulWidget {
 class _AdminTrendingNowScreenState extends State<AdminTrendingNowScreen> {
   Company? _selectedShop;
   bool _isLoadingShop = true;
+  bool _isSaving = false;
+  String? _savingMessage;
+
+  Future<void> _runMutation(
+    String message,
+    Future<void> Function() action, {
+    String? successMessage,
+  }) async {
+    if (_isSaving) return;
+    setState(() {
+      _isSaving = true;
+      _savingMessage = message;
+    });
+    try {
+      await action();
+      if (!mounted) return;
+      if (successMessage != null) {
+        ScaffoldMessenger.of(context).showAppToast(
+          SnackBar(
+            content: Text(successMessage),
+            behavior: SnackBarBehavior.floating,
+            duration: const Duration(seconds: 2),
+          ),
+        );
+      }
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showAppToast(
+        SnackBar(
+          content: Text('Failed to update Trending Now: $e'),
+          backgroundColor: Theme.of(context).colorScheme.error,
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isSaving = false;
+          _savingMessage = null;
+        });
+      }
+    }
+  }
 
   @override
   void initState() {
@@ -131,7 +175,6 @@ class _AdminTrendingNowScreenState extends State<AdminTrendingNowScreen> {
     List<HomeTrendingItem> existing, {
     String? initialCategoryId,
   }) {
-    final scaffoldMessenger = ScaffoldMessenger.of(context);
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
@@ -145,38 +188,29 @@ class _AdminTrendingNowScreenState extends State<AdminTrendingNowScreen> {
           shop: shop,
           existingEntries: existing,
           initialCategoryId: initialCategoryId,
-          onItemAdded: (item) async {
-            await repo.saveHomeTrendingItem(item);
-            scaffoldMessenger.showAppToast(
-              SnackBar(
-                content: Text(
-                  'Added "${item.productName ?? 'Product'}" to Trending Now.',
-                ),
-                behavior: SnackBarBehavior.floating,
-                duration: const Duration(seconds: 2),
-              ),
-            );
-          },
-          onMultipleItemsAdded: (items) async {
-            for (final item in items) {
-              await repo.saveHomeTrendingItem(item);
-            }
-            scaffoldMessenger.showAppToast(
-              SnackBar(
-                content: Text(
-                  'Added ${items.length} ${items.length == 1 ? 'product' : 'products'} to Trending Now.',
-                ),
-                behavior: SnackBarBehavior.floating,
-                duration: const Duration(seconds: 2),
-              ),
-            );
-          },
+          onItemAdded: (item) => _runMutation(
+            'Adding to Trending Now...',
+            () => repo.saveHomeTrendingItem(item),
+            successMessage:
+                'Added "${item.productName ?? 'Product'}" to Trending Now.',
+          ),
+          onMultipleItemsAdded: (items) => _runMutation(
+            'Adding ${items.length} products...',
+            () async {
+              for (final item in items) {
+                await repo.saveHomeTrendingItem(item);
+              }
+            },
+            successMessage:
+                'Added ${items.length} ${items.length == 1 ? 'product' : 'products'} to Trending Now.',
+          ),
         );
       },
     );
   }
 
   Future<void> _deleteItem(HomeTrendingItem entry) async {
+    if (_isSaving) return;
     final title = entry.isProduct
         ? (entry.productName ?? entry.productId ?? 'Product')
         : (entry.categoryName ?? entry.categoryId ?? 'Category');
@@ -205,16 +239,11 @@ class _AdminTrendingNowScreenState extends State<AdminTrendingNowScreen> {
     );
 
     if (confirmed == true && mounted) {
-      await repo.deleteHomeTrendingItem(entry.id);
-      if (mounted) {
-        ScaffoldMessenger.of(context).showAppToast(
-          const SnackBar(
-            content: Text('Removed item from Trending Now.'),
-            behavior: SnackBarBehavior.floating,
-            duration: Duration(seconds: 2),
-          ),
-        );
-      }
+      await _runMutation(
+        'Removing from Trending Now...',
+        () => repo.deleteHomeTrendingItem(entry.id),
+        successMessage: 'Removed item from Trending Now.',
+      );
     }
   }
 
@@ -605,438 +634,482 @@ class _AdminTrendingNowScreenState extends State<AdminTrendingNowScreen> {
       );
     }
 
-    return LockedAdminShell(
-      title: 'Home Trending Now',
-      actions: [
-        IconButton(
-          icon: const Icon(Icons.refresh),
-          tooltip: 'Refresh',
-          onPressed: () => setState(() {}),
-        ),
-        IconButton(
-          icon: const Icon(Icons.help_outline),
-          tooltip: 'Help',
-          onPressed: () {
-            showDialog(
-              context: context,
-              builder: (ctx) => AlertDialog(
-                title: const Text('Trending Now Configuration'),
-                content: const Text(
-                  'Configure trending items shown on the customer home screen in the "Trending Now" rail.\n\n'
-                  '• Products link to Product Details.\n'
-                  '• Reorder using the drag handle on the right.\n'
-                  '• Toggle the switch to activate or hide an item.\n'
-                  '• Tap any card to view complete product details.\n'
-                  '• If no items are configured, the home screen falls back to the default trending product list.',
-                ),
-                actions: [
-                  TextButton(
-                    onPressed: () => Navigator.pop(ctx),
-                    child: const Text('Got it'),
-                  ),
-                ],
-              ),
-            );
-          },
-        ),
-      ],
-      floatingActionButton: FloatingActionButton.extended(
-        backgroundColor: AppColors.primary,
-        foregroundColor: AppColors.white,
-        icon: const Icon(Icons.add),
-        label: const Text('Add Products to Trending'),
-        onPressed: () async {
-          final entries = await repo.homeTrendingNow(shopId: shop.id).first;
-          if (context.mounted) {
-            _showAddItemSheet(context, shop, entries);
-          }
-        },
-      ),
-      child: Column(
-        children: [
-          ShopSelectorBar(selectedShop: shop, onShopChanged: _onShopChanged),
-          Expanded(
-            child: StreamBuilder<List<HomeTrendingItem>>(
-              stream: repo.homeTrendingNow(shopId: shop.id),
-              builder: (context, configSnap) {
-                if (configSnap.connectionState == ConnectionState.waiting &&
-                    !configSnap.hasData) {
-                  return const Center(child: CircularProgressIndicator());
-                }
-
-                final entries = configSnap.data ?? const <HomeTrendingItem>[];
-
-                return StreamBuilder<List<Product>>(
-                  stream: repo.products(
-                    companyId: shop.id,
-                    includeUnpublished: true,
-                  ),
-                  builder: (context, productSnap) {
-                    final products = productSnap.data ?? const <Product>[];
-                    final productMap = {for (final p in products) p.id: p};
-
-                    return StreamBuilder<List<Category>>(
-                      stream: repo.categories(
-                        companyId: shop.id,
-                        includeHidden: true,
+    return PopScope(
+      canPop: !_isSaving,
+      child: SubmissionLoadingOverlay(
+        overlayKey: const Key('trending-now-saving-overlay'),
+        isLoading: _isSaving,
+        title: _savingMessage ?? 'Saving changes...',
+        subtitle: 'Please wait while we update Trending Now.',
+        child: LockedAdminShell(
+          title: 'Home Trending Now',
+          actions: [
+            IconButton(
+              icon: const Icon(Icons.refresh),
+              tooltip: 'Refresh',
+              onPressed: () => setState(() {}),
+            ),
+            IconButton(
+              icon: const Icon(Icons.help_outline),
+              tooltip: 'Help',
+              onPressed: () {
+                showDialog(
+                  context: context,
+                  builder: (ctx) => AlertDialog(
+                    title: const Text('Trending Now Configuration'),
+                    content: const Text(
+                      'Configure trending items shown on the customer home screen in the "Trending Now" rail.\n\n'
+                      '• Products link to Product Details.\n'
+                      '• Reorder using the drag handle on the right.\n'
+                      '• Toggle the switch to activate or hide an item.\n'
+                      '• Tap any card to view complete product details.\n'
+                      '• If no items are configured, the home screen falls back to the default trending product list.',
+                    ),
+                    actions: [
+                      TextButton(
+                        onPressed: () => Navigator.pop(ctx),
+                        child: const Text('Got it'),
                       ),
-                      builder: (context, catSnap) {
-                        final categories = catSnap.data ?? const <Category>[];
-                        final catMap = {for (final c in categories) c.id: c};
+                    ],
+                  ),
+                );
+              },
+            ),
+          ],
+          floatingActionButton: FloatingActionButton.extended(
+            backgroundColor: AppColors.primary,
+            foregroundColor: AppColors.white,
+            icon: const Icon(Icons.add),
+            label: const Text('Add Products to Trending'),
+            onPressed: () async {
+              final entries = await repo.homeTrendingNow(shopId: shop.id).first;
+              if (context.mounted) {
+                _showAddItemSheet(context, shop, entries);
+              }
+            },
+          ),
+          child: Column(
+            children: [
+              ShopSelectorBar(
+                selectedShop: shop,
+                onShopChanged: _onShopChanged,
+              ),
+              Expanded(
+                child: StreamBuilder<List<HomeTrendingItem>>(
+                  stream: repo.homeTrendingNow(shopId: shop.id),
+                  builder: (context, configSnap) {
+                    if (configSnap.connectionState == ConnectionState.waiting &&
+                        !configSnap.hasData) {
+                      return const Center(child: CircularProgressIndicator());
+                    }
 
-                        if (entries.isEmpty) {
-                          return _buildEmptyState(context, shop, entries);
-                        }
+                    final entries =
+                        configSnap.data ?? const <HomeTrendingItem>[];
 
-                        return Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            // Responsive Header Bar
-                            LayoutBuilder(
-                              builder: (context, constraints) {
-                                final isCompact = constraints.maxWidth < 650;
-                                if (isCompact) {
-                                  return Padding(
-                                    padding: const EdgeInsets.fromLTRB(
-                                      16,
-                                      6,
-                                      16,
-                                      6,
-                                    ),
-                                    child: Column(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.stretch,
-                                      children: [
-                                        Row(
+                    return StreamBuilder<List<Product>>(
+                      stream: repo.products(
+                        companyId: shop.id,
+                        includeUnpublished: true,
+                      ),
+                      builder: (context, productSnap) {
+                        final products = productSnap.data ?? const <Product>[];
+                        final productMap = {for (final p in products) p.id: p};
+
+                        return StreamBuilder<List<Category>>(
+                          stream: repo.categories(
+                            companyId: shop.id,
+                            includeHidden: true,
+                          ),
+                          builder: (context, catSnap) {
+                            final categories =
+                                catSnap.data ?? const <Category>[];
+                            final catMap = {
+                              for (final c in categories) c.id: c,
+                            };
+
+                            if (entries.isEmpty) {
+                              return _buildEmptyState(context, shop, entries);
+                            }
+
+                            return Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                // Responsive Header Bar
+                                LayoutBuilder(
+                                  builder: (context, constraints) {
+                                    final isCompact =
+                                        constraints.maxWidth < 650;
+                                    if (isCompact) {
+                                      return Padding(
+                                        padding: const EdgeInsets.fromLTRB(
+                                          16,
+                                          6,
+                                          16,
+                                          6,
+                                        ),
+                                        child: Column(
+                                          crossAxisAlignment:
+                                              CrossAxisAlignment.stretch,
                                           children: [
-                                            Container(
+                                            Row(
+                                              children: [
+                                                Container(
+                                                  padding:
+                                                      const EdgeInsets.symmetric(
+                                                        horizontal: 8,
+                                                        vertical: 3,
+                                                      ),
+                                                  decoration: BoxDecoration(
+                                                    color: const Color(
+                                                      0xFFFFF7ED,
+                                                    ),
+                                                    borderRadius:
+                                                        BorderRadius.circular(
+                                                          6,
+                                                        ),
+                                                    border: Border.all(
+                                                      color: const Color(
+                                                        0xFFFED7AA,
+                                                      ),
+                                                    ),
+                                                  ),
+                                                  child: Row(
+                                                    mainAxisSize:
+                                                        MainAxisSize.min,
+                                                    children: [
+                                                      const Icon(
+                                                        Icons
+                                                            .local_fire_department,
+                                                        size: 14,
+                                                        color: Color(
+                                                          0xFFEA580C,
+                                                        ),
+                                                      ),
+                                                      AppSpacing.h4,
+                                                      Text(
+                                                        '${entries.length} ${entries.length == 1 ? 'Trending Item' : 'Trending Items'}',
+                                                        style: const TextStyle(
+                                                          fontWeight:
+                                                              FontWeight.bold,
+                                                          fontSize: 12.5,
+                                                          color: Color(
+                                                            0xFF9A3412,
+                                                          ),
+                                                        ),
+                                                      ),
+                                                    ],
+                                                  ),
+                                                ),
+                                                AppSpacing.h8,
+                                                const Expanded(
+                                                  child: Text(
+                                                    'Drag handle to reorder',
+                                                    maxLines: 1,
+                                                    overflow:
+                                                        TextOverflow.ellipsis,
+                                                    style: TextStyle(
+                                                      fontSize: 11,
+                                                      color: AppColors.slate500,
+                                                      fontStyle:
+                                                          FontStyle.italic,
+                                                    ),
+                                                  ),
+                                                ),
+                                              ],
+                                            ),
+                                            AppSpacing.v8,
+                                            Row(
+                                              children: [
+                                                Expanded(
+                                                  child: OutlinedButton.icon(
+                                                    style: OutlinedButton.styleFrom(
+                                                      foregroundColor:
+                                                          AppColors.primary,
+                                                      side: const BorderSide(
+                                                        color:
+                                                            AppColors.primary,
+                                                      ),
+                                                      padding:
+                                                          const EdgeInsets.symmetric(
+                                                            horizontal: 8,
+                                                            vertical: 8,
+                                                          ),
+                                                      shape: RoundedRectangleBorder(
+                                                        borderRadius:
+                                                            BorderRadius.circular(
+                                                              8,
+                                                            ),
+                                                      ),
+                                                    ),
+                                                    icon: const Icon(
+                                                      Icons.filter_list,
+                                                      size: 16,
+                                                    ),
+                                                    label: const Text(
+                                                      'By Category',
+                                                      maxLines: 1,
+                                                      overflow:
+                                                          TextOverflow.ellipsis,
+                                                      style: TextStyle(
+                                                        fontSize: 12.5,
+                                                        fontWeight:
+                                                            FontWeight.w600,
+                                                      ),
+                                                    ),
+                                                    onPressed: () =>
+                                                        _showCategoryFilterPicker(
+                                                          shop,
+                                                          entries,
+                                                        ),
+                                                  ),
+                                                ),
+                                                AppSpacing.h8,
+                                                Expanded(
+                                                  child: ElevatedButton.icon(
+                                                    style: ElevatedButton.styleFrom(
+                                                      backgroundColor:
+                                                          AppColors.primary,
+                                                      foregroundColor:
+                                                          AppColors.white,
+                                                      elevation: 0,
+                                                      padding:
+                                                          const EdgeInsets.symmetric(
+                                                            horizontal: 8,
+                                                            vertical: 8,
+                                                          ),
+                                                      shape: RoundedRectangleBorder(
+                                                        borderRadius:
+                                                            BorderRadius.circular(
+                                                              8,
+                                                            ),
+                                                      ),
+                                                    ),
+                                                    icon: const Icon(
+                                                      Icons.add,
+                                                      size: 17,
+                                                    ),
+                                                    label: const Text(
+                                                      'Add Products',
+                                                      maxLines: 1,
+                                                      overflow:
+                                                          TextOverflow.ellipsis,
+                                                      style: TextStyle(
+                                                        fontSize: 12.5,
+                                                        fontWeight:
+                                                            FontWeight.bold,
+                                                      ),
+                                                    ),
+                                                    onPressed: () =>
+                                                        _showAddItemSheet(
+                                                          context,
+                                                          shop,
+                                                          entries,
+                                                        ),
+                                                  ),
+                                                ),
+                                              ],
+                                            ),
+                                          ],
+                                        ),
+                                      );
+                                    }
+
+                                    // Wider screens layout
+                                    return Padding(
+                                      padding: const EdgeInsets.fromLTRB(
+                                        16,
+                                        8,
+                                        16,
+                                        8,
+                                      ),
+                                      child: Row(
+                                        children: [
+                                          Container(
+                                            padding: const EdgeInsets.symmetric(
+                                              horizontal: 8,
+                                              vertical: 3,
+                                            ),
+                                            decoration: BoxDecoration(
+                                              color: const Color(0xFFFFF7ED),
+                                              borderRadius:
+                                                  BorderRadius.circular(6),
+                                              border: Border.all(
+                                                color: const Color(0xFFFED7AA),
+                                              ),
+                                            ),
+                                            child: Row(
+                                              mainAxisSize: MainAxisSize.min,
+                                              children: [
+                                                const Icon(
+                                                  Icons.local_fire_department,
+                                                  size: 14,
+                                                  color: Color(0xFFEA580C),
+                                                ),
+                                                AppSpacing.h4,
+                                                Text(
+                                                  '${entries.length} ${entries.length == 1 ? 'Trending Item' : 'Trending Items'}',
+                                                  style: const TextStyle(
+                                                    fontWeight: FontWeight.bold,
+                                                    fontSize: 12.5,
+                                                    color: Color(0xFF9A3412),
+                                                  ),
+                                                ),
+                                              ],
+                                            ),
+                                          ),
+                                          AppSpacing.h10,
+                                          const Expanded(
+                                            child: Text(
+                                              '• Drag handle to reorder',
+                                              maxLines: 1,
+                                              overflow: TextOverflow.ellipsis,
+                                              style: TextStyle(
+                                                fontSize: 12,
+                                                color: AppColors.slate400,
+                                              ),
+                                            ),
+                                          ),
+                                          AppSpacing.h8,
+                                          OutlinedButton.icon(
+                                            style: OutlinedButton.styleFrom(
+                                              foregroundColor:
+                                                  AppColors.primary,
+                                              side: const BorderSide(
+                                                color: AppColors.primary,
+                                              ),
                                               padding:
                                                   const EdgeInsets.symmetric(
-                                                    horizontal: 8,
-                                                    vertical: 3,
+                                                    horizontal: 12,
+                                                    vertical: 8,
                                                   ),
-                                              decoration: BoxDecoration(
-                                                color: const Color(0xFFFFF7ED),
+                                              shape: RoundedRectangleBorder(
                                                 borderRadius:
-                                                    BorderRadius.circular(6),
-                                                border: Border.all(
-                                                  color: const Color(
-                                                    0xFFFED7AA,
-                                                  ),
-                                                ),
-                                              ),
-                                              child: Row(
-                                                mainAxisSize: MainAxisSize.min,
-                                                children: [
-                                                  const Icon(
-                                                    Icons.local_fire_department,
-                                                    size: 14,
-                                                    color: Color(0xFFEA580C),
-                                                  ),
-                                                  AppSpacing.h4,
-                                                  Text(
-                                                    '${entries.length} ${entries.length == 1 ? 'Trending Item' : 'Trending Items'}',
-                                                    style: const TextStyle(
-                                                      fontWeight:
-                                                          FontWeight.bold,
-                                                      fontSize: 12.5,
-                                                      color: Color(0xFF9A3412),
-                                                    ),
-                                                  ),
-                                                ],
+                                                    BorderRadius.circular(8),
                                               ),
                                             ),
-                                            AppSpacing.h8,
-                                            const Expanded(
-                                              child: Text(
-                                                'Drag handle to reorder',
-                                                maxLines: 1,
-                                                overflow: TextOverflow.ellipsis,
-                                                style: TextStyle(
-                                                  fontSize: 11,
-                                                  color: AppColors.slate500,
-                                                  fontStyle: FontStyle.italic,
+                                            icon: const Icon(
+                                              Icons.filter_list,
+                                              size: 16,
+                                            ),
+                                            label: const Text(
+                                              'Add by Category',
+                                            ),
+                                            onPressed: () =>
+                                                _showCategoryFilterPicker(
+                                                  shop,
+                                                  entries,
                                                 ),
+                                          ),
+                                          AppSpacing.h8,
+                                          ElevatedButton.icon(
+                                            style: ElevatedButton.styleFrom(
+                                              backgroundColor:
+                                                  AppColors.primary,
+                                              foregroundColor: AppColors.white,
+                                              elevation: 0,
+                                              padding:
+                                                  const EdgeInsets.symmetric(
+                                                    horizontal: 14,
+                                                    vertical: 8,
+                                                  ),
+                                              shape: RoundedRectangleBorder(
+                                                borderRadius:
+                                                    BorderRadius.circular(8),
                                               ),
                                             ),
-                                          ],
-                                        ),
-                                        AppSpacing.v8,
-                                        Row(
-                                          children: [
-                                            Expanded(
-                                              child: OutlinedButton.icon(
-                                                style: OutlinedButton.styleFrom(
-                                                  foregroundColor:
-                                                      AppColors.primary,
-                                                  side: const BorderSide(
-                                                    color: AppColors.primary,
-                                                  ),
-                                                  padding:
-                                                      const EdgeInsets.symmetric(
-                                                        horizontal: 8,
-                                                        vertical: 8,
-                                                      ),
-                                                  shape: RoundedRectangleBorder(
-                                                    borderRadius:
-                                                        BorderRadius.circular(
-                                                          8,
-                                                        ),
-                                                  ),
-                                                ),
-                                                icon: const Icon(
-                                                  Icons.filter_list,
-                                                  size: 16,
-                                                ),
-                                                label: const Text(
-                                                  'By Category',
-                                                  maxLines: 1,
-                                                  overflow:
-                                                      TextOverflow.ellipsis,
-                                                  style: TextStyle(
-                                                    fontSize: 12.5,
-                                                    fontWeight: FontWeight.w600,
-                                                  ),
-                                                ),
-                                                onPressed: () =>
-                                                    _showCategoryFilterPicker(
-                                                      shop,
-                                                      entries,
-                                                    ),
-                                              ),
+                                            icon: const Icon(
+                                              Icons.add,
+                                              size: 18,
                                             ),
-                                            AppSpacing.h8,
-                                            Expanded(
-                                              child: ElevatedButton.icon(
-                                                style: ElevatedButton.styleFrom(
-                                                  backgroundColor:
-                                                      AppColors.primary,
-                                                  foregroundColor:
-                                                      AppColors.white,
-                                                  elevation: 0,
-                                                  padding:
-                                                      const EdgeInsets.symmetric(
-                                                        horizontal: 8,
-                                                        vertical: 8,
-                                                      ),
-                                                  shape: RoundedRectangleBorder(
-                                                    borderRadius:
-                                                        BorderRadius.circular(
-                                                          8,
-                                                        ),
-                                                  ),
-                                                ),
-                                                icon: const Icon(
-                                                  Icons.add,
-                                                  size: 17,
-                                                ),
-                                                label: const Text(
-                                                  'Add Products',
-                                                  maxLines: 1,
-                                                  overflow:
-                                                      TextOverflow.ellipsis,
-                                                  style: TextStyle(
-                                                    fontSize: 12.5,
-                                                    fontWeight: FontWeight.bold,
-                                                  ),
-                                                ),
-                                                onPressed: () =>
-                                                    _showAddItemSheet(
-                                                      context,
-                                                      shop,
-                                                      entries,
-                                                    ),
-                                              ),
-                                            ),
-                                          ],
-                                        ),
-                                      ],
-                                    ),
-                                  );
-                                }
-
-                                // Wider screens layout
-                                return Padding(
-                                  padding: const EdgeInsets.fromLTRB(
-                                    16,
-                                    8,
-                                    16,
-                                    8,
-                                  ),
-                                  child: Row(
-                                    children: [
-                                      Container(
-                                        padding: const EdgeInsets.symmetric(
-                                          horizontal: 8,
-                                          vertical: 3,
-                                        ),
-                                        decoration: BoxDecoration(
-                                          color: const Color(0xFFFFF7ED),
-                                          borderRadius: BorderRadius.circular(
-                                            6,
-                                          ),
-                                          border: Border.all(
-                                            color: const Color(0xFFFED7AA),
-                                          ),
-                                        ),
-                                        child: Row(
-                                          mainAxisSize: MainAxisSize.min,
-                                          children: [
-                                            const Icon(
-                                              Icons.local_fire_department,
-                                              size: 14,
-                                              color: Color(0xFFEA580C),
-                                            ),
-                                            AppSpacing.h4,
-                                            Text(
-                                              '${entries.length} ${entries.length == 1 ? 'Trending Item' : 'Trending Items'}',
-                                              style: const TextStyle(
-                                                fontWeight: FontWeight.bold,
-                                                fontSize: 12.5,
-                                                color: Color(0xFF9A3412),
-                                              ),
-                                            ),
-                                          ],
-                                        ),
-                                      ),
-                                      AppSpacing.h10,
-                                      const Expanded(
-                                        child: Text(
-                                          '• Drag handle to reorder',
-                                          maxLines: 1,
-                                          overflow: TextOverflow.ellipsis,
-                                          style: TextStyle(
-                                            fontSize: 12,
-                                            color: AppColors.slate400,
-                                          ),
-                                        ),
-                                      ),
-                                      AppSpacing.h8,
-                                      OutlinedButton.icon(
-                                        style: OutlinedButton.styleFrom(
-                                          foregroundColor: AppColors.primary,
-                                          side: const BorderSide(
-                                            color: AppColors.primary,
-                                          ),
-                                          padding: const EdgeInsets.symmetric(
-                                            horizontal: 12,
-                                            vertical: 8,
-                                          ),
-                                          shape: RoundedRectangleBorder(
-                                            borderRadius: BorderRadius.circular(
-                                              8,
-                                            ),
-                                          ),
-                                        ),
-                                        icon: const Icon(
-                                          Icons.filter_list,
-                                          size: 16,
-                                        ),
-                                        label: const Text('Add by Category'),
-                                        onPressed: () =>
-                                            _showCategoryFilterPicker(
+                                            label: const Text('Add Products'),
+                                            onPressed: () => _showAddItemSheet(
+                                              context,
                                               shop,
                                               entries,
                                             ),
-                                      ),
-                                      AppSpacing.h8,
-                                      ElevatedButton.icon(
-                                        style: ElevatedButton.styleFrom(
-                                          backgroundColor: AppColors.primary,
-                                          foregroundColor: AppColors.white,
-                                          elevation: 0,
-                                          padding: const EdgeInsets.symmetric(
-                                            horizontal: 14,
-                                            vertical: 8,
                                           ),
-                                          shape: RoundedRectangleBorder(
-                                            borderRadius: BorderRadius.circular(
-                                              8,
+                                        ],
+                                      ),
+                                    );
+                                  },
+                                ),
+                                AppSpacing.v4,
+
+                                // Selected Products List
+                                Expanded(
+                                  child: ReorderableListView.builder(
+                                    buildDefaultDragHandles: false,
+                                    padding: const EdgeInsets.fromLTRB(
+                                      16,
+                                      4,
+                                      16,
+                                      80,
+                                    ),
+                                    itemCount: entries.length,
+                                    onReorderItem: (oldIndex, target) async {
+                                      final list = List<HomeTrendingItem>.from(
+                                        entries,
+                                      );
+                                      final moved = list.removeAt(oldIndex);
+                                      list.insert(target, moved);
+                                      await _runMutation(
+                                        'Saving trending order...',
+                                        () =>
+                                            repo.reorderHomeTrendingItems(list),
+                                      );
+                                    },
+                                    itemBuilder: (context, index) {
+                                      final entry = entries[index];
+                                      final isProd = entry.isProduct;
+                                      final product = isProd
+                                          ? productMap[entry.productId]
+                                          : null;
+                                      final category = !isProd
+                                          ? catMap[entry.categoryId]
+                                          : null;
+
+                                      return _TrendingEntryCard(
+                                        key: ValueKey(entry.id),
+                                        index: index,
+                                        entry: entry,
+                                        product: product,
+                                        category: category,
+                                        onToggleActive: (val) => _runMutation(
+                                          'Updating trending status...',
+                                          () => repo.saveHomeTrendingItem(
+                                            entry.copyWith(isActive: val),
+                                          ),
+                                        ),
+                                        onDelete: () => _deleteItem(entry),
+                                        onTap: () => _showProductDetailsModal(
+                                          context: context,
+                                          entry: entry,
+                                          product: product,
+                                          category: category,
+                                          onDelete: () => _deleteItem(entry),
+                                          onToggleActive: (val) => _runMutation(
+                                            'Updating trending status...',
+                                            () => repo.saveHomeTrendingItem(
+                                              entry.copyWith(isActive: val),
                                             ),
                                           ),
                                         ),
-                                        icon: const Icon(Icons.add, size: 18),
-                                        label: const Text('Add Products'),
-                                        onPressed: () => _showAddItemSheet(
-                                          context,
-                                          shop,
-                                          entries,
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                );
-                              },
-                            ),
-                            AppSpacing.v4,
-
-                            // Selected Products List
-                            Expanded(
-                              child: ReorderableListView.builder(
-                                buildDefaultDragHandles: false,
-                                padding: const EdgeInsets.fromLTRB(
-                                  16,
-                                  4,
-                                  16,
-                                  80,
-                                ),
-                                itemCount: entries.length,
-                                onReorderItem: (oldIndex, target) async {
-                                  final list = List<HomeTrendingItem>.from(
-                                    entries,
-                                  );
-                                  final moved = list.removeAt(oldIndex);
-                                  list.insert(target, moved);
-                                  await repo.reorderHomeTrendingItems(list);
-                                },
-                                itemBuilder: (context, index) {
-                                  final entry = entries[index];
-                                  final isProd = entry.isProduct;
-                                  final product = isProd
-                                      ? productMap[entry.productId]
-                                      : null;
-                                  final category = !isProd
-                                      ? catMap[entry.categoryId]
-                                      : null;
-
-                                  return _TrendingEntryCard(
-                                    key: ValueKey(entry.id),
-                                    index: index,
-                                    entry: entry,
-                                    product: product,
-                                    category: category,
-                                    onToggleActive: (val) async {
-                                      await repo.saveHomeTrendingItem(
-                                        entry.copyWith(isActive: val),
                                       );
                                     },
-                                    onDelete: () => _deleteItem(entry),
-                                    onTap: () => _showProductDetailsModal(
-                                      context: context,
-                                      entry: entry,
-                                      product: product,
-                                      category: category,
-                                      onDelete: () => _deleteItem(entry),
-                                      onToggleActive: (val) async {
-                                        await repo.saveHomeTrendingItem(
-                                          entry.copyWith(isActive: val),
-                                        );
-                                      },
-                                    ),
-                                  );
-                                },
-                              ),
-                            ),
-                          ],
+                                  ),
+                                ),
+                              ],
+                            );
+                          },
                         );
                       },
                     );
                   },
-                );
-              },
-            ),
+                ),
+              ),
+            ],
           ),
-        ],
+        ),
       ),
     );
   }

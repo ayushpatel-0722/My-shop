@@ -11,6 +11,7 @@ class QuantityInputDialog extends StatefulWidget {
   final int minQuantity;
   final int? maxStock;
   final String? productName;
+  final String? unitLabel;
 
   const QuantityInputDialog({
     super.key,
@@ -18,6 +19,7 @@ class QuantityInputDialog extends StatefulWidget {
     required this.minQuantity,
     this.maxStock,
     this.productName,
+    this.unitLabel,
   });
 
   /// Opens the dialog and returns the updated quantity, or null if cancelled.
@@ -27,6 +29,7 @@ class QuantityInputDialog extends StatefulWidget {
     required int minQuantity,
     int? maxStock,
     String? productName,
+    String? unitLabel,
   }) {
     return showDialog<int>(
       context: context,
@@ -35,6 +38,7 @@ class QuantityInputDialog extends StatefulWidget {
         minQuantity: minQuantity,
         maxStock: maxStock,
         productName: productName,
+        unitLabel: unitLabel,
       ),
     );
   }
@@ -80,6 +84,7 @@ class _QuantityInputDialogState extends State<QuantityInputDialog> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final effectiveMin = widget.minQuantity > 0 ? widget.minQuantity : 1;
+    final trimmedUnit = widget.unitLabel?.trim() ?? '';
     final isDark = theme.brightness == Brightness.dark;
 
     return AlertDialog(
@@ -169,7 +174,7 @@ class _QuantityInputDialogState extends State<QuantityInputDialog> {
                   fontWeight: FontWeight.w500,
                   height: 1.25,
                 ),
-                suffixText: 'units',
+                suffixText: trimmedUnit.isNotEmpty ? trimmedUnit : 'units',
                 suffixStyle: theme.textTheme.bodyMedium?.copyWith(
                   color: theme.colorScheme.onSurfaceVariant,
                   fontWeight: FontWeight.w500,

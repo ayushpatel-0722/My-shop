@@ -14,6 +14,7 @@ class AddressSelector extends StatelessWidget {
   final ValueChanged<AddressEntry> onSelected;
   final ValueChanged<AddressEntry> onEdit;
   final VoidCallback onAddNew;
+  final bool enabled;
 
   const AddressSelector({
     super.key,
@@ -22,6 +23,7 @@ class AddressSelector extends StatelessWidget {
     required this.onSelected,
     required this.onEdit,
     required this.onAddNew,
+    this.enabled = true,
   });
 
   @override
@@ -57,21 +59,21 @@ class AddressSelector extends StatelessWidget {
         ),
         AppSpacing.v10,
         if (addresses.isEmpty)
-          _EmptyAddress(onAddNew: onAddNew)
+          _EmptyAddress(onAddNew: onAddNew, enabled: enabled)
         else ...[
           for (final address in addresses) ...[
             _AddressCard(
               address: address,
               selected: address.id == selectedAddressId,
-              onTap: () => onSelected(address),
-              onEdit: () => onEdit(address),
+              onTap: enabled ? () => onSelected(address) : null,
+              onEdit: enabled ? () => onEdit(address) : null,
             ),
             AppSpacing.v8,
           ],
           if (addresses.length < AddressEntry.maxAddresses)
             OutlinedButton.icon(
               key: const Key('add-new-address'),
-              onPressed: onAddNew,
+              onPressed: enabled ? onAddNew : null,
               icon: const Icon(Icons.add, size: 18),
               label: Text(AppLocalizations.of(context).addNewAddress),
             ),
@@ -84,8 +86,8 @@ class AddressSelector extends StatelessWidget {
 class _AddressCard extends StatelessWidget {
   final AddressEntry address;
   final bool selected;
-  final VoidCallback onTap;
-  final VoidCallback onEdit;
+  final VoidCallback? onTap;
+  final VoidCallback? onEdit;
 
   const _AddressCard({
     required this.address,
@@ -216,8 +218,9 @@ class _AddressCard extends StatelessWidget {
 
 class _EmptyAddress extends StatelessWidget {
   final VoidCallback onAddNew;
+  final bool enabled;
 
-  const _EmptyAddress({required this.onAddNew});
+  const _EmptyAddress({required this.onAddNew, this.enabled = true});
 
   @override
   Widget build(BuildContext context) {
@@ -246,7 +249,7 @@ class _EmptyAddress extends StatelessWidget {
           AppSpacing.v12,
           FilledButton.icon(
             key: const Key('add-address-empty'),
-            onPressed: onAddNew,
+            onPressed: enabled ? onAddNew : null,
             icon: const Icon(Icons.add, size: 18),
             label: Text(AppLocalizations.of(context).addAddress),
           ),

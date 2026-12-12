@@ -143,18 +143,22 @@ service cloud.firestore {
     // =========================================================================
     match /companies/{companyId} {
       allow read: if true;
-      // `plan` and `max_products` are the shop's subscription: set by the
-      // platform (console / Admin SDK), never by the shop itself.
+      // `plan`, `max_products`, and `max_categories` are the shop's
+      // subscription: set by the platform (console / Admin SDK), never by
+      // the shop itself.
       allow create: if (isSignedIn()
                      || (request.resource.data.name is string
                          && request.resource.data.companyPassword is string
                          && request.resource.data.name.size() > 0
                          && request.resource.data.companyPassword.size() > 0))
                      && !('max_products' in request.resource.data)
+                     && !('max_categories' in request.resource.data)
                      && !('plan' in request.resource.data);
       allow update: if isCompanyAdmin(companyId)
                      && request.resource.data.get('max_products', null)
                         == resource.data.get('max_products', null)
+                     && request.resource.data.get('max_categories', null)
+                        == resource.data.get('max_categories', null)
                      && request.resource.data.get('plan', null)
                         == resource.data.get('plan', null);
       allow delete: if false;

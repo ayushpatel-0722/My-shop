@@ -12,6 +12,7 @@ import '../../../app/l10n/app_localizations.dart';
 import '../../../app/routes/app_router.dart';
 import '../../../core/domain/addon_rules.dart';
 import '../../../core/domain/order_pricing.dart';
+import '../../../core/domain/product_pricing.dart';
 import '../../../core/domain/voucher_evaluator.dart';
 import '../../../core/models/cart_item.dart';
 import '../../../core/models/company.dart';
@@ -27,9 +28,13 @@ import '../../../core/widgets/addon_lines.dart';
 import '../../../core/widgets/app_product_image.dart';
 import '../../auth/auth_cubit.dart';
 import '../cart/cart_cubit.dart';
+import '../tracking/orders_screen.dart';
 import 'widgets/address_selector.dart';
 import 'widgets/customer_details_card.dart';
 import 'widgets/delivery_widgets.dart';
+
+/// Lifecycle states for a checkout submission attempt.
+enum CheckoutSubmitState { idle, loading, success, error }
 
 /// "Place Order" screen — used both for the cart checkout and for a direct
 /// "Buy Now" order ([directItems]).
@@ -97,9 +102,13 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
   /// Local, mutable copy for direct ("Buy Now") orders.
   List<CartItem>? _directItems;
 
-  bool _placing = false;
+  CheckoutSubmitState _submitState = CheckoutSubmitState.idle;
+  String? _submitError;
+  String? _checkoutRequestKey;
   bool _loading = true;
   int _previousOrderCount = 0;
+
+  bool get _placing => _submitState == CheckoutSubmitState.loading;
 
   bool get _isDirectBuy =>
       widget.directItems != null && widget.directItems!.isNotEmpty;
@@ -383,7 +392,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
       key: Key('checkout-delivery-issue-$id'),
       text: _issueText(issue, _deliveryDistances[id], l10n),
       isError: true,
-      onRetry: issue == DeliveryQuoteStatus.outOfRange
+      onRetry: (_placing || issue == DeliveryQuoteStatus.outOfRange)
           ? null
           : () => _lookupDelivery([id], force: true),
     );
@@ -511,7 +520,9 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
         }
       } else {
         final snap = VariantSnapshot.fromProduct(latest);
-        final minQ = latest.minimumQuantity > 0 ? latest.minimumQuantity : 1;
+        final minQ = ProductPricing.effectiveMinQty(
+          minQty: latest.minimumQuantity,
+        );
         if (!snap.isUnlimitedStock && snap.stock < minQ) {
           _unavailable.add(item.cartKey);
           messages.add(
@@ -539,13 +550,29 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
             l10n.quantityReducedToStock(item.product.name, qty.toString()),
           );
         }
-        if ((snap.price - item.effectivePrice).abs() > 0.001) {
+        final expectedUnitPrice = ProductPricing.effectiveUnitPriceForQty(
+          latest,
+          qty,
+        );
+        final tiersChanged =
+            latest.discountTiers.length != item.product.discountTiers.length ||
+            !List.generate(
+              latest.discountTiers.length,
+              (i) => latest.discountTiers[i] == item.product.discountTiers[i],
+            ).every((e) => e);
+        final priceChanged =
+            (expectedUnitPrice - item.effectivePrice).abs() > 0.001 ||
+            (latest.amount - item.product.amount).abs() > 0.001;
+        if (priceChanged) {
           messages.add(l10n.priceUpdatedFor(item.product.name));
         }
         if (qty != item.qty ||
             freshAddOns.changed ||
-            (snap.price - item.effectivePrice).abs() > 0.001) {
+            priceChanged ||
+            tiersChanged ||
+            (snap.unitValue - item.unitValue).abs() > 0.001) {
           updates[item.cartKey] = item.copyWith(
+            product: latest,
             qty: qty,
             variant: snap,
             addOns: freshAddOns.addOns,
@@ -659,6 +686,25 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
 
   // ------------------------------------------------------------ Placing ---
 
+  static String _safeIdSegment(String raw) {
+    final cleaned = raw.replaceAll(RegExp(r'[^A-Za-z0-9_-]'), '_');
+    return cleaned.isEmpty ? 'store' : cleaned;
+  }
+
+  String _ensureRequestKey(String userId) {
+    return _checkoutRequestKey ??=
+        'chk_${_safeIdSegment(userId)}_${DateTime.now().microsecondsSinceEpoch}';
+  }
+
+  void _failSubmit(String message) {
+    if (!mounted) return;
+    setState(() {
+      _submitState = CheckoutSubmitState.error;
+      _submitError = message;
+    });
+    _snack(message);
+  }
+
   Future<void> _placeOrder(CartState state) async {
     final l10n = AppLocalizations.of(context);
     if (state.items.isEmpty || _placing) return;
@@ -666,7 +712,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
     final profile = _profile;
     final address = _selectedAddress();
 
-    // 1. Customer name & mobile are mandatory for every order.
+    // 1. Fast synchronous validation before entering loading state.
     if (profile.name.trim().isEmpty || profile.mobile.trim().isEmpty) {
       _snack(
         AppLocalizations.of(context)
@@ -687,28 +733,34 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
       return;
     }
 
-    // Home delivery has to be priced (and possible) before the order goes in.
-    // Re-checked now: the shop's slabs or the address may have changed since
-    // (an unchanged address and prices cost no new request).
-    await _lookupDelivery(state.byCompany.keys.toList());
-    if (!mounted) return;
-    final blocked = _deliveryBlock(state.byCompany.keys, l10n);
-    if (blocked != null) {
-      _snack(blocked);
-      return;
-    }
-
-    // Critical write: refuse to continue when the device is offline.
-    final isOnline = await connectivity.isOnline();
-    if (!mounted) return;
-    if (!isOnline) {
-      _snack(l10n.noInternet);
-      return;
-    }
-
-    setState(() => _placing = true);
+    // Enter loading state IMMEDIATELY before any asynchronous operation so
+    // the loader appears with zero delay and duplicate taps / edits are blocked.
+    setState(() {
+      _submitState = CheckoutSubmitState.loading;
+      _submitError = null;
+    });
+    final requestKey = _ensureRequestKey(profile.id);
 
     try {
+      // Home delivery has to be priced (and possible) before the order goes in.
+      // Re-checked now: the shop's slabs or the address may have changed since
+      // (an unchanged address and prices cost no new request).
+      await _lookupDelivery(state.byCompany.keys.toList());
+      if (!mounted) return;
+      final blocked = _deliveryBlock(state.byCompany.keys, l10n);
+      if (blocked != null) {
+        _failSubmit(blocked);
+        return;
+      }
+
+      // Critical write: refuse to continue when the device is offline.
+      final isOnline = await connectivity.isOnline();
+      if (!mounted) return;
+      if (!isOnline) {
+        _failSubmit(l10n.noInternet);
+        return;
+      }
+
       // 2b. Shop status, read afresh: nothing from a shop that is closed (or
       // whose plan has expired) can be ordered, for the cart and for a direct
       // buy alike. A status that changed while this screen was open is caught
@@ -719,8 +771,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
         if (shop != null && !shop.isVisibleToShoppers()) {
           if (!_isDirectBuy) await context.read<CartCubit>().revalidate();
           if (!mounted) return;
-          setState(() => _placing = false);
-          _snack(l10n.checkoutShopClosed);
+          _failSubmit(l10n.checkoutShopClosed);
           return;
         }
       }
@@ -732,8 +783,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
         if (!mounted) return;
         final after = {for (final e in cart.state.items) e.cartKey};
         if (!after.containsAll(before)) {
-          setState(() => _placing = false);
-          _snack(l10n.checkoutCartChanged);
+          _failSubmit(l10n.checkoutCartChanged);
           return;
         }
       }
@@ -743,22 +793,19 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
       if (!mounted) return;
       final latestItems = _effectiveItems(state);
       if (latestItems.isEmpty) {
-        setState(() => _placing = false);
-        _snack(l10n.noOrderItemsAreAvailable);
+        _failSubmit(l10n.noOrderItemsAreAvailable);
         return;
       }
 
       for (final item in latestItems) {
         if (item.qty < item.minQty) {
-          setState(() => _placing = false);
-          _snack(
+          _failSubmit(
             '${item.product.name} requires a minimum quantity of ${item.minQty}.',
           );
           return;
         }
         if (!item.isUnlimitedStock && item.stock < item.minQty) {
-          setState(() => _placing = false);
-          _snack(
+          _failSubmit(
             '${item.product.name} is unavailable for minimum required quantity (${item.minQty}).',
           );
           return;
@@ -775,6 +822,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
         if (bill == null || bill.lines.isEmpty) continue;
 
         final company = await repo.company(companyId) ?? _companies[companyId];
+        if (!mounted) return;
         var deliveryType =
             _deliveryTypes[companyId] ?? DeliveryType.homeDelivery;
         if (deliveryType == DeliveryType.homeDelivery &&
@@ -787,8 +835,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
             company != null &&
             company.minOrderAmount > 0 &&
             bill.subtotal < company.minOrderAmount) {
-          setState(() => _placing = false);
-          _snack(
+          _failSubmit(
             'Minimum order value for delivery is ₹${company.minOrderAmount.toInt()}. Please add more products to continue.',
           );
           return;
@@ -802,6 +849,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
 
         // The shop may have changed its delivery settings since load.
         final company = await repo.company(companyId) ?? _companies[companyId];
+        if (!mounted) return;
         var deliveryType =
             _deliveryTypes[companyId] ?? DeliveryType.homeDelivery;
         if (deliveryType == DeliveryType.homeDelivery &&
@@ -823,7 +871,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                     ));
 
         final order = Order(
-          id: '',
+          id: '${requestKey}_${_safeIdSegment(companyId)}',
           userId: profile.id,
           customerName: effectiveName,
           customerEmail: profile.email,
@@ -869,19 +917,39 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
       }
 
       if (placed.isEmpty) {
-        setState(() => _placing = false);
-        _snack(l10n.noOrderItemsAreAvailable);
+        _failSubmit(l10n.noOrderItemsAreAvailable);
         return;
       }
 
       // One write for every shop's order — never a half-saved checkout.
       final saved = await repo.placeOrders(placed);
+      if (!mounted) return;
+      if (saved.length != placed.length) {
+        _failSubmit('Could not confirm all store orders. Please try again.');
+        return;
+      }
+
+      _checkoutRequestKey = null;
+
+      // Ensure the user's Order List state/stream reflects the newly created
+      // orders before navigating away; recover non-fatally if a refresh errors.
+      if (profile.id.isNotEmpty && profile.id != 'guest') {
+        try {
+          await repo
+              .orders(userId: profile.id)
+              .first
+              .timeout(const Duration(seconds: 2));
+        } catch (_) {}
+      }
+      OrdersScreen.notifyOrdersUpdated();
 
       if (!mounted) return;
       if (!_isDirectBuy) {
         // What was bought leaves the cart; lines held for a closed shop stay.
         context.read<CartCubit>().clearAvailable();
       }
+      setState(() => _submitState = CheckoutSubmitState.success);
+
       ScaffoldMessenger.of(context)
           .showAppToast(SnackBar(content: Text(l10n.orderPlaced)));
       if (saved.length == 1) {
@@ -891,10 +959,13 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
       } else {
         context.go(AppRoutes.orders);
       }
+    } on TimeoutException {
+      _failSubmit(
+        'Request timed out while placing your order. You can safely tap Confirm & Place Order to retry without duplicate orders.',
+      );
     } catch (e) {
       if (!mounted) return;
-      setState(() => _placing = false);
-      _snack(AppLocalizations.of(context).couldNotPlaceTheOrder('$e'));
+      _failSubmit(AppLocalizations.of(context).couldNotPlaceTheOrder('$e'));
     }
   }
 
@@ -910,128 +981,190 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
 
-    return PopScope(
-      canPop: context.canPop(),
-      onPopInvokedWithResult: (didPop, result) {
-        if (!didPop) {
-          context.go(AppRoutes.cart);
+    return BlocListener<CartCubit, CartState>(
+      listener: (_, _) {
+        if (!_placing) {
+          _checkoutRequestKey = null;
         }
       },
-      child: Scaffold(
-        appBar: AppBar(
-          title: Text(AppLocalizations.of(context).placeOrder),
-          leading: BackButton(
-            onPressed: () {
-              if (context.canPop()) {
-                context.pop();
-              } else {
-                context.go(AppRoutes.cart);
+      child: PopScope(
+        canPop: !_placing && context.canPop(),
+        onPopInvokedWithResult: (didPop, result) {
+          if (_placing || didPop) return;
+          context.go(AppRoutes.cart);
+        },
+        child: Scaffold(
+          appBar: AppBar(
+            title: Text(AppLocalizations.of(context).placeOrder),
+            leading: BackButton(
+              onPressed: _placing
+                  ? null
+                  : () {
+                      if (context.canPop()) {
+                        context.pop();
+                      } else {
+                        context.go(AppRoutes.cart);
+                      }
+                    },
+            ),
+          ),
+          body: BlocBuilder<CartCubit, CartState>(
+            builder: (context, cubitState) {
+              if (_loading) {
+                return const Center(child: CircularProgressIndicator());
               }
+              final cartState = _effectiveCartState(cubitState);
+              if (cartState.items.isEmpty) {
+                return Center(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(Icons.shopping_cart_outlined, size: 56),
+                      AppSpacing.v12,
+                      Text(AppLocalizations.of(context).yourCartIsEmpty),
+                      AppSpacing.v12,
+                      FilledButton(
+                        onPressed: () => context.go(AppRoutes.home),
+                        child: Text(l10n.home),
+                      ),
+                    ],
+                  ),
+                );
+              }
+
+              final companies = _companiesOf(cartState);
+              for (final companyId in companies) {
+                _voucherCtrls.putIfAbsent(companyId, TextEditingController.new);
+              }
+              final bills = _bills(cartState);
+              final profile = _profile;
+
+              final subtotal = bills.values.fold<double>(
+                0,
+                (sum, b) => sum + b.subtotal,
+              );
+              final discount = bills.values.fold<double>(
+                0,
+                (sum, b) => sum + b.discount,
+              );
+              final delivery = bills.values.fold<double>(
+                0,
+                (sum, b) => sum + b.deliveryCharge,
+              );
+              final total = bills.values.fold<double>(
+                0,
+                (sum, b) => sum + b.total,
+              );
+
+              final anyHomeDelivery = companies.any(
+                (id) => _deliveryTypes[id] == DeliveryType.homeDelivery,
+              );
+              final anyUnavailable =
+                  cartState.items.any(
+                    (e) => _unavailable.contains(e.cartKey),
+                  ) ||
+                  _unavailable.isNotEmpty;
+
+              final Widget content;
+              if (context.screenWidth >= 1024) {
+                content = _buildDesktopLayout(
+                  context: context,
+                  cartState: cartState,
+                  companies: companies,
+                  bills: bills,
+                  profile: profile,
+                  subtotal: subtotal,
+                  discount: discount,
+                  delivery: delivery,
+                  total: total,
+                  anyHomeDelivery: anyHomeDelivery,
+                  anyUnavailable: anyUnavailable,
+                  l10n: l10n,
+                );
+              } else if (context.screenWidth >= 600) {
+                content = _buildTabletLayout(
+                  context: context,
+                  cartState: cartState,
+                  companies: companies,
+                  bills: bills,
+                  profile: profile,
+                  subtotal: subtotal,
+                  discount: discount,
+                  delivery: delivery,
+                  total: total,
+                  anyHomeDelivery: anyHomeDelivery,
+                  anyUnavailable: anyUnavailable,
+                  l10n: l10n,
+                );
+              } else {
+                content = _buildMobileLayout(
+                  context: context,
+                  cartState: cartState,
+                  companies: companies,
+                  bills: bills,
+                  profile: profile,
+                  subtotal: subtotal,
+                  discount: discount,
+                  delivery: delivery,
+                  total: total,
+                  anyHomeDelivery: anyHomeDelivery,
+                  anyUnavailable: anyUnavailable,
+                  l10n: l10n,
+                );
+              }
+
+              return Stack(
+                children: [
+                  AbsorbPointer(absorbing: _placing, child: content),
+                  if (_placing)
+                    Positioned.fill(
+                      key: const Key('checkout-loading-overlay'),
+                      child: ColoredBox(
+                        color: AppColors.black.withValues(alpha: 0.32),
+                        child: Center(
+                          child: Card(
+                            elevation: 6,
+                            margin: const EdgeInsets.symmetric(horizontal: 32),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(16),
+                            ),
+                            child: const Padding(
+                              padding: EdgeInsets.symmetric(
+                                horizontal: 28,
+                                vertical: 24,
+                              ),
+                              child: Column(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  CircularProgressIndicator(),
+                                  AppSpacing.v16,
+                                  Text(
+                                    'Placing your order...',
+                                    style: TextStyle(
+                                      fontSize: 16,
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
+                                  AppSpacing.v6,
+                                  Text(
+                                    'Please wait while we confirm your items.',
+                                    textAlign: TextAlign.center,
+                                    style: TextStyle(
+                                      fontSize: 12.5,
+                                      color: AppColors.slate500,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                ],
+              );
             },
           ),
-        ),
-        body: BlocBuilder<CartCubit, CartState>(
-          builder: (context, cubitState) {
-            if (_loading) {
-              return const Center(child: CircularProgressIndicator());
-            }
-            final cartState = _effectiveCartState(cubitState);
-            if (cartState.items.isEmpty) {
-              return Center(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const Icon(Icons.shopping_cart_outlined, size: 56),
-                    AppSpacing.v12,
-                    Text(AppLocalizations.of(context).yourCartIsEmpty),
-                    AppSpacing.v12,
-                    FilledButton(
-                      onPressed: () => context.go(AppRoutes.home),
-                      child: Text(l10n.home),
-                    ),
-                  ],
-                ),
-              );
-            }
-
-            final companies = _companiesOf(cartState);
-            for (final companyId in companies) {
-              _voucherCtrls.putIfAbsent(companyId, TextEditingController.new);
-            }
-            final bills = _bills(cartState);
-            final profile = _profile;
-
-            final subtotal = bills.values.fold<double>(
-              0,
-              (sum, b) => sum + b.subtotal,
-            );
-            final discount = bills.values.fold<double>(
-              0,
-              (sum, b) => sum + b.discount,
-            );
-            final delivery = bills.values.fold<double>(
-              0,
-              (sum, b) => sum + b.deliveryCharge,
-            );
-            final total = bills.values.fold<double>(
-              0,
-              (sum, b) => sum + b.total,
-            );
-
-            final anyHomeDelivery = companies.any(
-              (id) => _deliveryTypes[id] == DeliveryType.homeDelivery,
-            );
-            final anyUnavailable =
-                cartState.items.any((e) => _unavailable.contains(e.cartKey)) ||
-                _unavailable.isNotEmpty;
-
-            if (context.screenWidth >= 1024) {
-              return _buildDesktopLayout(
-                context: context,
-                cartState: cartState,
-                companies: companies,
-                bills: bills,
-                profile: profile,
-                subtotal: subtotal,
-                discount: discount,
-                delivery: delivery,
-                total: total,
-                anyHomeDelivery: anyHomeDelivery,
-                anyUnavailable: anyUnavailable,
-                l10n: l10n,
-              );
-            } else if (context.screenWidth >= 600) {
-              return _buildTabletLayout(
-                context: context,
-                cartState: cartState,
-                companies: companies,
-                bills: bills,
-                profile: profile,
-                subtotal: subtotal,
-                discount: discount,
-                delivery: delivery,
-                total: total,
-                anyHomeDelivery: anyHomeDelivery,
-                anyUnavailable: anyUnavailable,
-                l10n: l10n,
-              );
-            }
-
-            return _buildMobileLayout(
-              context: context,
-              cartState: cartState,
-              companies: companies,
-              bills: bills,
-              profile: profile,
-              subtotal: subtotal,
-              discount: discount,
-              delivery: delivery,
-              total: total,
-              anyHomeDelivery: anyHomeDelivery,
-              anyUnavailable: anyUnavailable,
-              l10n: l10n,
-            );
-          },
         ),
       ),
     );
@@ -1134,7 +1267,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
               child: Row(
                 children: [
                   InkWell(
-                    onTap: () => context.go(AppRoutes.home),
+                    onTap: _placing ? null : () => context.go(AppRoutes.home),
                     child: Text(
                       l10n.home,
                       style: TextStyle(
@@ -1152,7 +1285,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                   ),
                   AppSpacing.h8,
                   InkWell(
-                    onTap: () => context.go(AppRoutes.cart),
+                    onTap: _placing ? null : () => context.go(AppRoutes.cart),
                     child: Text(
                       AppLocalizations.of(context).cart,
                       style: TextStyle(
@@ -1248,6 +1381,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                         AddressSelector(
                           addresses: _addresses,
                           selectedAddressId: _selectedAddressId,
+                          enabled: !_placing,
                           onSelected: (address) {
                             setState(() => _selectedAddressId = address.id);
                             _lookupDelivery(companies);
@@ -1285,6 +1419,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                               cartState.byCompany[companyId] ??
                               const <CartItem>[],
                           bill: bills[companyId],
+                          enabled: !_placing,
                           deliveryDetails: _storeDeliveryDetails(
                             companyId,
                             bills[companyId],
@@ -1387,45 +1522,14 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                                 formatCurrency(total),
                                 bold: true,
                               ),
+                              _buildSubmitErrorBanner(context),
                               AppSpacing.v22,
-                              SizedBox(
-                                width: double.infinity,
+                              _buildPlaceOrderButton(
+                                context,
+                                cartState,
+                                total,
                                 height: 48,
-                                child: FilledButton(
-                                  key: const Key('checkout-place-order-button'),
-                                  onPressed: _placing
-                                      ? null
-                                      : () => _placeOrder(cartState),
-                                  style: FilledButton.styleFrom(
-                                    shape: RoundedRectangleBorder(
-                                      borderRadius: BorderRadius.circular(12),
-                                    ),
-                                  ),
-                                  child: _placing
-                                      ? const SizedBox(
-                                          height: 20,
-                                          width: 20,
-                                          child: CircularProgressIndicator(
-                                            strokeWidth: 2.5,
-                                            color: AppColors.white,
-                                          ),
-                                        )
-                                      : Text(
-                                          _isDirectBuy
-                                              ? AppLocalizations.of(context)
-                                                    .placeDirectOrder(
-                                                      formatCurrency(total),
-                                                    )
-                                              : AppLocalizations.of(context)
-                                                    .confirmPlaceOrder(
-                                                      formatCurrency(total),
-                                                    ),
-                                          style: const TextStyle(
-                                            fontSize: 15,
-                                            fontWeight: FontWeight.bold,
-                                          ),
-                                        ),
-                                ),
+                                fontSize: 15,
                               ),
                               AppSpacing.v20,
                               _buildTrustBadges(context),
@@ -1471,7 +1575,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
               child: Row(
                 children: [
                   InkWell(
-                    onTap: () => context.go(AppRoutes.home),
+                    onTap: _placing ? null : () => context.go(AppRoutes.home),
                     child: Text(
                       l10n.home,
                       style: TextStyle(
@@ -1489,7 +1593,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                   ),
                   AppSpacing.h8,
                   InkWell(
-                    onTap: () => context.go(AppRoutes.cart),
+                    onTap: _placing ? null : () => context.go(AppRoutes.cart),
                     child: Text(
                       AppLocalizations.of(context).cart,
                       style: TextStyle(
@@ -1575,6 +1679,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
               AddressSelector(
                 addresses: _addresses,
                 selectedAddressId: _selectedAddressId,
+                enabled: !_placing,
                 onSelected: (address) {
                   setState(() => _selectedAddressId = address.id);
                   _lookupDelivery(companies);
@@ -1608,6 +1713,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                 company: _companies[companyId],
                 items: cartState.byCompany[companyId] ?? const <CartItem>[],
                 bill: bills[companyId],
+                enabled: !_placing,
                 deliveryDetails: _storeDeliveryDetails(
                   companyId,
                   bills[companyId],
@@ -1692,44 +1798,14 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                       formatCurrency(total),
                       bold: true,
                     ),
+                    _buildSubmitErrorBanner(context),
                     AppSpacing.v20,
-                    SizedBox(
-                      width: double.infinity,
+                    _buildPlaceOrderButton(
+                      context,
+                      cartState,
+                      total,
                       height: 48,
-                      child: FilledButton(
-                        key: const Key('checkout-place-order-button'),
-                        onPressed: _placing
-                            ? null
-                            : () => _placeOrder(cartState),
-                        style: FilledButton.styleFrom(
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(12),
-                          ),
-                        ),
-                        child: _placing
-                            ? const SizedBox(
-                                height: 20,
-                                width: 20,
-                                child: CircularProgressIndicator(
-                                  strokeWidth: 2.5,
-                                  color: AppColors.white,
-                                ),
-                              )
-                            : Text(
-                                _isDirectBuy
-                                    ? AppLocalizations.of(
-                                        context,
-                                      ).placeDirectOrder(formatCurrency(total))
-                                    : AppLocalizations.of(context)
-                                          .confirmPlaceOrder(
-                                            formatCurrency(total),
-                                          ),
-                                style: const TextStyle(
-                                  fontSize: 15,
-                                  fontWeight: FontWeight.bold,
-                                ),
-                              ),
-                      ),
+                      fontSize: 15,
                     ),
                     AppSpacing.v16,
                     _buildTrustBadges(context),
@@ -1780,6 +1856,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
               AddressSelector(
                 addresses: _addresses,
                 selectedAddressId: _selectedAddressId,
+                enabled: !_placing,
                 onSelected: (address) {
                   setState(() => _selectedAddressId = address.id);
                   _lookupDelivery(companies);
@@ -1806,6 +1883,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                 company: _companies[companyId],
                 items: cartState.byCompany[companyId] ?? const <CartItem>[],
                 bill: bills[companyId],
+                enabled: !_placing,
                 deliveryDetails: _storeDeliveryDetails(
                   companyId,
                   bills[companyId],
@@ -1869,23 +1947,14 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
             ),
             AppSpacing.v14,
             _buildPaymentNoticeCard(context),
+            _buildSubmitErrorBanner(context),
             AppSpacing.v20,
-            FilledButton(
-              key: const Key('checkout-place-order-button'),
-              onPressed: _placing ? null : () => _placeOrder(cartState),
-              child: _placing
-                  ? const SizedBox(
-                      height: 18,
-                      width: 18,
-                      child: CircularProgressIndicator(strokeWidth: 2),
-                    )
-                  : Text(
-                      _isDirectBuy
-                          ? AppLocalizations.of(context)
-                                .placeDirectOrder(formatCurrency(total))
-                          : AppLocalizations.of(context)
-                                .confirmPlaceOrder(formatCurrency(total)),
-                    ),
+            _buildPlaceOrderButton(
+              context,
+              cartState,
+              total,
+              height: 46,
+              fontSize: 14.5,
             ),
             AppSpacing.v24,
           ],
@@ -2020,6 +2089,103 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
     );
   }
 
+  Widget _buildSubmitErrorBanner(BuildContext context) {
+    if (_submitState != CheckoutSubmitState.error || _submitError == null) {
+      return const SizedBox.shrink();
+    }
+    final errColor = Theme.of(context).colorScheme.error;
+    return Padding(
+      padding: const EdgeInsets.only(top: 12),
+      child: Container(
+        key: const Key('checkout-error-banner'),
+        width: double.infinity,
+        padding: const EdgeInsets.all(10),
+        decoration: BoxDecoration(
+          color: errColor.withValues(alpha: 0.08),
+          borderRadius: BorderRadius.circular(10),
+          border: Border.all(color: errColor.withValues(alpha: 0.3)),
+        ),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Icon(Icons.error_outline, size: 18, color: errColor),
+            AppSpacing.h8,
+            Expanded(
+              child: Text(
+                _submitError!,
+                style: TextStyle(
+                  fontSize: 12.5,
+                  color: errColor,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildPlaceOrderButton(
+    BuildContext context,
+    CartState cartState,
+    double total, {
+    required double height,
+    required double fontSize,
+  }) {
+    return SizedBox(
+      width: double.infinity,
+      height: height,
+      child: FilledButton(
+        key: const Key('checkout-place-order-button'),
+        onPressed: _placing ? null : () => _placeOrder(cartState),
+        style: FilledButton.styleFrom(
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12),
+          ),
+        ),
+        child: _placing
+            ? Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const SizedBox(
+                    height: 18,
+                    width: 18,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2.2,
+                      color: AppColors.white,
+                    ),
+                  ),
+                  AppSpacing.h10,
+                  Flexible(
+                    child: Text(
+                      'Placing your order...',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: fontSize,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                ],
+              )
+            : Text(
+                _isDirectBuy
+                    ? AppLocalizations.of(context)
+                          .placeDirectOrder(formatCurrency(total))
+                    : AppLocalizations.of(context)
+                          .confirmPlaceOrder(formatCurrency(total)),
+                style: TextStyle(
+                  fontSize: fontSize,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+      ),
+    );
+  }
+
   Widget _summaryRow(
     String label,
     String value, {
@@ -2073,6 +2239,7 @@ class _StoreCheckoutCard extends StatelessWidget {
   final OrderBill? bill;
   final String deliveryType;
   final ValueChanged<String> onDeliveryTypeChanged;
+  final bool enabled;
   final Set<String> unavailableKeys;
   final TextEditingController voucherCtrl;
   final String? voucherError;
@@ -2091,6 +2258,7 @@ class _StoreCheckoutCard extends StatelessWidget {
     required this.bill,
     required this.deliveryType,
     required this.onDeliveryTypeChanged,
+    this.enabled = true,
     required this.unavailableKeys,
     required this.voucherCtrl,
     required this.onApply,
@@ -2128,27 +2296,62 @@ class _StoreCheckoutCard extends StatelessWidget {
             Row(
               children: [
                 Container(
-                  padding: const EdgeInsets.all(6),
+                  width: 34,
+                  height: 34,
                   decoration: BoxDecoration(
                     color: theme.colorScheme.primary.withValues(alpha: 0.1),
                     borderRadius: BorderRadius.circular(8),
+                    border: Border.all(
+                      color: theme.colorScheme.outlineVariant.withValues(
+                        alpha: 0.5,
+                      ),
+                    ),
                   ),
-                  child: Icon(
-                    Icons.storefront,
-                    size: 18,
-                    color: theme.colorScheme.primary,
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(7),
+                    child: (company?.logoUrl.trim().isNotEmpty ?? false)
+                        ? Image.network(
+                            company!.logoUrl.trim(),
+                            width: 34,
+                            height: 34,
+                            fit: BoxFit.cover,
+                            errorBuilder: (_, _, _) => Icon(
+                              Icons.storefront,
+                              size: 18,
+                              color: theme.colorScheme.primary,
+                            ),
+                          )
+                        : Icon(
+                            Icons.storefront,
+                            size: 18,
+                            color: theme.colorScheme.primary,
+                          ),
                   ),
                 ),
                 AppSpacing.h10,
                 Expanded(
-                  child: Text(
-                    storeName,
-                    key: Key('checkout-store-name-$companyId'),
-                    style: TextStyle(
-                      fontWeight: FontWeight.bold,
-                      fontSize: isDesktop ? 16 : 14,
-                    ),
-                    overflow: TextOverflow.ellipsis,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        storeName,
+                        key: Key('checkout-store-name-$companyId'),
+                        style: TextStyle(
+                          fontWeight: FontWeight.bold,
+                          fontSize: isDesktop ? 16 : 14,
+                        ),
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      Text(
+                        '${items.length} ${items.length == 1 ? 'item' : 'items'}',
+                        style: TextStyle(
+                          fontSize: 11.5,
+                          color: theme.colorScheme.onSurface.withValues(
+                            alpha: 0.6,
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
                 ),
               ],
@@ -2161,6 +2364,7 @@ class _StoreCheckoutCard extends StatelessWidget {
             DeliveryTypeSelector(
               company: company,
               value: deliveryType,
+              enabled: enabled,
               onChanged: onDeliveryTypeChanged,
             ),
             if (isHome &&
@@ -2226,6 +2430,7 @@ class _StoreCheckoutCard extends StatelessWidget {
                   child: TextField(
                     key: Key('checkout-voucher-field-$companyId'),
                     controller: voucherCtrl,
+                    enabled: enabled,
                     textCapitalization: TextCapitalization.characters,
                     decoration: InputDecoration(
                       labelText: applyLabel,
@@ -2238,7 +2443,7 @@ class _StoreCheckoutCard extends StatelessWidget {
                 AppSpacing.h8,
                 FilledButton.tonal(
                   key: Key('checkout-apply-$companyId'),
-                  onPressed: onApply,
+                  onPressed: enabled ? onApply : null,
                   child: Text(AppLocalizations.of(context).apply),
                 ),
               ],
@@ -2252,7 +2457,7 @@ class _StoreCheckoutCard extends StatelessWidget {
                   '− ${formatCurrency(resolvedBill.discount)}',
                 ),
                 deleteIcon: const Icon(Icons.close, size: 16),
-                onDeleted: onRemove,
+                onDeleted: enabled ? onRemove : null,
                 backgroundColor: AppColors.green.withValues(alpha: 0.12),
               ),
             ],
@@ -2286,19 +2491,26 @@ class _StoreCheckoutCard extends StatelessWidget {
     );
   }
 
-  /// One order line: image, name, variant label ("500g × 2") and price.
+  /// One order line: image, name, variant/unit label, unit price, discount,
+  /// add-ons, and line subtotal.
   Widget _itemRow(BuildContext context, CartItem item) {
     final unavailable = unavailableKeys.contains(item.cartKey);
     final isDesktop = context.screenWidth >= 600;
-    final imageSize = isDesktop ? 56.0 : 36.0;
+    final imageSize = isDesktop ? 56.0 : 42.0;
     final label = item.variantLabel.isNotEmpty
         ? '${item.variantLabel} × ${item.qty}'
-        : '× ${item.qty}';
+        : (item.product.unitType.isNotEmpty && !item.isMeasuredLine
+              ? '${item.qty} ${item.formattedUnitType}'
+              : '× ${item.qty}');
+    final unitSuffix = item.unitPriceLine == 'each'
+        ? '/ ${item.formattedUnitType}'
+        : item.unitPriceLine;
+    final hasDiscount = item.lineDiscount > 0.009;
 
     return Padding(
-      padding: EdgeInsets.symmetric(vertical: isDesktop ? 6 : 4),
+      padding: EdgeInsets.symmetric(vertical: isDesktop ? 6 : 5),
       child: Row(
-        crossAxisAlignment: CrossAxisAlignment.center,
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           ClipRRect(
             borderRadius: BorderRadius.circular(8),
@@ -2328,13 +2540,16 @@ class _StoreCheckoutCard extends StatelessWidget {
                 Text(
                   item.product.name,
                   style: TextStyle(
-                    fontSize: isDesktop ? 15 : 13,
-                    fontWeight: isDesktop ? FontWeight.w600 : FontWeight.normal,
+                    fontSize: isDesktop ? 15 : 13.5,
+                    fontWeight: FontWeight.w600,
                     decoration: unavailable ? TextDecoration.lineThrough : null,
                   ),
                 ),
-                AppSpacing.v2,
-                Row(
+                AppSpacing.v3,
+                Wrap(
+                  spacing: 6,
+                  runSpacing: 4,
+                  crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
                     Container(
                       key: Key('checkout-item-variant-${item.cartKey}'),
@@ -2359,24 +2574,40 @@ class _StoreCheckoutCard extends StatelessWidget {
                         ),
                       ),
                     ),
-                    if (isDesktop && item.qty > 1) ...[
-                      AppSpacing.h8,
-                      Text(
-                        AppLocalizations.of(context).priceEachSuffix(
-                          formatCurrency(item.unitPriceWithAddOns),
+                    Text(
+                      '${formatCurrency(item.effectivePrice)} $unitSuffix',
+                      key: Key('checkout-item-unit-price-${item.cartKey}'),
+                      style: TextStyle(
+                        fontSize: isDesktop ? 12 : 11.5,
+                        color: Theme.of(context).colorScheme.onSurface
+                            .withValues(alpha: 0.6),
+                      ),
+                    ),
+                    if (hasDiscount)
+                      Container(
+                        key: Key('checkout-item-discount-${item.cartKey}'),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 6,
+                          vertical: 1.5,
                         ),
-                        style: TextStyle(
-                          fontSize: 12,
-                          color: Theme.of(context).colorScheme.onSurface
-                              .withValues(alpha: 0.55),
+                        decoration: BoxDecoration(
+                          color: AppColors.green.withValues(alpha: 0.12),
+                          borderRadius: BorderRadius.circular(4),
+                        ),
+                        child: Text(
+                          'Save ${formatCurrency(item.lineDiscount)}',
+                          style: TextStyle(
+                            fontSize: 10.5,
+                            fontWeight: FontWeight.w700,
+                            color: AppColors.green.shade800,
+                          ),
                         ),
                       ),
-                    ],
                   ],
                 ),
                 if (item.addOns.isNotEmpty)
                   Padding(
-                    padding: const EdgeInsets.only(top: 2),
+                    padding: const EdgeInsets.only(top: 3),
                     child: AddOnLines(addOns: item.addOns),
                   ),
                 if (unavailable)
@@ -2395,12 +2626,28 @@ class _StoreCheckoutCard extends StatelessWidget {
             ),
           ),
           AppSpacing.h12,
-          Text(
-            formatCurrency(item.lineTotal),
-            style: TextStyle(
-              fontSize: isDesktop ? 15 : 13,
-              fontWeight: FontWeight.bold,
-            ),
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              Text(
+                formatCurrency(item.lineTotal),
+                key: Key('checkout-item-total-${item.cartKey}'),
+                style: TextStyle(
+                  fontSize: isDesktop ? 15 : 13.5,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+              if (hasDiscount)
+                Text(
+                  formatCurrency(item.lineMrpTotal),
+                  style: TextStyle(
+                    fontSize: 11,
+                    decoration: TextDecoration.lineThrough,
+                    color: Theme.of(context).colorScheme.onSurface
+                        .withValues(alpha: 0.45),
+                  ),
+                ),
+            ],
           ),
         ],
       ),

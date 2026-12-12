@@ -7,7 +7,9 @@ DEVICE  ?=
 D       := $(if $(DEVICE),-d $(DEVICE),)
 
 .PHONY: help setup get l10n run run-uat run-prod run-mock web format format-check analyze test coverage check clean \
-        build-apk build-appbundle build-web functions-install functions-deploy rules-deploy
+        build-apk build-apk-uat build-apk-prod build-appbundle build-aab-uat build-aab-prod \
+        build-web build-web-uat build-web-prod build-ios-uat build-ios-prod \
+        functions-install functions-deploy rules-deploy
 
 help: ## Show this help
 	@awk 'BEGIN {FS = ":.*##"} /^[a-zA-Z_-]+:.*##/ {printf "  \033[36m%-18s\033[0m %s\n", $$1, $$2}' $(MAKEFILE_LIST)
@@ -56,14 +58,38 @@ clean: ## Remove build artifacts and re-fetch packages
 	$(FLUTTER) clean
 	$(FLUTTER) pub get
 
-build-apk: ## Build release APK
-	$(FLUTTER) build apk --release
+build-apk: ## Build release APK (default UAT)
+	$(FLUTTER) build apk --release --flavor uat -t lib/main_uat.dart --obfuscate --split-debug-info=build/debug-info/android-uat
 
-build-appbundle: ## Build release Android App Bundle
-	$(FLUTTER) build appbundle --release
+build-apk-uat: ## Build obfuscated UAT release APK
+	$(FLUTTER) build apk --release --flavor uat -t lib/main_uat.dart --obfuscate --split-debug-info=build/debug-info/android-uat
 
-build-web: ## Build release web bundle
-	$(FLUTTER) build web --release
+build-apk-prod: ## Build obfuscated PROD release APK
+	$(FLUTTER) build apk --release --flavor prod -t lib/main_prod.dart --obfuscate --split-debug-info=build/debug-info/android-prod
+
+build-appbundle: ## Build release Android App Bundle (default UAT)
+	$(FLUTTER) build appbundle --release --flavor uat -t lib/main_uat.dart --obfuscate --split-debug-info=build/debug-info/android-uat
+
+build-aab-uat: ## Build obfuscated UAT release App Bundle
+	$(FLUTTER) build appbundle --release --flavor uat -t lib/main_uat.dart --obfuscate --split-debug-info=build/debug-info/android-uat
+
+build-aab-prod: ## Build obfuscated PROD release App Bundle
+	$(FLUTTER) build appbundle --release --flavor prod -t lib/main_prod.dart --obfuscate --split-debug-info=build/debug-info/android-prod
+
+build-web: ## Build release web bundle (default UAT, no source maps)
+	$(FLUTTER) build web --release -t lib/main_uat.dart --no-source-maps
+
+build-web-uat: ## Build UAT release web bundle (no source maps)
+	$(FLUTTER) build web --release -t lib/main_uat.dart --no-source-maps
+
+build-web-prod: ## Build PROD release web bundle (no source maps)
+	$(FLUTTER) build web --release -t lib/main_prod.dart --no-source-maps
+
+build-ios-uat: ## Build obfuscated UAT release iOS IPA
+	$(FLUTTER) build ipa --release --flavor uat -t lib/main_uat.dart --obfuscate --split-debug-info=build/debug-info/ios-uat
+
+build-ios-prod: ## Build obfuscated PROD release iOS IPA
+	$(FLUTTER) build ipa --release --flavor prod -t lib/main_prod.dart --obfuscate --split-debug-info=build/debug-info/ios-prod
 
 functions-install: ## Install Cloud Functions dependencies
 	cd functions && npm install

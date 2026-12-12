@@ -2,11 +2,14 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:myshop/core/database/mock_app_repository.dart';
+import 'package:myshop/core/domain/category_limits.dart';
 import 'package:myshop/core/domain/subscription_plans.dart';
 import 'package:myshop/core/models/app_user.dart';
 import 'package:myshop/core/models/category.dart';
 import 'package:myshop/core/models/company.dart';
 import 'package:myshop/core/models/product.dart';
+import 'package:myshop/features/admin/categories/admin_add_category_screen.dart';
+import 'package:myshop/features/admin/categories/admin_categories_screen.dart';
 import 'package:myshop/features/admin/subscription/admin_subscription_screen.dart';
 
 import '../helpers/test_harness.dart';
@@ -23,12 +26,18 @@ const _admin = AppUser(
 void main() {
   group('SubscriptionPlan', () {
     test('the three plans and their limits', () {
-      expect(SubscriptionPlan.basic.maxProducts, 50);
-      expect(SubscriptionPlan.golden.maxProducts, 80);
-      expect(SubscriptionPlan.diamond.maxProducts, 120);
-      expect(SubscriptionPlan.basic.maxCategories, 4);
-      expect(SubscriptionPlan.golden.maxCategories, 5);
-      expect(SubscriptionPlan.diamond.maxCategories, 7);
+      expect(SubscriptionPlan.basic.maxProducts, 30);
+      expect(SubscriptionPlan.golden.maxProducts, 40);
+      expect(SubscriptionPlan.diamond.maxProducts, 60);
+      expect(SubscriptionPlan.basic.extraUnpublishedProducts, 5);
+      expect(SubscriptionPlan.golden.extraUnpublishedProducts, 5);
+      expect(SubscriptionPlan.diamond.extraUnpublishedProducts, 5);
+      expect(SubscriptionPlan.basic.totalProducts, 35);
+      expect(SubscriptionPlan.golden.totalProducts, 45);
+      expect(SubscriptionPlan.diamond.totalProducts, 65);
+      expect(SubscriptionPlan.basic.maxCategories, 3);
+      expect(SubscriptionPlan.golden.maxCategories, 4);
+      expect(SubscriptionPlan.diamond.maxCategories, 5);
     });
 
     test('read from the stored value, any case; unknown is null', () {
@@ -39,12 +48,13 @@ void main() {
     });
 
     test('a plain max_products number maps to the matching plan', () {
-      expect(SubscriptionPlan.matchingMaxProducts(50), SubscriptionPlan.basic);
+      expect(SubscriptionPlan.matchingMaxProducts(30), SubscriptionPlan.basic);
+      expect(SubscriptionPlan.matchingMaxProducts(40), SubscriptionPlan.golden);
       expect(
-        SubscriptionPlan.matchingMaxProducts(120),
+        SubscriptionPlan.matchingMaxProducts(60),
         SubscriptionPlan.diamond,
       );
-      expect(SubscriptionPlan.matchingMaxProducts(70), isNull);
+      expect(SubscriptionPlan.matchingMaxProducts(50), isNull);
     });
 
     test('upgrades are the bigger plans only', () {
@@ -62,21 +72,32 @@ void main() {
   });
 
   group('Company limit follows its plan', () {
-    test('plan decides max_products, whatever max_products says', () {
-      final c = Company.fromMap('c', {
-        'name': 'x',
-        'plan': 'golden',
-        'max_products': 5,
-      });
-      expect(c.plan, SubscriptionPlan.golden);
-      expect(c.maxProducts, 80);
-    });
+    test(
+      'plan decides max_products and max_categories, whatever overrides say',
+      () {
+        final c = Company.fromMap('c', {
+          'name': 'x',
+          'plan': 'golden',
+          'max_products': 5,
+          'max_categories': 9,
+        });
+        expect(c.plan, SubscriptionPlan.golden);
+        expect(c.maxProducts, 40);
+        expect(c.maxCategories, 4);
+        expect(c.effectiveMaxCategories, 4);
+      },
+    );
     test('no plan: max_products is used; neither: no limit', () {
       expect(
-        Company.fromMap('c', {'name': 'x', 'max_products': 50}).maxProducts,
-        50,
+        Company.fromMap('c', {'name': 'x', 'max_products': 30}).maxProducts,
+        30,
+      );
+      expect(
+        Company.fromMap('c', {'name': 'x', 'max_products': 30}).maxCategories,
+        3,
       );
       expect(Company.fromMap('c', {'name': 'x'}).maxProducts, isNull);
+      expect(Company.fromMap('c', {'name': 'x'}).maxCategories, isNull);
     });
     test('the app never writes plan back', () {
       const c = Company(
@@ -124,7 +145,7 @@ void main() {
       name: 'Sub Shop',
       slug: 'sub',
       plan: SubscriptionPlan.golden,
-      maxProducts: 80,
+      maxProducts: 40,
     );
 
     testWidgets('shows all three plans with their limits', (tester) async {
@@ -135,21 +156,31 @@ void main() {
       expect(find.text('Basic'), findsWidgets);
       expect(find.text('Golden'), findsWidgets);
       expect(find.text('Diamond'), findsWidgets);
-      expect(find.text('Publish up to 50 products'), findsOneWidget);
-      expect(find.text('Publish up to 80 products'), findsOneWidget);
-      expect(find.text('Publish up to 120 products'), findsOneWidget);
+      expect(find.text('Publish up to 30 products'), findsOneWidget);
+      expect(find.text('Publish up to 40 products'), findsOneWidget);
+      expect(find.text('Publish up to 60 products'), findsOneWidget);
+      expect(find.text('Up to 3 categories'), findsOneWidget);
       expect(find.text('Up to 4 categories'), findsOneWidget);
       expect(find.text('Up to 5 categories'), findsOneWidget);
-      expect(find.text('Up to 7 categories'), findsOneWidget);
-      // +20% in total, rounded down: 60 / 96 / 144.
+      // Fixed +5 extra unpublished allowance on every plan: 35 / 45 / 65.
       expect(
         find.text(
-          'Keep up to 60 products in total (extra ones stay unpublished)',
+          'Keep up to 35 products in total (5 extra products can remain unpublished)',
         ),
         findsOneWidget,
       );
-      expect(find.textContaining('up to 96 products'), findsOneWidget);
-      expect(find.textContaining('up to 144 products'), findsOneWidget);
+      expect(
+        find.text(
+          'Keep up to 45 products in total (5 extra products can remain unpublished)',
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.text(
+          'Keep up to 65 products in total (5 extra products can remain unpublished)',
+        ),
+        findsOneWidget,
+      );
       expect(find.byKey(const Key('plan-popular')), findsOneWidget);
     });
 
@@ -178,7 +209,7 @@ void main() {
           id: 'c_sub',
           name: 'Sub Shop',
           slug: 's',
-          maxProducts: 50,
+          maxProducts: 30,
         ),
       );
       expect(
@@ -227,15 +258,72 @@ void main() {
       await repo.saveCategory(
         const Category(id: 'k1', companyId: 'c_sub', name: 'K'),
       );
-      final inShop = (await repo.categories(companyId: 'c_sub').first).length;
       await open(tester, golden);
       Finder meter(String key, String text) =>
           find.descendant(of: find.byKey(Key(key)), matching: find.text(text));
-      expect(meter('subscription-published', '1 / 80'), findsOneWidget);
-      expect(meter('subscription-total', '2 / 96'), findsOneWidget);
-      expect(meter('subscription-categories', '$inShop / 5'), findsOneWidget);
-      expect(inShop, greaterThanOrEqualTo(1));
+      expect(meter('subscription-published', '1 / 40'), findsOneWidget);
+      expect(meter('subscription-total', '2 / 45'), findsOneWidget);
+      expect(meter('subscription-categories', '1 / 4'), findsOneWidget);
     });
+
+    testWidgets(
+      'upgrading Basic to Golden preserves unpublished products and categories',
+      (tester) async {
+        const basic = Company(
+          id: 'c_sub',
+          name: 'Sub Shop',
+          slug: 'sub',
+          plan: SubscriptionPlan.basic,
+          maxProducts: 30,
+        );
+        await repo.createCompany(basic);
+        for (var i = 0; i < 30; i++) {
+          await repo.saveProduct(
+            Product(id: 'bp$i', companyId: 'c_sub', name: 'Pub $i', amount: 10),
+          );
+        }
+        for (var i = 0; i < 3; i++) {
+          await repo.saveProduct(
+            Product(
+              id: 'bu$i',
+              companyId: 'c_sub',
+              name: 'Unpub $i',
+              amount: 10,
+              isPublished: false,
+            ),
+          );
+          await repo.saveCategory(
+            Category(id: 'bc$i', companyId: 'c_sub', name: 'Cat $i'),
+          );
+        }
+
+        await open(tester, basic);
+        Finder meter(String key, String text) => find.descendant(
+          of: find.byKey(Key(key)),
+          matching: find.text(text),
+        );
+        expect(meter('subscription-published', '30 / 30'), findsOneWidget);
+        expect(meter('subscription-total', '33 / 35'), findsOneWidget);
+        expect(meter('subscription-categories', '3 / 3'), findsOneWidget);
+
+        // Simulate platform upgrading the company to Golden.
+        await repo.createCompany(
+          basic.copyWith(plan: SubscriptionPlan.golden, maxProducts: 40),
+        );
+        await open(
+          tester,
+          basic.copyWith(plan: SubscriptionPlan.golden, maxProducts: 40),
+        );
+        expect(meter('subscription-published', '30 / 40'), findsOneWidget);
+        expect(meter('subscription-total', '33 / 45'), findsOneWidget);
+        expect(meter('subscription-categories', '3 / 4'), findsOneWidget);
+
+        // Unpublished products remain unpublished after plan upgrade.
+        for (var i = 0; i < 3; i++) {
+          expect((await repo.product('bu$i'))!.isPublished, isFalse);
+        }
+      },
+    );
 
     testWidgets('contact card names Ayush Patel and his email', (tester) async {
       await open(tester, golden);
@@ -315,5 +403,161 @@ void main() {
       await open(tester, golden);
       expect(tester.takeException(), isNull);
     });
+  });
+
+  group('Category Limits (Basic 3, Golden 4, Diamond 5)', () {
+    late MockAppRepository repo;
+
+    setUp(() async {
+      TestHarness.setupPlatformChannels();
+      repo = TestHarness.useMockRepository();
+    });
+
+    tearDown(TestHarness.signOut);
+
+    test('CategoryLimits pure rules allow edits and enforce caps', () {
+      const limit = CategoryLimits(3);
+      expect(limit.canSave(isNew: true, otherTotal: 2), isTrue);
+      expect(limit.canSave(isNew: true, otherTotal: 3), isFalse);
+      expect(limit.canSave(isNew: false, otherTotal: 3), isTrue);
+      expect(
+        const CategoryLimits(null).canSave(isNew: true, otherTotal: 99),
+        isTrue,
+      );
+    });
+
+    for (final entry in {
+      SubscriptionPlan.basic: 3,
+      SubscriptionPlan.golden: 4,
+      SubscriptionPlan.diamond: 5,
+    }.entries) {
+      test('${entry.key.id} enforces max ${entry.value} categories', () async {
+        await repo.createCompany(
+          Company(
+            id: 'c_cat_${entry.key.id}',
+            name: 'Shop',
+            slug: 'shop',
+            plan: entry.key,
+          ),
+        );
+        for (var i = 0; i < entry.value; i++) {
+          await repo.saveCategory(
+            Category(
+              id: 'cat_$i',
+              companyId: 'c_cat_${entry.key.id}',
+              name: 'Cat $i',
+            ),
+          );
+        }
+        expect(await repo.categoryCount('c_cat_${entry.key.id}'), entry.value);
+
+        // Editing an existing category does not consume a new slot.
+        await repo.saveCategory(
+          Category(
+            id: 'cat_0',
+            companyId: 'c_cat_${entry.key.id}',
+            name: 'Renamed Cat 0',
+          ),
+        );
+        expect(await repo.categoryCount('c_cat_${entry.key.id}'), entry.value);
+
+        // Creating one beyond the limit is blocked.
+        await expectLater(
+          repo.saveCategory(
+            Category(
+              id: '',
+              companyId: 'c_cat_${entry.key.id}',
+              name: 'Extra Cat',
+            ),
+          ),
+          throwsA(
+            isA<CategoryLimitException>().having(
+              (e) => e.cap,
+              'cap',
+              entry.value,
+            ),
+          ),
+        );
+
+        // Deleting one frees a slot so creating a new category succeeds.
+        await repo.deleteCategory('cat_0', companyId: 'c_cat_${entry.key.id}');
+        expect(
+          await repo.categoryCount('c_cat_${entry.key.id}'),
+          entry.value - 1,
+        );
+        await repo.saveCategory(
+          Category(
+            id: '',
+            companyId: 'c_cat_${entry.key.id}',
+            name: 'Replacement Cat',
+          ),
+        );
+        expect(await repo.categoryCount('c_cat_${entry.key.id}'), entry.value);
+      });
+    }
+
+    testWidgets(
+      'AdminCategoriesScreen and AdminAddCategoryScreen block over-limit creation with Upgrade dialog',
+      (tester) async {
+        TestHarness.signIn(_admin);
+        await repo.createCompany(
+          const Company(
+            id: 'c_sub',
+            name: 'Sub Shop',
+            slug: 'sub',
+            plan: SubscriptionPlan.basic,
+          ),
+        );
+        for (var i = 0; i < 3; i++) {
+          await repo.saveCategory(
+            Category(id: 'bc$i', companyId: 'c_sub', name: 'Basic Cat $i'),
+          );
+        }
+
+        // 1. Tapping + on AdminCategoriesScreen shows the limit dialog.
+        await pumpTestApp(
+          tester,
+          const AdminCategoriesScreen(),
+          user: _admin,
+          size: const Size(1000, 900),
+        );
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(const Key('category-add-button')));
+        await tester.pumpAndSettle();
+        expect(
+          find.byKey(const Key('category-create-limit-dialog')),
+          findsOneWidget,
+        );
+        expect(find.text('3 of 3 used'), findsOneWidget);
+        expect(
+          find.byKey(const Key('category-create-limit-upgrade')),
+          findsOneWidget,
+        );
+        await tester.tap(find.byKey(const Key('category-create-limit-close')));
+        await tester.pumpAndSettle();
+
+        // 2. Direct save on AdminAddCategoryScreen also blocks and preserves DB count.
+        await pumpTestApp(
+          tester,
+          const AdminAddCategoryScreen(),
+          user: _admin,
+          size: const Size(1200, 1800),
+        );
+        await tester.pumpAndSettle();
+        await tester.enterText(
+          find.widgetWithText(TextFormField, 'Category Name *'),
+          '4th Category',
+        );
+        final createBtn = find.text('Create Category');
+        await tester.ensureVisible(createBtn);
+        await tester.tap(createBtn);
+        await tester.pumpAndSettle();
+        expect(
+          find.byKey(const Key('category-create-limit-dialog')),
+          findsOneWidget,
+        );
+        expect(await repo.categoryCount('c_sub'), 3);
+      },
+    );
   });
 }

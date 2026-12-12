@@ -1,4 +1,5 @@
 import '../../app/l10n/l10n_service.dart';
+import '../domain/product_pricing.dart';
 import 'product.dart';
 import 'product_addon.dart';
 
@@ -90,8 +91,10 @@ class VariantSnapshot {
   factory VariantSnapshot.fromProduct(Product product) => VariantSnapshot(
     variantId: '',
     label: '',
-    unitValue: product.unit,
-    unitType: product.unitType,
+    unitValue: product.effectiveUnit,
+    unitType: product.isMeasuredProduct
+        ? product.unitType
+        : CartUnit.formatUnitType(product.unitType),
     price: product.price,
     mrp: product.mrp,
     stock: product.isUnlimitedStock ? -1 : product.stockQty,
@@ -256,7 +259,21 @@ class CartItem {
 
   String get unitType => variant?.unitType ?? '';
 
-  double get effectivePrice => variant?.price ?? product.price;
+  bool get _usesTieredProductPricing =>
+      product.discountTiers.isNotEmpty &&
+      (variant == null ||
+          variant!.variantId.isEmpty ||
+          (variant!.price - product.price).abs() < 0.001);
+
+  double get effectivePrice {
+    if (_usesTieredProductPricing) {
+      return ProductPricing.effectiveUnitPriceForQty(
+        product,
+        qty < 1 ? 1 : qty,
+      );
+    }
+    return variant?.price ?? product.price;
+  }
 
   /// Effective unit MRP (list price) of this line.
   double get effectiveMrp => variant?.mrp ?? product.mrp;
@@ -267,10 +284,16 @@ class CartItem {
   /// Add-ons' regular price for ONE unit of the product.
   double get addOnUnitMrp => AddOnTotals.mrp(addOns);
 
+  /// Capitalized unit type display name (e.g. `Unit`, `Pieces`, `Box`).
+  String get formattedUnitType {
+    final raw = unitType.isNotEmpty ? unitType : product.unitType;
+    return CartUnit.formatUnitType(raw);
+  }
+
   /// Product (variant) price plus the add-ons, for ONE unit.
   ///
-  /// Without add-ons this is exactly the product price (untouched); with
-  /// them the sum is rounded to the paisa so no float noise reaches a total.
+  /// Without add-ons this is [effectivePrice]; with them the sum is rounded
+  /// to the paisa so no float noise reaches a total.
   double get unitPriceWithAddOns => addOns.isEmpty
       ? effectivePrice
       : fromPaise(toPaise(effectivePrice + addOnUnitPrice));
@@ -280,17 +303,35 @@ class CartItem {
       ? effectiveMrp
       : fromPaise(toPaise(effectiveMrp + addOnUnitMrp));
 
-  double get lineTotal => addOns.isEmpty
-      ? effectivePrice * qty
-      : fromPaise(toPaise(unitPriceWithAddOns * qty));
+  /// Base product total excluding add-ons for [qty].
+  double get baseLineTotal {
+    final safeQty = qty < 0 ? 0 : qty;
+    if (safeQty == 0) return 0;
+    if (_usesTieredProductPricing) {
+      return ProductPricing.totalForProductQuantity(product, safeQty);
+    }
+    return effectivePrice * safeQty;
+  }
+
+  double get lineTotal {
+    final safeQty = qty < 0 ? 0 : qty;
+    if (safeQty == 0) return 0;
+    return addOns.isEmpty
+        ? baseLineTotal
+        : fromPaise(toPaise(baseLineTotal + addOnUnitPrice * safeQty));
+  }
 
   /// `mrp × qty` — the pre-discount value of the line.
-  double get lineMrpTotal => addOns.isEmpty
-      ? effectiveMrp * qty
-      : fromPaise(toPaise(unitMrpWithAddOns * qty));
+  double get lineMrpTotal {
+    final safeQty = qty < 0 ? 0 : qty;
+    return addOns.isEmpty
+        ? effectiveMrp * safeQty
+        : fromPaise(toPaise(unitMrpWithAddOns * safeQty));
+  }
 
   /// Add-ons' total for the whole line (all units).
-  double get addOnLineTotal => fromPaise(toPaise(addOnUnitPrice) * qty);
+  double get addOnLineTotal =>
+      fromPaise(toPaise(addOnUnitPrice) * (qty < 0 ? 0 : qty));
 
   /// MRP saved on this line (`0` when nothing was discounted).
   double get lineDiscount {
@@ -301,7 +342,7 @@ class CartItem {
   /// Total measured amount of the line ("2 × 500g = 1000g").
   double get totalQuantityInUnit {
     if (variant != null && variant!.hasUnit) return variant!.unitValue * qty;
-    return product.unit * qty;
+    return product.effectiveUnit * qty;
   }
 
   /// Unique identifier key for cart grouping and item management.
@@ -328,10 +369,7 @@ class CartItem {
   /// otherwise the pack size ("500 g", "1 piece").
   String get subLabel {
     if (variantLabel.isNotEmpty) return variantLabel;
-    if (product.type == ProductType.weightBased && product.unit > 0) {
-      return CartUnit.format(product.unit, product.unitType);
-    }
-    return '${product.unit == product.unit.roundToDouble() ? product.unit.toInt() : product.unit} ${product.unitType}';
+    return ProductPricing.displayUnitLabel(product);
   }
 
   /// True when this line is sold by weight/volume — either an explicitly
@@ -386,11 +424,10 @@ class CartItem {
   }
 
   /// Largest quantity the stepper may reach (99 when stock is untracked).
-  int get maxQty {
-    if (trackedStock == null) return 99;
-    if (trackedStock! < minQty) return 0;
-    return trackedStock!.clamp(0, 99);
-  }
+  int get maxQty => ProductPricing.maxPurchasableQty(
+    trackedStock: trackedStock,
+    minQty: minQty,
+  );
 
   /// Amber chip text shown next to the stepper when stock is running out.
   ///
@@ -435,13 +472,14 @@ class CartItem {
   String get stepperLabel => '$qty';
 
   CartItem copyWith({
+    Product? product,
     int? qty,
     VariantSnapshot? variant,
     List<AddOnSnapshot>? addOns,
   }) => CartItem(
     companyId: companyId,
     companyName: companyName,
-    product: product,
+    product: product ?? this.product,
     variant: variant ?? this.variant,
     qty: qty ?? this.qty,
     addOns: addOns ?? this.addOns,

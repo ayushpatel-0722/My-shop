@@ -12,6 +12,7 @@ class ModernButton extends StatefulWidget {
   final VoidCallback? onPressed;
   final Widget? icon;
   final bool isLoading;
+  final String? loadingText;
   final ModernButtonVariant variant;
   final double? width;
   final double height;
@@ -23,6 +24,7 @@ class ModernButton extends StatefulWidget {
     required this.onPressed,
     this.icon,
     this.isLoading = false,
+    this.loadingText,
     this.variant = ModernButtonVariant.primary,
     this.width,
     this.height = 48,
@@ -129,14 +131,42 @@ class _ModernButtonState extends State<ModernButton> {
                   : null,
             ),
             child: widget.isLoading
-                ? SizedBox(
-                    height: 20,
-                    width: 20,
-                    child: CircularProgressIndicator(
-                      strokeWidth: 2.2,
-                      valueColor: AlwaysStoppedAnimation<Color>(fg),
-                    ),
-                  )
+                ? (widget.loadingText != null && widget.loadingText!.isNotEmpty
+                      ? Row(
+                          mainAxisSize: MainAxisSize.min,
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            SizedBox(
+                              height: 18,
+                              width: 18,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2.2,
+                                valueColor: AlwaysStoppedAnimation<Color>(fg),
+                              ),
+                            ),
+                            AppSpacing.h10,
+                            Flexible(
+                              child: Text(
+                                widget.loadingText!,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: theme.textTheme.labelLarge?.copyWith(
+                                  color: fg,
+                                  fontWeight: FontWeight.w700,
+                                  letterSpacing: 0.2,
+                                ),
+                              ),
+                            ),
+                          ],
+                        )
+                      : SizedBox(
+                          height: 20,
+                          width: 20,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2.2,
+                            valueColor: AlwaysStoppedAnimation<Color>(fg),
+                          ),
+                        ))
                 : Row(
                     mainAxisSize: MainAxisSize.min,
                     mainAxisAlignment: MainAxisAlignment.center,

@@ -133,7 +133,7 @@ class RoadDistanceService {
     // Browsers set their own User-Agent (and refuse a custom one).
     final response = await http.get(
       uri,
-      headers: kIsWeb ? null : const {'User-Agent': 'BynoraApp/1.0'},
+      headers: kIsWeb ? null : const {'User-Agent': 'MegaBasketHubApp/1.0'},
     );
     if (response.statusCode != 200) return null;
     return jsonDecode(response.body);

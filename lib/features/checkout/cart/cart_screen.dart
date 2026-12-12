@@ -15,6 +15,7 @@ import '../../../app/routes/app_router.dart';
 import '../../../core/domain/cart_calculator.dart';
 import '../../../core/models/cart_item.dart';
 import '../../../core/models/company.dart';
+import '../../../core/models/product.dart';
 import '../../../core/services/service_locator.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../core/utils/responsive_extensions.dart';
@@ -574,6 +575,7 @@ class _CartLineCard extends StatelessWidget {
         minQuantity: item.minQty,
         maxStock: item.maxQty,
         productName: item.product.name,
+        unitLabel: item.formattedUnitType,
       );
       if (entered != null && context.mounted) {
         cubit.updateQuantityByCartKey(item.cartKey, entered);
@@ -850,6 +852,11 @@ class _CartLineCard extends StatelessWidget {
   /// snapshot on the cart item (never the product's default variant).
   String get _unitPriceLabel {
     final price = formatCurrency(item.effectivePrice, symbol: '₹');
+    if (item.variantLabel.isEmpty &&
+        !item.isMeasuredLine &&
+        item.product.unitType.isNotEmpty) {
+      return '$price / ${CartUnit.singularUnitType(item.product.unitType)}';
+    }
     return '$price ${item.unitPriceLine}';
   }
 

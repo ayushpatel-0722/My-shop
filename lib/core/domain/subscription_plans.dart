@@ -1,15 +1,18 @@
+import 'product_limits.dart';
+
 /// The subscription plans a shop can be on, and what each one allows.
 ///
 /// A shop's plan is the `plan` field on its company document (`basic`,
-/// `golden` or `diamond`), set by the platform. It decides `max_products`:
-/// a shop on a plan gets that plan's number whatever `max_products` says.
-/// Shops without a `plan` keep using their own `max_products`.
+/// `golden` or `diamond`), set by the platform. It decides `max_products` and
+/// `max_categories`: a shop on a plan gets that plan's limits whatever stored
+/// override fields say. Shops without a `plan` keep using their own
+/// `max_products` / `max_categories`.
 ///
 /// `functions/product_limits.js` has the same table for the server.
 enum SubscriptionPlan {
-  basic(id: 'basic', maxProducts: 50, maxCategories: 4),
-  golden(id: 'golden', maxProducts: 80, maxCategories: 5),
-  diamond(id: 'diamond', maxProducts: 120, maxCategories: 7);
+  basic(id: 'basic', maxProducts: 30, maxCategories: 3),
+  golden(id: 'golden', maxProducts: 40, maxCategories: 4),
+  diamond(id: 'diamond', maxProducts: 60, maxCategories: 5);
 
   const SubscriptionPlan({
     required this.id,
@@ -22,6 +25,12 @@ enum SubscriptionPlan {
 
   /// Most products that can be published on this plan.
   final int maxProducts;
+
+  /// Fixed unpublished product allowance for every plan.
+  int get extraUnpublishedProducts => ProductLimits.extraUnpublished;
+
+  /// Total products allowed on this plan (`maxProducts + 5`).
+  int get totalProducts => maxProducts + extraUnpublishedProducts;
 
   /// Most categories on this plan.
   final int maxCategories;

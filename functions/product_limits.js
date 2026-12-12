@@ -1,34 +1,68 @@
 'use strict';
 
-// Plan limits for a shop's products, kept free of Firebase so it can be tested
-// on its own. Mirrors lib/core/domain/product_limits.dart:
+// Plan limits for a shop's products and categories, kept free of Firebase so
+// they can be unit tested on their own. Mirrors
+// lib/core/domain/product_limits.dart and lib/core/domain/category_limits.dart:
 //   - at most `max` products published;
-//   - at most `cap` = max + 20% (whole products, rounded down) in total, the
-//     extra ones staying unpublished.
+//   - at most `cap` = max + EXTRA_UNPUBLISHED (5) products in total, the
+//     extra ones staying unpublished;
+//   - at most `maxCategories` categories per shop.
 
-const EXTRA_PERCENT = 20;
+const EXTRA_UNPUBLISHED = 5;
 
 // Same table as lib/core/domain/subscription_plans.dart. A shop with a `plan`
-// gets that plan's product limit whatever its `max_products` says.
+// gets that plan's limits whatever its `max_products` / `max_categories` say.
 const PLANS = {
-  basic: { maxProducts: 50, maxCategories: 4 },
-  golden: { maxProducts: 80, maxCategories: 5 },
-  diamond: { maxProducts: 120, maxCategories: 7 },
+  basic: { maxProducts: 30, maxCategories: 3 },
+  golden: { maxProducts: 40, maxCategories: 4 },
+  diamond: { maxProducts: 60, maxCategories: 5 },
 };
+
+function parsePositiveInt(raw) {
+  const n = typeof raw === 'number'
+    ? Math.trunc(raw)
+    : parseInt(String(raw == null ? '' : raw).trim(), 10);
+  return Number.isFinite(n) && n > 0 ? n : null;
+}
+
+function planForCompany(company) {
+  const data = company || {};
+  const id = String(data.plan == null ? '' : data.plan).trim().toLowerCase();
+  if (PLANS[id]) return PLANS[id];
+  const maxProducts = parsePositiveInt(data.max_products);
+  if (maxProducts != null) {
+    for (const entry of Object.values(PLANS)) {
+      if (entry.maxProducts === maxProducts) return entry;
+    }
+  }
+  return null;
+}
 
 /** Limits for a company document: its plan's number, else `max_products`. */
 function limitsForCompany(company) {
   const data = company || {};
-  const plan = PLANS[String(data.plan == null ? '' : data.plan).trim().toLowerCase()];
+  const id = String(data.plan == null ? '' : data.plan).trim().toLowerCase();
+  const plan = PLANS[id];
   return limitsFor(plan ? plan.maxProducts : data.max_products);
+}
+
+/** Category limit for a company document: its plan's limit, else `max_categories`. */
+function categoryLimitForCompany(company) {
+  const data = company || {};
+  const id = String(data.plan == null ? '' : data.plan).trim().toLowerCase();
+  const plan = PLANS[id];
+  if (plan) return plan.maxCategories;
+  const explicit = parsePositiveInt(data.max_categories);
+  if (explicit != null) return explicit;
+  const inferredPlan = planForCompany(data);
+  return inferredPlan ? inferredPlan.maxCategories : null;
 }
 
 /** Limits for the plan's `max_products`, or null when none is set. */
 function limitsFor(maxProducts) {
-  const n = typeof maxProducts === 'number' ? Math.trunc(maxProducts)
-    : parseInt(String(maxProducts == null ? '' : maxProducts).trim(), 10);
-  if (!Number.isFinite(n) || n <= 0) return null;
-  return { max: n, cap: n + Math.floor((n * EXTRA_PERCENT) / 100) };
+  const n = parsePositiveInt(maxProducts);
+  if (n == null) return null;
+  return { max: n, cap: n + EXTRA_UNPUBLISHED };
 }
 
 /**
@@ -54,4 +88,29 @@ function enforce({ limits, docs, productId, createdNow, wasPublished }) {
   return 'none';
 }
 
-module.exports = { limitsFor, limitsForCompany, enforce, EXTRA_PERCENT, PLANS };
+/**
+ * What to do with the category that was just written.
+ *
+ * @param maxCategories result of categoryLimitForCompany (or null)
+ * @param docs          every category of the shop right now: [{id}] or string ids
+ * @param createdNow    it did not exist before this write
+ * @returns 'delete' (over the category limit on create) or 'none'.
+ */
+function enforceCategory({ maxCategories, docs, createdNow }) {
+  if (maxCategories == null || !createdNow) return 'none';
+  const uniqueIds = new Set(
+    (docs || []).map((d) => (typeof d === 'string' ? d : d && d.id)).filter(Boolean),
+  );
+  if (uniqueIds.size > maxCategories) return 'delete';
+  return 'none';
+}
+
+module.exports = {
+  limitsFor,
+  limitsForCompany,
+  categoryLimitForCompany,
+  enforce,
+  enforceCategory,
+  EXTRA_UNPUBLISHED,
+  PLANS,
+};

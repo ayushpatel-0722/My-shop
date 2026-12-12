@@ -126,6 +126,9 @@ abstract class AppRepository {
   /// How many products the shop has, all and published (for the plan's
   /// `max_products` limits).
   Future<ProductCounts> productCounts(String companyId);
+
+  /// Number of distinct categories owned by [companyId].
+  Future<int> categoryCount(String companyId);
   Future<Product?> product(String id);
 
   /// Home screen ads banners (`home_ads_banners`). With a [shopId] only that
@@ -273,7 +276,9 @@ abstract class AppRepository {
   /// Deletes a product and removes it from every category that listed it.
   Future<void> deleteProduct(String productId, {String companyId = ''});
 
-  /// Creates or updates a category, refusing to build a hierarchy cycle.
+  /// Creates or updates a category, enforcing the shop's plan category limit
+  /// on creation (throwing [CategoryLimitException]) and refusing to build a
+  /// hierarchy cycle.
   Future<void> saveCategory(Category category);
 
   /// Persists the manual ordering of a sibling list in one batch write.
@@ -302,6 +307,11 @@ abstract class AppRepository {
   Future<void> saveRecommendation(Recommendation rec);
   Future<void> saveBanner(OfferBanner banner);
   Future<void> saveAdBanner(AdBanner banner);
+  Future<void> reorderOfferBanners(
+    String companyId,
+    List<OfferBanner> orderedBanners,
+  );
+  Future<void> reorderAdBanners(List<AdBanner> orderedBanners);
 
   /// The stored password that unlocks editing of the home-screen storefront
   /// sections (Explore Categories, Trending Now, Ads Banner), or null when none

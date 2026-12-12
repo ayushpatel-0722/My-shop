@@ -11,6 +11,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../../app/routes/app_router.dart';
 import '../../../core/domain/order_status.dart';
 import '../../../core/models/order.dart';
+import '../../../core/models/product.dart';
 import '../../../core/services/auth_session.dart';
 import '../../../core/services/service_locator.dart';
 import '../../../core/utils/formatters.dart';
@@ -812,10 +813,26 @@ class _AdminOrderDetailsScreenState extends State<AdminOrderDetailsScreen> {
                                 color: AppColors.grey.shade700,
                               ),
                             ),
+                          ] else if (item.unitType.isNotEmpty) ...[
+                            AppSpacing.v2,
+                            Text(
+                              CartUnit.isMeasured(item.unitType) &&
+                                      item.unitValue > 0
+                                  ? CartUnit.format(
+                                      item.unitValue,
+                                      item.unitType,
+                                    )
+                                  : CartUnit.formatUnitType(item.unitType),
+                              style: TextStyle(
+                                fontSize: 12,
+                                color: AppColors.grey.shade700,
+                              ),
+                            ),
                           ],
                           AppSpacing.v4,
                           Text(
-                            '${formatCurrency(item.unitPrice)} × ${item.qty}',
+                            '${formatCurrency(item.unitPrice)} × ${item.qty}'
+                            '${item.unitType.isNotEmpty && !CartUnit.isMeasured(item.unitType) ? ' ${CartUnit.formatUnitType(item.unitType)}' : ''}',
                             style: TextStyle(
                               fontSize: 12,
                               color: AppColors.grey.shade600,

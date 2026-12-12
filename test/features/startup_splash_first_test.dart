@@ -24,7 +24,7 @@ void main() {
 
     // The very first frame: the splash, nothing blank, no app yet.
     expect(find.byType(SplashScreen), findsOneWidget);
-    expect(find.text('Bynora'), findsOneWidget);
+    expect(find.text('Mega Basket Hub'), findsOneWidget);
     expect(find.text('THE APP'), findsNothing);
 
     // Still starting: the splash stays (and animates) while it waits.
@@ -117,8 +117,8 @@ void main() {
       double safeBottom = 0,
     }) async {
       PackageInfo.setMockInitialValues(
-        appName: 'Bynora',
-        packageName: 'com.example.myshop',
+        appName: 'Mega Basket Hub',
+        packageName: 'com.example.megabaskethub',
         version: '2.4.0',
         buildNumber: '1',
         buildSignature: '',
@@ -147,7 +147,7 @@ void main() {
     void commonChecks(WidgetTester tester, Size size, {required bool wide}) {
       final screen = Offset.zero & size;
       final logoRect = rectOf(tester, logo);
-      final title = rectOf(tester, find.text('Bynora'));
+      final title = rectOf(tester, find.text('Mega Basket Hub'));
       final tagline = rectOf(
         tester,
         find.text('Smart Shopping, Delivered Fresh'),
@@ -203,9 +203,9 @@ void main() {
           await tester.pump(const Duration(seconds: 2));
           commonChecks(tester, size, wide: false);
 
-          // "BYNORA COMMERCE" centred near the top.
+          // "MEGA BASKET HUB COMMERCE" centred near the top.
           final brand = rectOf(tester, find.byKey(const Key('splash-brand')));
-          expect(find.text('BYNORA COMMERCE'), findsOneWidget);
+          expect(find.text('MEGA BASKET HUB COMMERCE'), findsOneWidget);
           expect(brand.center.dx, closeTo(w / 2, 1));
           expect(brand.bottom, lessThan(rectOf(tester, logo).top));
 
@@ -228,7 +228,7 @@ void main() {
           expect(version.top, greaterThanOrEqualTo(bar.bottom));
           expect(bar.top, greaterThan(size.height * 0.75));
           // No wide-layout elements.
-          expect(find.text('Bynora Web'), findsNothing);
+          expect(find.text('Mega Basket Hub Web'), findsNothing);
           expect(find.byKey(const Key('splash-loading-card')), findsNothing);
         });
       }
@@ -266,7 +266,7 @@ void main() {
           expect(r.width, inInclusiveRange(76, 160.6));
 
           // Top-left brand, top-right version, footer left and right.
-          final brand = rectOf(tester, find.text('Bynora Web'));
+          final brand = rectOf(tester, find.text('Mega Basket Hub Web'));
           final version = rectOf(
             tester,
             find.byKey(const Key('splash-version')),
@@ -275,7 +275,10 @@ void main() {
           expect(brand.top, lessThan(size.height * 0.1));
           expect(version.left, greaterThan(size.width * 0.6));
           expect(version.top, lessThan(size.height * 0.1));
-          final footerL = rectOf(tester, find.text('Bynora Commerce Platform'));
+          final footerL = rectOf(
+            tester,
+            find.text('Mega Basket Hub Commerce Platform'),
+          );
           final footerR = rectOf(
             tester,
             find.text('Delivery · Secure Checkout'),
@@ -308,7 +311,7 @@ void main() {
             find.text('Syncing fresh catalog & personalized deals'),
             findsOneWidget,
           );
-          expect(find.text('BYNORA COMMERCE'), findsNothing);
+          expect(find.text('MEGA BASKET HUB COMMERCE'), findsNothing);
         });
       }
     });

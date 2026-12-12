@@ -39,16 +39,20 @@ class _Usage {
 }
 
 class _AdminSubscriptionScreenState extends State<AdminSubscriptionScreen> {
-  late final Future<_Usage> _usage = _load();
+  late Future<_Usage> _usage = _load();
 
   Future<_Usage> _load() async {
     final id = AuthSession.currentUser?.companyId ?? '';
     final company = await repo.company(id);
     final counts = await repo.productCounts(id);
-    final categories =
-        (await repo.categories(companyId: id, includeHidden: true).first)
-            .length;
+    final categories = await repo.categoryCount(id);
     return _Usage(company, counts, categories);
+  }
+
+  Future<void> _reload() async {
+    final next = _load();
+    setState(() => _usage = next);
+    await next;
   }
 
   static String _planName(AppLocalizations l10n, SubscriptionPlan p) =>
@@ -103,80 +107,86 @@ class _AdminSubscriptionScreenState extends State<AdminSubscriptionScreen> {
           }
           final usage = snap.data!;
           final company = usage.company;
-          final current =
-              company?.plan ??
-              SubscriptionPlan.matchingMaxProducts(company?.maxProducts);
-          final limits = ProductLimits(company?.maxProducts);
+          final current = company?.effectivePlan;
+          final limits = ProductLimits(company?.effectiveMaxProducts);
+          final categoryCap = company?.effectiveMaxCategories;
           final shop = company?.name ?? '';
           return Center(
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 1000),
-              child: ListView(
-                key: const Key('subscription-usage'),
-                padding: const EdgeInsets.all(16),
-                children: [
-                  _CurrentPlanCard(
-                    planName: current == null
-                        ? l10n.planCustom
-                        : _planName(l10n, current),
-                    plan: current,
-                    limits: limits,
-                    counts: usage.counts,
-                    categories: usage.categories,
-                  ),
-                  AppSpacing.v24,
-                  Text(
-                    l10n.planChoose,
-                    style: Theme.of(context).textTheme.titleLarge
-                        ?.copyWith(fontWeight: FontWeight.w800),
-                  ),
-                  AppSpacing.v4,
-                  Text(
-                    l10n.planChooseHint,
-                    style: TextStyle(color: AppColors.grey.shade700),
-                  ),
-                  AppSpacing.v16,
-                  LayoutBuilder(
-                    builder: (context, c) {
-                      final wide = c.maxWidth >= 760;
-                      final cards = [
-                        for (final p in SubscriptionPlan.values)
-                          _PlanCard(
-                            plan: p,
-                            name: _planName(l10n, p),
-                            isCurrent: p == current,
-                            isUpgrade:
-                                current != null &&
-                                p.maxProducts > current.maxProducts,
-                            // Without a known plan every plan is an option.
-                            isOption: current == null,
-                            onUpgrade: () => _emailForUpgrade(p, shop),
-                            fillHeight: wide,
-                          ),
-                      ];
-                      if (!wide) {
-                        return Column(
-                          children: [
-                            for (final card in cards) ...[card, AppSpacing.v14],
-                          ],
-                        );
-                      }
-                      return IntrinsicHeight(
-                        child: Row(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            for (var i = 0; i < cards.length; i++) ...[
-                              if (i > 0) AppSpacing.h14,
-                              Expanded(child: cards[i]),
+              child: RefreshIndicator(
+                onRefresh: _reload,
+                child: ListView(
+                  key: const Key('subscription-usage'),
+                  padding: const EdgeInsets.all(16),
+                  children: [
+                    _CurrentPlanCard(
+                      planName: current == null
+                          ? l10n.planCustom
+                          : _planName(l10n, current),
+                      plan: current,
+                      limits: limits,
+                      categoryCap: categoryCap,
+                      counts: usage.counts,
+                      categories: usage.categories,
+                    ),
+                    AppSpacing.v24,
+                    Text(
+                      l10n.planChoose,
+                      style: Theme.of(context).textTheme.titleLarge
+                          ?.copyWith(fontWeight: FontWeight.w800),
+                    ),
+                    AppSpacing.v4,
+                    Text(
+                      l10n.planChooseHint,
+                      style: TextStyle(color: AppColors.grey.shade700),
+                    ),
+                    AppSpacing.v16,
+                    LayoutBuilder(
+                      builder: (context, c) {
+                        final wide = c.maxWidth >= 760;
+                        final cards = [
+                          for (final p in SubscriptionPlan.values)
+                            _PlanCard(
+                              plan: p,
+                              name: _planName(l10n, p),
+                              isCurrent: p == current,
+                              isUpgrade:
+                                  current != null &&
+                                  p.maxProducts > current.maxProducts,
+                              // Without a known plan every plan is an option.
+                              isOption: current == null,
+                              onUpgrade: () => _emailForUpgrade(p, shop),
+                              fillHeight: wide,
+                            ),
+                        ];
+                        if (!wide) {
+                          return Column(
+                            children: [
+                              for (final card in cards) ...[
+                                card,
+                                AppSpacing.v14,
+                              ],
                             ],
-                          ],
-                        ),
-                      );
-                    },
-                  ),
-                  AppSpacing.v24,
-                  const _ContactCard(),
-                ],
+                          );
+                        }
+                        return IntrinsicHeight(
+                          child: Row(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              for (var i = 0; i < cards.length; i++) ...[
+                                if (i > 0) AppSpacing.h14,
+                                Expanded(child: cards[i]),
+                              ],
+                            ],
+                          ),
+                        );
+                      },
+                    ),
+                    AppSpacing.v24,
+                    const _ContactCard(),
+                  ],
+                ),
               ),
             ),
           );
@@ -207,6 +217,7 @@ class _CurrentPlanCard extends StatelessWidget {
     required this.planName,
     required this.plan,
     required this.limits,
+    required this.categoryCap,
     required this.counts,
     required this.categories,
   });
@@ -214,6 +225,7 @@ class _CurrentPlanCard extends StatelessWidget {
   final String planName;
   final SubscriptionPlan? plan;
   final ProductLimits limits;
+  final int? categoryCap;
   final ProductCounts counts;
   final int categories;
 
@@ -278,29 +290,31 @@ class _CurrentPlanCard extends StatelessWidget {
             ],
           ),
           AppSpacing.v16,
-          if (!limits.hasLimit)
+          if (!limits.hasLimit && categoryCap == null)
             Text(l10n.subscriptionNoLimit)
           else ...[
-            _Meter(
-              meterKey: 'subscription-published',
-              label: l10n.subscriptionPublishedUsage,
-              used: counts.published,
-              of: limits.maxProducts!,
-            ),
-            AppSpacing.v12,
-            _Meter(
-              meterKey: 'subscription-total',
-              label: l10n.subscriptionTotalUsage,
-              used: counts.total,
-              of: limits.totalCap!,
-            ),
-            if (plan != null) ...[
+            if (limits.hasLimit) ...[
+              _Meter(
+                meterKey: 'subscription-published',
+                label: l10n.subscriptionPublishedUsage,
+                used: counts.published,
+                of: limits.maxProducts!,
+              ),
               AppSpacing.v12,
+              _Meter(
+                meterKey: 'subscription-total',
+                label: l10n.subscriptionTotalUsage,
+                used: counts.total,
+                of: limits.totalCap!,
+              ),
+            ],
+            if (categoryCap != null) ...[
+              if (limits.hasLimit) AppSpacing.v12,
               _Meter(
                 meterKey: 'subscription-categories',
                 label: l10n.planCategoriesUsage,
                 used: categories,
-                of: plan!.maxCategories,
+                of: categoryCap!,
               ),
             ],
           ],
@@ -326,7 +340,11 @@ class _Meter extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final full = used >= of;
-    final color = full ? AppColors.red.shade700 : null;
+    final nearLimit = !full && of > 0 && (used / of) >= 0.85;
+    final color = full
+        ? AppColors.red.shade700
+        : (nearLimit ? AppColors.orange.shade700 : null);
+    final barColor = color ?? Theme.of(context).colorScheme.primary;
     return Column(
       key: Key(meterKey),
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -351,7 +369,8 @@ class _Meter extends StatelessWidget {
           borderRadius: BorderRadius.circular(4),
           child: LinearProgressIndicator(
             value: of == 0 ? 0 : (used / of).clamp(0, 1).toDouble(),
-            color: color,
+            color: barColor,
+            backgroundColor: barColor.withValues(alpha: 0.14),
             minHeight: 8,
           ),
         ),
@@ -387,7 +406,7 @@ class _PlanCard extends StatelessWidget {
     final theme = Theme.of(context);
     final look = _look(plan);
     final popular = plan == SubscriptionPlan.golden;
-    final cap = ProductLimits(plan.maxProducts).totalCap!;
+    final cap = plan.totalProducts;
     return Stack(
       clipBehavior: Clip.none,
       children: [
@@ -447,7 +466,10 @@ class _PlanCard extends StatelessWidget {
               _Feature(
                 icon: Icons.layers_outlined,
                 color: look.color,
-                text: l10n.planCreateFeature(cap),
+                text: l10n.planCreateFeature(
+                  cap,
+                  plan.extraUnpublishedProducts,
+                ),
               ),
               _Feature(
                 icon: Icons.category_outlined,

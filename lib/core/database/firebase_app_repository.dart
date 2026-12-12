@@ -11,6 +11,7 @@ import '../../app/l10n/l10n_service.dart';
 import '../cache/cache_policy.dart';
 import '../cache/shared_streams.dart';
 import '../config/environment.dart';
+import '../domain/category_limits.dart';
 import '../domain/category_tree.dart';
 import '../domain/employee_roles.dart';
 import '../domain/fcm_tokens.dart';
@@ -66,6 +67,14 @@ class FirebaseAppRepository implements AppRepository {
   final _auth = FirebaseAuth.instance;
   final _rtdb = FirebaseDatabase.instance;
   final _uuid = const Uuid();
+
+  /// In-memory buffer of orders just created by this client, merged into
+  /// customer order streams and lookups so newly placed orders appear
+  /// immediately without waiting for collectionGroup latency or fallback
+  /// re-queries.
+  final Map<String, Map<String, Order>> _recentOrdersByUser = {};
+  final StreamController<String> _userOrderChanges =
+      StreamController<String>.broadcast();
 
   Map<String, dynamic> _asMap(Object? value) {
     if (value is Map) {
@@ -1159,6 +1168,14 @@ class FirebaseAppRepository implements AppRepository {
   }
 
   @override
+  Future<int> categoryCount(String companyId) async {
+    final trimmed = companyId.trim();
+    if (trimmed.isEmpty) return 0;
+    final snap = await _categoriesCol(trimmed).get();
+    return snap.docs.map((d) => d.id).toSet().length;
+  }
+
+  @override
   Stream<List<AdBanner>> adBanners({String shopId = ''}) => _shared.stream(
     'adBanners:$shopId',
     DataClass.reference,
@@ -1428,9 +1445,9 @@ class FirebaseAppRepository implements AppRepository {
     return col
         .snapshots()
         .map(
-          (s) => s.docs
-              .map((d) => AdBanner.fromMap(d.id, _asMap(d.data())))
-              .toList(),
+          (s) => AdBanner.sortList(
+            s.docs.map((d) => AdBanner.fromMap(d.id, _asMap(d.data()))),
+          ),
         )
         .asBroadcastStream();
   }
@@ -1443,16 +1460,18 @@ class FirebaseAppRepository implements AppRepository {
 
     return stream
         .map(
-          (s) => s.docs.map((d) {
-            final map = _asMap(d.data());
-            final parentCompanyId = d.reference.parent.parent?.id ?? '';
-            if ((map['companyId'] == null ||
-                    (map['companyId'] as String).isEmpty) &&
-                parentCompanyId.isNotEmpty) {
-              map['companyId'] = parentCompanyId;
-            }
-            return OfferBanner.fromMap(d.id, map);
-          }).toList(),
+          (s) => OfferBanner.sortList(
+            s.docs.map((d) {
+              final map = _asMap(d.data());
+              final parentCompanyId = d.reference.parent.parent?.id ?? '';
+              if ((map['companyId'] == null ||
+                      (map['companyId'] as String).isEmpty) &&
+                  parentCompanyId.isNotEmpty) {
+                map['companyId'] = parentCompanyId;
+              }
+              return OfferBanner.fromMap(d.id, map);
+            }),
+          ),
         )
         .asBroadcastStream();
   }
@@ -1560,6 +1579,21 @@ class FirebaseAppRepository implements AppRepository {
         .asBroadcastStream();
   }
 
+  List<Order> _mergeRecentUserOrders(String userId, List<Order> upstream) {
+    final pending = _recentOrdersByUser[userId];
+    if (pending == null || pending.isEmpty) return upstream;
+    final byId = <String, Order>{for (final o in upstream) o.id: o};
+    for (final entry in pending.entries) {
+      byId.putIfAbsent(entry.key, () => entry.value);
+    }
+    final merged = byId.values.toList();
+    merged.sort(
+      (a, b) => (b.createdAt ?? DateTime.fromMillisecondsSinceEpoch(0))
+          .compareTo(a.createdAt ?? DateTime.fromMillisecondsSinceEpoch(0)),
+    );
+    return merged;
+  }
+
   @override
   Stream<List<Order>> orders({String userId = '', String companyId = ''}) {
     if (companyId.isNotEmpty) {
@@ -1577,11 +1611,38 @@ class FirebaseAppRepository implements AppRepository {
 
     // Customer multi-shop order stream.
     // Avoid composite index crash by filtering userId in Firestore and
-    // sorting createdAt in Dart memory. Also provide graceful company fallback.
+    // sorting createdAt in Dart memory. Also provide graceful company fallback
+    // and immediate merge with newly created client orders.
     final controller = StreamController<List<Order>>.broadcast();
     StreamSubscription? sub;
+    StreamSubscription<String>? localSub;
+    var latestUpstream = const <Order>[];
+    var usingFallback = false;
+
+    void emitMerged(List<Order> upstream) {
+      latestUpstream = upstream;
+      if (controller.isClosed) return;
+      controller.add(
+        userId.isNotEmpty
+            ? _mergeRecentUserOrders(userId, latestUpstream)
+            : latestUpstream,
+      );
+    }
 
     void startCollectionGroup() {
+      localSub = _userOrderChanges.stream
+          .where((changedUser) => userId.isEmpty || changedUser == userId)
+          .listen((_) {
+            emitMerged(latestUpstream);
+            if (usingFallback) {
+              _fallbackCustomerOrders(
+                controller,
+                userId,
+                onLoaded: (loaded) => emitMerged(loaded),
+              );
+            }
+          });
+
       try {
         Query<Map<String, dynamic>> q = _db.collectionGroup('orders');
         if (userId.isNotEmpty) q = q.where('userId', isEqualTo: userId);
@@ -1603,33 +1664,45 @@ class FirebaseAppRepository implements AppRepository {
               return orders;
             })
             .listen(
-              (data) {
-                if (!controller.isClosed) controller.add(data);
-              },
+              emitMerged,
               onError: (err) {
                 debugPrint(
                   '⚠️ [FirebaseAppRepo] collectionGroup orders error: $err. Falling back to active companies.',
                 );
-                _fallbackCustomerOrders(controller, userId);
+                usingFallback = true;
+                _fallbackCustomerOrders(
+                  controller,
+                  userId,
+                  onLoaded: (loaded) => emitMerged(loaded),
+                );
               },
             );
       } catch (e) {
         debugPrint(
           '⚠️ [FirebaseAppRepo] collectionGroup orders init error: $e. Using fallback.',
         );
-        _fallbackCustomerOrders(controller, userId);
+        usingFallback = true;
+        _fallbackCustomerOrders(
+          controller,
+          userId,
+          onLoaded: (loaded) => emitMerged(loaded),
+        );
       }
     }
 
     controller.onListen = startCollectionGroup;
-    controller.onCancel = () => sub?.cancel();
+    controller.onCancel = () {
+      sub?.cancel();
+      localSub?.cancel();
+    };
     return controller.stream;
   }
 
   Future<void> _fallbackCustomerOrders(
     StreamController<List<Order>> controller,
-    String userId,
-  ) async {
+    String userId, {
+    void Function(List<Order> orders)? onLoaded,
+  }) async {
     try {
       final compSnap = await _companiesCol().get();
       final allOrders = <Order>[];
@@ -1645,12 +1718,16 @@ class FirebaseAppRepository implements AppRepository {
         (a, b) => (b.createdAt ?? DateTime.fromMillisecondsSinceEpoch(0))
             .compareTo(a.createdAt ?? DateTime.fromMillisecondsSinceEpoch(0)),
       );
-      if (!controller.isClosed) {
+      if (onLoaded != null) {
+        onLoaded(allOrders);
+      } else if (!controller.isClosed) {
         controller.add(allOrders);
       }
     } catch (e) {
       debugPrint('⚠️ [FirebaseAppRepo] fallback customer orders failed: $e');
-      if (!controller.isClosed) {
+      if (onLoaded != null) {
+        onLoaded(const <Order>[]);
+      } else if (!controller.isClosed) {
         controller.add(const <Order>[]);
       }
     }
@@ -1663,10 +1740,18 @@ class FirebaseAppRepository implements AppRepository {
       if (directDoc.exists) return _orderFromDoc(directDoc);
     }
     final ref = await _findOrderRef(orderId);
-    if (ref == null) return null;
-    final doc = await ref.get();
-    if (!doc.exists) return null;
-    return _orderFromDoc(doc);
+    if (ref != null) {
+      final doc = await ref.get();
+      if (doc.exists) return _orderFromDoc(doc);
+    }
+    for (final userMap in _recentOrdersByUser.values) {
+      final cached = userMap[orderId];
+      if (cached != null &&
+          (companyId.isEmpty || cached.companyId == companyId)) {
+        return cached;
+      }
+    }
+    return null;
   }
 
   @override
@@ -2044,12 +2129,26 @@ class FirebaseAppRepository implements AppRepository {
     final now = DateTime.now();
 
     // One WriteBatch for every shop's order — a multi-shop checkout is never
-    // half-saved.
+    // half-saved. When an explicit idempotency id is supplied, check if that
+    // order already exists so retries never duplicate orders or stock changes.
     final batch = _db.batch();
     final built = <Order>[];
+    final newlyCreated = <Order>[];
 
     for (final order in orders) {
-      final ref = _ordersCol(order.companyId).doc();
+      final ref = order.id.isNotEmpty
+          ? _ordersCol(order.companyId).doc(order.id)
+          : _ordersCol(order.companyId).doc();
+
+      if (order.id.isNotEmpty) {
+        final existingSnap = await ref.get();
+        if (existingSnap.exists) {
+          final existingOrder = await _orderFromDoc(existingSnap);
+          built.add(existingOrder);
+          continue;
+        }
+      }
+
       final subtotal = Order.itemsTotalOf(order.items);
       final payable = order.totalAmount > 0
           ? order.totalAmount
@@ -2104,55 +2203,68 @@ class FirebaseAppRepository implements AppRepository {
         batch.set(ref.collection('items').doc(), item.toMap());
       }
 
-      built.add(
-        Order(
-          id: ref.id,
-          userId: order.userId,
-          customerName: order.customerName,
-          customerEmail: order.customerEmail,
-          customerPhone: order.customerPhone,
-          companyId: order.companyId,
-          companyName: order.companyName,
-          items: order.items,
-          subtotal: frozenSubtotal,
-          discountAmount: order.discountAmount,
-          deliveryCharge: order.deliveryCharge,
-          totalAmount: payable,
-          address: order.address,
-          pincode: order.pincode,
-          pickupShop: order.pickupShop,
-          voucherId: order.voucherId,
-          voucherCode: order.voucherCode,
-          paymentMethod: order.paymentMethod,
-          paymentStatus: order.paymentStatus.isNotEmpty
-              ? order.paymentStatus
-              : PaymentStatus.pending,
-          transactionRef: order.transactionRef,
-          orderStatus: OrderStatus.pending,
-          deliveryType: order.deliveryType,
-          statusHistory: [
-            OrderStatusHistoryEntry(
-              status: OrderStatus.pending,
-              note: 'Order placed',
-              timestamp: now,
-            ),
-          ],
-          stockRestored: false,
-          createdAt: now,
-          updatedAt: now,
-        ),
+      final createdOrder = Order(
+        id: ref.id,
+        userId: order.userId,
+        customerName: order.customerName,
+        customerEmail: order.customerEmail,
+        customerPhone: order.customerPhone,
+        companyId: order.companyId,
+        companyName: order.companyName,
+        items: order.items,
+        subtotal: frozenSubtotal,
+        discountAmount: order.discountAmount,
+        deliveryCharge: order.deliveryCharge,
+        totalAmount: payable,
+        address: order.address,
+        pincode: order.pincode,
+        pickupShop: order.pickupShop,
+        voucherId: order.voucherId,
+        voucherCode: order.voucherCode,
+        paymentMethod: order.paymentMethod,
+        paymentStatus: order.paymentStatus.isNotEmpty
+            ? order.paymentStatus
+            : PaymentStatus.pending,
+        transactionRef: order.transactionRef,
+        orderStatus: OrderStatus.pending,
+        deliveryType: order.deliveryType,
+        statusHistory: [
+          OrderStatusHistoryEntry(
+            status: OrderStatus.pending,
+            note: 'Order placed',
+            timestamp: now,
+          ),
+        ],
+        stockRestored: false,
+        createdAt: now,
+        updatedAt: now,
       );
+      built.add(createdOrder);
+      newlyCreated.add(createdOrder);
     }
 
-    // 1. Commit the core customer orders and order items.
-    // Customers have full permissions to place orders; this must never fail
-    // due to secondary catalogue counters.
-    await batch.commit();
+    // 1. Commit all newly created store orders atomically.
+    if (newlyCreated.isNotEmpty) {
+      await batch.commit();
+    }
+
+    // Immediately buffer and broadcast created orders so active Order List
+    // streams reflect them right away without requiring an app restart.
+    final affectedUsers = <String>{};
+    for (final order in built) {
+      if (order.userId.isNotEmpty) {
+        (_recentOrdersByUser[order.userId] ??= {})[order.id] = order;
+        affectedUsers.add(order.userId);
+      }
+    }
+    for (final uid in affectedUsers) {
+      _userOrderChanges.add(uid);
+    }
 
     // 2. Decrement stock and record voucher usage in guarded post-commit steps.
     // If backend security rules restrict direct customer stock modifications or
     // voucher updates, we catch non-fatally so the order placement succeeds.
-    for (final order in built) {
+    for (final order in newlyCreated) {
       try {
         await _decrementStock(order);
       } catch (e) {
@@ -2289,6 +2401,11 @@ class FirebaseAppRepository implements AppRepository {
       updates['cancellationReason'] = cancellationReason;
     }
     await target.update(updates);
+    final orderUserId = data['userId']?.toString() ?? '';
+    if (orderUserId.isNotEmpty) {
+      _recentOrdersByUser[orderUserId]?.remove(orderId);
+      _userOrderChanges.add(orderUserId);
+    }
   }
 
   @override
@@ -2354,6 +2471,10 @@ class FirebaseAppRepository implements AppRepository {
       'stockRestored': true,
     };
     await target.update(updates);
+    if (orderUserId.isNotEmpty) {
+      _recentOrdersByUser[orderUserId]?.remove(orderId);
+      _userOrderChanges.add(orderUserId);
+    }
 
     // If stock hasn't been restored yet, restore it once and release voucher
     if (!wasStockRestored) {
@@ -2480,6 +2601,11 @@ class FirebaseAppRepository implements AppRepository {
     updates['statusHistory'] = historyList;
 
     await target.update(updates);
+    final orderUserId = data['userId']?.toString() ?? '';
+    if (orderUserId.isNotEmpty) {
+      _recentOrdersByUser[orderUserId]?.remove(orderId);
+      _userOrderChanges.add(orderUserId);
+    }
   }
 
   @override
@@ -2791,7 +2917,7 @@ class FirebaseAppRepository implements AppRepository {
   Future<Product> _withinPlanLimits(Product product, String id) async {
     final companyId = product.companyId.trim();
     final company = await this.company(companyId);
-    final limits = ProductLimits(company?.maxProducts);
+    final limits = ProductLimits(company?.effectiveMaxProducts);
     if (!limits.hasLimit) return product;
     final ref = _productsCol(companyId).doc(id);
     final existingSnap = await ref.get();
@@ -3004,13 +3130,30 @@ class FirebaseAppRepository implements AppRepository {
     final id = isNew ? _uuid.v4() : category.id;
     var saved = category.copyWith(id: id);
 
-    // Existing document — needed to detect parent moves.
+    // Existing document — needed to detect edits vs creations and parent moves.
     Map<String, dynamic>? existingMap;
     if (!isNew) {
       final snap = saved.companyId.isNotEmpty
           ? await _categoriesCol(saved.companyId).doc(id).get()
           : await _db.collection('categories').doc(id).get();
       if (snap.exists) existingMap = _asMap(snap.data());
+    }
+
+    // Enforce the shop's plan category limit when creating a new category.
+    // The Cloud Function `enforceCategoryLimits` checks the same rule on the
+    // server using a per-shop transaction lock.
+    if (saved.companyId.trim().isNotEmpty && existingMap == null) {
+      final shop = await company(saved.companyId.trim());
+      final limit = CategoryLimits(shop?.effectiveMaxCategories);
+      if (limit.hasLimit) {
+        final colSnap = await _categoriesCol(saved.companyId.trim()).get();
+        final otherTotal = colSnap.docs
+            .map((d) => d.id)
+            .where((docId) => docId != id)
+            .toSet()
+            .length;
+        limit.guardSave(isNew: true, otherTotal: otherTotal);
+      }
     }
 
     // Guard the hierarchy *before* writing: a cycle would hang every
@@ -3353,8 +3496,35 @@ class FirebaseAppRepository implements AppRepository {
       'targetCatId': banner.targetCatId,
       'targetProdId': banner.targetProdId,
       'actionType': banner.actionType.name,
+      if (banner.displayOrder != null) 'displayOrder': banner.displayOrder,
       'priority': banner.priority,
     });
+  }
+
+  @override
+  Future<void> reorderOfferBanners(
+    String companyId,
+    List<OfferBanner> orderedBanners,
+  ) async {
+    if (orderedBanners.isEmpty) return;
+    final batch = _db.batch();
+    var hasUpdates = false;
+    for (var i = 0; i < orderedBanners.length; i++) {
+      final banner = orderedBanners[i];
+      final targetCompanyId = banner.companyId.isNotEmpty
+          ? banner.companyId
+          : companyId;
+      if (banner.id.isEmpty || targetCompanyId.isEmpty) continue;
+      if (banner.displayOrder != i) {
+        batch.update(_bannersCol(targetCompanyId).doc(banner.id), {
+          'displayOrder': i,
+        });
+        hasUpdates = true;
+      }
+    }
+    if (hasUpdates) {
+      await batch.commit();
+    }
   }
 
   @override
@@ -3377,9 +3547,30 @@ class FirebaseAppRepository implements AppRepository {
       'image': banner.image,
       'actionType': banner.actionTypeWire,
       'actionTarget': banner.actionTarget,
+      if (banner.displayOrder != null) 'displayOrder': banner.displayOrder,
       'priority': banner.priority,
       'shopId': banner.shopId,
     });
+  }
+
+  @override
+  Future<void> reorderAdBanners(List<AdBanner> orderedBanners) async {
+    if (orderedBanners.isEmpty) return;
+    final batch = _db.batch();
+    var hasUpdates = false;
+    for (var i = 0; i < orderedBanners.length; i++) {
+      final banner = orderedBanners[i];
+      if (banner.id.isEmpty) continue;
+      if (banner.displayOrder != i) {
+        batch.update(_db.collection('home_ads_banners').doc(banner.id), {
+          'displayOrder': i,
+        });
+        hasUpdates = true;
+      }
+    }
+    if (hasUpdates) {
+      await batch.commit();
+    }
   }
 
   @override

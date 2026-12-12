@@ -8,6 +8,7 @@ import '../../../app/l10n/app_localizations.dart';
 import '../../../app/routes/app_router.dart';
 import '../../../core/models/admin.dart';
 import '../../../core/services/secure_session_cache.dart';
+import '../../../core/widgets/submission_loading_overlay.dart';
 import '../auth_cubit.dart';
 
 /// Admin Create Account (Section 5.4) — the founding Admin of a company, or an
@@ -46,81 +47,91 @@ class _AdminSignupScreenState extends State<AdminSignupScreen> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    return Scaffold(
-      appBar: AppBar(title: Text(l10n.createAccount)),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.all(24),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            if (widget.companyName.isNotEmpty)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 16),
-                child: Text(
-                  AppLocalizations.of(context).company3(widget.companyName),
-                  style: const TextStyle(fontWeight: FontWeight.w600),
+    return PopScope(
+      canPop: !_busy,
+      child: Scaffold(
+        appBar: AppBar(title: Text(l10n.createAccount)),
+        body: SubmissionLoadingOverlay(
+          overlayKey: const Key('admin-signup-saving-overlay'),
+          isLoading: _busy,
+          title: 'Creating admin account...',
+          subtitle: 'Please wait while we set up this account.',
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(24),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                if (widget.companyName.isNotEmpty)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 16),
+                    child: Text(
+                      AppLocalizations.of(context).company3(widget.companyName),
+                      style: const TextStyle(fontWeight: FontWeight.w600),
+                    ),
+                  ),
+                TextField(
+                  controller: _nameCtrl,
+                  decoration: InputDecoration(
+                    hintText: l10n.name,
+                    prefixIcon: const Icon(Icons.person),
+                  ),
                 ),
-              ),
-            TextField(
-              controller: _nameCtrl,
-              decoration: InputDecoration(
-                hintText: l10n.name,
-                prefixIcon: const Icon(Icons.person),
-              ),
+                AppSpacing.v16,
+                TextField(
+                  controller: _emailCtrl,
+                  keyboardType: TextInputType.emailAddress,
+                  decoration: InputDecoration(
+                    hintText: l10n.email,
+                    prefixIcon: const Icon(Icons.mail_outline),
+                  ),
+                ),
+                AppSpacing.v16,
+                TextField(
+                  controller: _mobileCtrl,
+                  keyboardType: TextInputType.phone,
+                  decoration: InputDecoration(
+                    hintText: l10n.mobileNumber,
+                    prefixIcon: const Icon(Icons.phone_iphone),
+                  ),
+                ),
+                AppSpacing.v16,
+                TextField(
+                  controller: _addressCtrl,
+                  decoration: InputDecoration(
+                    hintText: l10n.address,
+                    prefixIcon: const Icon(Icons.location_on_outlined),
+                  ),
+                ),
+                AppSpacing.v16,
+                TextField(
+                  controller: _passwordCtrl,
+                  obscureText: true,
+                  decoration: InputDecoration(
+                    hintText: l10n.password,
+                    prefixIcon: const Icon(Icons.lock_outline),
+                  ),
+                ),
+                AppSpacing.v24,
+                ElevatedButton(
+                  key: const Key('admin-signup-save-button'),
+                  onPressed: _busy ? null : _submit,
+                  child: _busy
+                      ? SubmissionButtonContent(
+                          label: 'Creating account...',
+                          indicatorColor: Theme.of(context).colorScheme.primary,
+                        )
+                      : Text(l10n.save),
+                ),
+              ],
             ),
-            AppSpacing.v16,
-            TextField(
-              controller: _emailCtrl,
-              keyboardType: TextInputType.emailAddress,
-              decoration: InputDecoration(
-                hintText: l10n.email,
-                prefixIcon: const Icon(Icons.mail_outline),
-              ),
-            ),
-            AppSpacing.v16,
-            TextField(
-              controller: _mobileCtrl,
-              keyboardType: TextInputType.phone,
-              decoration: InputDecoration(
-                hintText: l10n.mobileNumber,
-                prefixIcon: const Icon(Icons.phone_iphone),
-              ),
-            ),
-            AppSpacing.v16,
-            TextField(
-              controller: _addressCtrl,
-              decoration: InputDecoration(
-                hintText: l10n.address,
-                prefixIcon: const Icon(Icons.location_on_outlined),
-              ),
-            ),
-            AppSpacing.v16,
-            TextField(
-              controller: _passwordCtrl,
-              obscureText: true,
-              decoration: InputDecoration(
-                hintText: l10n.password,
-                prefixIcon: const Icon(Icons.lock_outline),
-              ),
-            ),
-            AppSpacing.v24,
-            ElevatedButton(
-              onPressed: _busy ? null : _submit,
-              child: _busy
-                  ? const SizedBox(
-                      height: 22,
-                      width: 22,
-                      child: CircularProgressIndicator(strokeWidth: 2.5),
-                    )
-                  : Text(l10n.save),
-            ),
-          ],
+          ),
         ),
       ),
     );
   }
 
   Future<void> _submit() async {
+    if (_busy) return;
     if (_nameCtrl.text.isEmpty ||
         _emailCtrl.text.isEmpty ||
         _passwordCtrl.text.isEmpty) {
@@ -129,28 +140,28 @@ class _AdminSignupScreenState extends State<AdminSignupScreen> {
     final authCubit = context.read<AuthCubit>();
     final messenger = ScaffoldMessenger.of(context);
     final l10n = AppLocalizations.of(context);
-    var effectiveCompanyId = widget.companyId.isNotEmpty
-        ? widget.companyId
-        : (authCubit.currentUser?.companyId ?? '');
-    if (effectiveCompanyId.isEmpty) {
-      final cached = await SecureSessionCache.instance.restore();
-      if (!mounted) return;
-      if (cached != null && cached.companyId.isNotEmpty) {
-        effectiveCompanyId = cached.companyId;
-      }
-    }
-    if (effectiveCompanyId.isEmpty) {
-      messenger.showAppToast(
-        SnackBar(
-          content: Text(
-            l10n.noCompanyIdentifiedPleaseEnsureYouAreLoggedInToYourCompany,
-          ),
-        ),
-      );
-      return;
-    }
     setState(() => _busy = true);
     try {
+      var effectiveCompanyId = widget.companyId.isNotEmpty
+          ? widget.companyId
+          : (authCubit.currentUser?.companyId ?? '');
+      if (effectiveCompanyId.isEmpty) {
+        final cached = await SecureSessionCache.instance.restore();
+        if (!mounted) return;
+        if (cached != null && cached.companyId.isNotEmpty) {
+          effectiveCompanyId = cached.companyId;
+        }
+      }
+      if (effectiveCompanyId.isEmpty) {
+        messenger.showAppToast(
+          SnackBar(
+            content: Text(
+              l10n.noCompanyIdentifiedPleaseEnsureYouAreLoggedInToYourCompany,
+            ),
+          ),
+        );
+        return;
+      }
       await authCubit.createAdminAccount(
         Admin(
           id: '',

@@ -7,6 +7,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:myshop/app/l10n/app_localizations.dart';
 import 'package:myshop/core/constants/app_colors.dart';
 import 'package:myshop/core/constants/app_spacing.dart';
+import 'package:myshop/core/widgets/app_toast.dart';
+import 'package:myshop/core/widgets/store_voucher_card.dart';
 import 'package:myshop/core/widgets/voucher_copy.dart';
 import 'package:myshop/features/product/widgets/add_on_sheet.dart';
 
@@ -30,6 +32,7 @@ import '../../../core/utils/responsive_extensions.dart';
 import '../../../core/widgets/back_to_admin_button.dart';
 import '../../../core/widgets/category_image.dart';
 import '../../../core/widgets/modern_shimmer.dart';
+import '../../../core/widgets/replay_stream_builder.dart';
 import '../../../core/widgets/shop_map.dart';
 import '../../../core/widgets/shop_phone.dart';
 import '../../auth/widgets/auth_bottom_sheet.dart';
@@ -105,6 +108,7 @@ class _CompanyStoreScreenState extends State<CompanyStoreScreen> {
   Stream<List<OfferBanner>>? _bannersStream;
   Stream<List<Voucher>>? _vouchersStream;
   Stream<List<Order>>? _ordersStream;
+  final Set<String> _claimedVoucherIds = <String>{};
 
   @override
   void initState() {
@@ -179,14 +183,37 @@ class _CompanyStoreScreenState extends State<CompanyStoreScreen> {
     }
   }
 
-  void _handleClaimVoucher(BuildContext context, String code) {
-    void doClaim() => copyVoucherCode(context, code);
-
-    if (AuthSession.currentUser == null) {
-      AuthBottomSheet.show(context, onAuthenticated: doClaim);
-    } else {
-      doClaim();
+  Future<void> _handleClaimVoucher(
+    BuildContext context,
+    String code, {
+    String? voucherId,
+  }) async {
+    final l10n = AppLocalizations.of(context);
+    final copied = await copyVoucherCode(context, Voucher.normalizeCode(code));
+    if (!copied || !context.mounted) return;
+    if (voucherId != null && voucherId.isNotEmpty) {
+      setState(() {
+        _claimedVoucherIds
+          ..clear()
+          ..add(voucherId);
+      });
     }
+    ScaffoldMessenger.of(context).showAppToast(
+      const SnackBar(
+        content: Text('Coupon code copied!'),
+        backgroundColor: AppColors.success,
+      ),
+    );
+    if (!mounted) return;
+    if (l10n.offersFromThisStore.isEmpty) return;
+  }
+
+  void _refreshVouchers() {
+    final c = _company;
+    if (c == null) return;
+    setState(() {
+      _vouchersStream = repo.vouchers(c.id);
+    });
   }
 
   @override
@@ -349,16 +376,16 @@ class _CompanyStoreScreenState extends State<CompanyStoreScreen> {
             return StreamBuilder<List<OfferBanner>>(
               stream: _bannersStream,
               builder: (context, bannerSnap) {
-                final offerBanners = bannerSnap.data ?? const <OfferBanner>[];
-                return StreamBuilder<List<Voucher>>(
+                final offerBanners = OfferBanner.sortList(
+                  bannerSnap.data ?? const <OfferBanner>[],
+                );
+                return ReplayStreamBuilder<List<Voucher>>(
                   stream: _vouchersStream,
                   builder: (context, voucherSnap) {
+                    final now = DateTime.now();
                     final activeVouchers =
                         (voucherSnap.data ?? const <Voucher>[])
-                            .where(
-                              (v) =>
-                                  v.isLiveAt(DateTime.now()) && !v.isExhausted,
-                            )
+                            .where((v) => v.isLiveAt(now) && !v.isExhausted)
                             .toList();
                     return StreamBuilder<List<Order>>(
                       stream: _ordersStream,
@@ -371,6 +398,7 @@ class _CompanyStoreScreenState extends State<CompanyStoreScreen> {
                           categories,
                           offerBanners,
                           activeVouchers,
+                          voucherSnap,
                           orders,
                         );
                       },
@@ -497,6 +525,7 @@ class _CompanyStoreScreenState extends State<CompanyStoreScreen> {
     List<Category> categories,
     List<OfferBanner> offerBanners,
     List<Voucher> vouchers,
+    AsyncSnapshot<List<Voucher>> voucherSnap,
     List<Order> orders,
   ) {
     final children = <Widget>[
@@ -631,14 +660,24 @@ class _CompanyStoreScreenState extends State<CompanyStoreScreen> {
         AppSpacing.v16,
       ],
 
-      // 3. Offers from this store coupon row.
-      if (vouchers.isNotEmpty) ...[
-        _StoreCouponsSection(
-          vouchers: vouchers,
-          onClaimVoucher: (code) => _handleClaimVoucher(context, code),
-        ),
-        AppSpacing.v16,
-      ],
+      // 3. Offers from this store coupon section (loading, error, empty, or deals).
+      _StoreCouponsSection(
+        vouchers: vouchers,
+        isLoading:
+            voucherSnap.connectionState == ConnectionState.waiting &&
+            !voucherSnap.hasData,
+        hasError: voucherSnap.hasError && !voucherSnap.hasData,
+        claimedVoucherIds: _claimedVoucherIds,
+        onRetry: _refreshVouchers,
+        onVoucherCopied: (v) {
+          setState(() {
+            _claimedVoucherIds
+              ..clear()
+              ..add(v.id);
+          });
+        },
+      ),
+      AppSpacing.v16,
 
       // 4. Horizontal category filter pills row (All, Category 1, Category 2, ...).
       _buildCategoryChips(context, categories, allProducts),
@@ -2069,18 +2108,28 @@ class _CategoryChip extends StatelessWidget {
 /// Horizontal store coupons / offers section styled matching the reference design.
 class _StoreCouponsSection extends StatelessWidget {
   final List<Voucher> vouchers;
-  final ValueChanged<String> onClaimVoucher;
+  final bool isLoading;
+  final bool hasError;
+  final Set<String> claimedVoucherIds;
+  final VoidCallback onRetry;
+  final ValueChanged<Voucher> onVoucherCopied;
 
   const _StoreCouponsSection({
     required this.vouchers,
-    required this.onClaimVoucher,
+    required this.isLoading,
+    required this.hasError,
+    required this.claimedVoucherIds,
+    required this.onRetry,
+    required this.onVoucherCopied,
   });
 
   @override
   Widget build(BuildContext context) {
-    if (vouchers.isEmpty) return const SizedBox.shrink();
+    final l10n = AppLocalizations.of(context);
+    final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return Column(
+      key: const Key('store-offers-section'),
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Padding(
@@ -2089,151 +2138,155 @@ class _StoreCouponsSection extends StatelessWidget {
             children: [
               const Icon(
                 Icons.confirmation_number_outlined,
-                color: AppColors.errorDeep,
-                size: 18,
+                color: AppColors.primary,
+                size: 19,
               ),
-              AppSpacing.h6,
-              Text(
-                AppLocalizations.of(context).offersFromThisStore,
-                style: const TextStyle(
-                  fontSize: 15,
-                  fontWeight: FontWeight.w800,
-                  color: AppColors.textPrimary,
+              AppSpacing.h8,
+              Expanded(
+                child: Text(
+                  l10n.offersFromThisStore,
+                  style: TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w800,
+                    color: isDark ? AppColors.white : AppColors.textPrimary,
+                  ),
                 ),
               ),
+              if (vouchers.isNotEmpty)
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 3,
+                  ),
+                  decoration: BoxDecoration(
+                    color: AppColors.primarySoft,
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Text(
+                    '${vouchers.length}',
+                    style: const TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.primary,
+                    ),
+                  ),
+                ),
             ],
           ),
         ),
         AppSpacing.v10,
-        SizedBox(
-          height: 90,
-          child: ListView.separated(
-            scrollDirection: Axis.horizontal,
-            physics: const BouncingScrollPhysics(),
+        if (isLoading)
+          const M3VoucherRailSkeleton()
+        else if (hasError)
+          Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16),
-            itemCount: vouchers.length,
-            separatorBuilder: (_, _) => AppSpacing.h10,
-            itemBuilder: (context, index) {
-              final v = vouchers[index];
-              return _StoreCouponCard(
-                voucher: v,
-                onApply: () => onClaimVoucher(v.code),
-              );
-            },
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-/// Compact coupon card with discount, requirement, code, and Apply button.
-class _StoreCouponCard extends StatelessWidget {
-  final Voucher voucher;
-  final VoidCallback onApply;
-
-  const _StoreCouponCard({required this.voucher, required this.onApply});
-
-  @override
-  Widget build(BuildContext context) {
-    final discountTitle = voucher.discountType == 'percentage'
-        ? AppLocalizations.of(context)
-              .off(voucher.discountValue.toStringAsFixed(0))
-        : voucher.discountType == 'free_shipping'
-        ? AppLocalizations.of(context).freeDel
-        : AppLocalizations.of(context)
-              .off4(voucher.discountValue.toStringAsFixed(0));
-
-    final sub = voucher.minOrderAmt > 0
-        ? AppLocalizations.of(context)
-              .ordersOver(voucher.minOrderAmt.toStringAsFixed(0))
-        : AppLocalizations.of(context).noMinOrder;
-
-    final isFreeDel = voucher.discountType == 'free_shipping';
-
-    return Container(
-      width: 218,
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-      decoration: BoxDecoration(
-        color: AppColors.white,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: AppColors.slate200),
-        boxShadow: const [
-          BoxShadow(
-            color: Color.fromRGBO(0, 0, 0, 0.03),
-            blurRadius: 6,
-            offset: Offset(0, 2),
-          ),
-        ],
-      ),
-      child: Row(
-        children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Text(
-                  discountTitle,
-                  style: TextStyle(
-                    fontSize: 13.5,
-                    fontWeight: FontWeight.w800,
-                    color: isFreeDel
-                        ? const Color(0xFF0F766E)
-                        : AppColors.errorDeep,
-                    letterSpacing: -0.2,
-                  ),
-                ),
-                AppSpacing.v2,
-                Text(
-                  sub,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    fontSize: 10.5,
-                    color: Color(0xFF6C757D),
-                  ),
-                ),
-                AppSpacing.v2,
-                Text(
-                  voucher.code.toUpperCase(),
-                  style: const TextStyle(
-                    fontSize: 9.5,
-                    fontWeight: FontWeight.w700,
-                    color: Color(0xFF495057),
-                    letterSpacing: 0.4,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          Container(
-            height: 36,
-            width: 1,
-            margin: const EdgeInsets.symmetric(horizontal: 8),
-            color: AppColors.slate200,
-          ),
-          InkWell(
-            onTap: onApply,
-            borderRadius: BorderRadius.circular(8),
             child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+              key: const Key('store-vouchers-error'),
+              padding: const EdgeInsets.all(14),
               decoration: BoxDecoration(
-                color: AppColors.primarySoft,
-                borderRadius: BorderRadius.circular(8),
-              ),
-              child: Text(
-                AppLocalizations.of(context).apply,
-                style: const TextStyle(
-                  fontSize: 11.5,
-                  fontWeight: FontWeight.w700,
-                  color: AppColors.errorDeep,
+                color: isDark ? AppTheme.surfaceContainerDark : AppColors.white,
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(
+                  color: AppColors.errorDeep.withValues(alpha: 0.35),
                 ),
               ),
+              child: Row(
+                children: [
+                  const Icon(
+                    Icons.error_outline_rounded,
+                    color: AppColors.errorDeep,
+                    size: 20,
+                  ),
+                  AppSpacing.h10,
+                  Expanded(
+                    child: Text(
+                      'Could not load store offers right now.',
+                      style: TextStyle(
+                        fontSize: 13,
+                        color: isDark
+                            ? AppColors.white70
+                            : AppColors.textPrimary,
+                      ),
+                    ),
+                  ),
+                  TextButton.icon(
+                    key: const Key('store-vouchers-retry'),
+                    onPressed: onRetry,
+                    icon: const Icon(Icons.refresh_rounded, size: 16),
+                    label: const Text('Retry'),
+                  ),
+                ],
+              ),
             ),
+          )
+        else if (vouchers.isEmpty)
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: Container(
+              key: const Key('store-vouchers-empty'),
+              width: double.infinity,
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+              decoration: BoxDecoration(
+                color: isDark
+                    ? AppTheme.surfaceContainerDark
+                    : const Color(0xFFFAFAFC),
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(
+                  color: isDark ? AppColors.white12 : AppColors.slate200,
+                ),
+              ),
+              child: Row(
+                children: [
+                  Icon(
+                    Icons.confirmation_number_outlined,
+                    size: 20,
+                    color: isDark ? AppColors.white38 : AppColors.slate400,
+                  ),
+                  AppSpacing.h10,
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          l10n.noVouchersAvailableRightNow,
+                          style: TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w600,
+                            color: isDark
+                                ? AppColors.white
+                                : AppColors.textPrimary,
+                          ),
+                        ),
+                        AppSpacing.v2,
+                        Text(
+                          l10n.checkBackPromotions,
+                          style: TextStyle(
+                            fontSize: 11.5,
+                            color: isDark
+                                ? AppColors.white60
+                                : AppColors.slate500,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          )
+        else
+          ResponsiveVoucherCollection(
+            vouchers: vouchers,
+            claimedVoucherIds: claimedVoucherIds,
+            showShopName: false,
+            showToastOnCopy: true,
+            singleRowOnWide: false,
+            copyLabel: 'Copy Code',
+            copiedLabel: l10n.copied,
+            onVoucherCopied: onVoucherCopied,
           ),
-        ],
-      ),
+      ],
     );
   }
 }

@@ -9,6 +9,7 @@ import '../../../core/models/home_explore_category.dart';
 import '../../../core/services/auth_session.dart';
 import '../../../core/services/service_locator.dart';
 import '../../../core/widgets/category_cover_builder.dart';
+import '../../../core/widgets/submission_loading_overlay.dart';
 import '../admin_shell.dart';
 import '../storefront_lock/locked_admin_shell.dart';
 import 'widgets/shop_selector_bar.dart';
@@ -27,6 +28,49 @@ class _AdminExploreCategoriesScreenState
     extends State<AdminExploreCategoriesScreen> {
   Company? _selectedShop;
   bool _isLoadingShop = true;
+  bool _isSaving = false;
+  String? _savingMessage;
+
+  Future<void> _runMutation(
+    String message,
+    Future<void> Function() action, {
+    String? successMessage,
+  }) async {
+    if (_isSaving) return;
+    setState(() {
+      _isSaving = true;
+      _savingMessage = message;
+    });
+    try {
+      await action();
+      if (!mounted) return;
+      if (successMessage != null) {
+        ScaffoldMessenger.of(context).showAppToast(
+          SnackBar(
+            content: Text(successMessage),
+            behavior: SnackBarBehavior.floating,
+            duration: const Duration(seconds: 2),
+          ),
+        );
+      }
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showAppToast(
+        SnackBar(
+          content: Text('Failed to update Explore Categories: $e'),
+          backgroundColor: Theme.of(context).colorScheme.error,
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isSaving = false;
+          _savingMessage = null;
+        });
+      }
+    }
+  }
 
   @override
   void initState() {
@@ -272,18 +316,15 @@ class _AdminExploreCategoriesScreenState
       createdBy: AuthSession.currentUser?.id ?? '',
     );
 
-    await repo.saveHomeExploreCategory(entry);
-    if (!mounted) return;
-    ScaffoldMessenger.of(context).showAppToast(
-      SnackBar(
-        content: Text('Added "${cat.name}" to Explore Categories.'),
-        behavior: SnackBarBehavior.floating,
-        duration: const Duration(seconds: 2),
-      ),
+    await _runMutation(
+      'Adding category...',
+      () => repo.saveHomeExploreCategory(entry),
+      successMessage: 'Added "${cat.name}" to Explore Categories.',
     );
   }
 
   Future<void> _deleteCategory(HomeExploreCategory entry) async {
+    if (_isSaving) return;
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
@@ -306,16 +347,11 @@ class _AdminExploreCategoriesScreenState
     );
 
     if (confirmed == true && mounted) {
-      await repo.deleteHomeExploreCategory(entry.id);
-      if (mounted) {
-        ScaffoldMessenger.of(context).showAppToast(
-          const SnackBar(
-            content: Text('Removed category from Explore Categories.'),
-            behavior: SnackBarBehavior.floating,
-            duration: Duration(seconds: 2),
-          ),
-        );
-      }
+      await _runMutation(
+        'Removing category...',
+        () => repo.deleteHomeExploreCategory(entry.id),
+        successMessage: 'Removed category from Explore Categories.',
+      );
     }
   }
 
@@ -376,273 +412,312 @@ class _AdminExploreCategoriesScreenState
       );
     }
 
-    return LockedAdminShell(
-      title: 'Home Explore Categories',
-      actions: [
-        IconButton(
-          icon: const Icon(Icons.help_outline),
-          tooltip: 'Help',
-          onPressed: () {
-            showDialog(
-              context: context,
-              builder: (ctx) => AlertDialog(
-                title: const Text('Explore Categories'),
-                content: const Text(
-                  'Configure the categories that appear on the customer home screen in the "Explore Categories" section.\n\n'
-                  '• Toggle the switch to activate/deactivate an item.\n'
-                  '• Reorder using drag-and-drop or the Up/Down buttons.\n'
-                  '• Delete an item to remove it from this shop\'s home screen section.\n'
-                  '• If no categories are configured, the screen falls back to the default catalogue.',
-                ),
-                actions: [
-                  TextButton(
-                    onPressed: () => Navigator.pop(ctx),
-                    child: const Text('Got it'),
-                  ),
-                ],
-              ),
-            );
-          },
-        ),
-      ],
-      floatingActionButton: FloatingActionButton.extended(
-        backgroundColor: AppColors.primary,
-        foregroundColor: AppColors.white,
-        icon: const Icon(Icons.add),
-        label: const Text('Add Category'),
-        onPressed: () async {
-          final entries = await repo
-              .homeExploreCategories(shopId: shop.id)
-              .first;
-          if (context.mounted) {
-            _showAddCategorySheet(context, shop, entries);
-          }
-        },
-      ),
-      child: Column(
-        children: [
-          ShopSelectorBar(selectedShop: shop, onShopChanged: _onShopChanged),
-          Expanded(
-            child: StreamBuilder<List<HomeExploreCategory>>(
-              stream: repo.homeExploreCategories(shopId: shop.id),
-              builder: (context, configSnap) {
-                if (configSnap.connectionState == ConnectionState.waiting &&
-                    !configSnap.hasData) {
-                  return const Center(child: CircularProgressIndicator());
-                }
-
-                final entries =
-                    configSnap.data ?? const <HomeExploreCategory>[];
-
-                return CategoryCoverBuilder(
-                  companyId: shop.id,
-                  builder: (context, coverFor) => StreamBuilder<List<Category>>(
-                    stream: repo.categories(
-                      companyId: shop.id,
-                      includeHidden: true,
+    return PopScope(
+      canPop: !_isSaving,
+      child: SubmissionLoadingOverlay(
+        overlayKey: const Key('explore-categories-saving-overlay'),
+        isLoading: _isSaving,
+        title: _savingMessage ?? 'Saving changes...',
+        subtitle: 'Please wait while we update Explore Categories.',
+        child: LockedAdminShell(
+          title: 'Home Explore Categories',
+          actions: [
+            IconButton(
+              icon: const Icon(Icons.help_outline),
+              tooltip: 'Help',
+              onPressed: () {
+                showDialog(
+                  context: context,
+                  builder: (ctx) => AlertDialog(
+                    title: const Text('Explore Categories'),
+                    content: const Text(
+                      'Configure the categories that appear on the customer home screen in the "Explore Categories" section.\n\n'
+                      '• Toggle the switch to activate/deactivate an item.\n'
+                      '• Reorder using drag-and-drop or the Up/Down buttons.\n'
+                      '• Delete an item to remove it from this shop\'s home screen section.\n'
+                      '• If no categories are configured, the screen falls back to the default catalogue.',
                     ),
-                    builder: (context, catSnap) {
-                      final categories = catSnap.data ?? const <Category>[];
-                      final catMap = {for (final c in categories) c.id: c};
-
-                      if (entries.isEmpty) {
-                        return _buildEmptyState(context, shop, entries);
-                      }
-
-                      return Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Padding(
-                            padding: const EdgeInsets.fromLTRB(16, 6, 16, 6),
-                            child: Row(
-                              children: [
-                                Text(
-                                  '${entries.length} Configured Categories',
-                                  style: const TextStyle(
-                                    fontWeight: FontWeight.bold,
-                                    fontSize: 14,
-                                    color: AppColors.slate600,
-                                  ),
-                                ),
-                                const Spacer(),
-                                ElevatedButton.icon(
-                                  style: ElevatedButton.styleFrom(
-                                    backgroundColor: AppColors.primary,
-                                    foregroundColor: AppColors.white,
-                                    elevation: 0,
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 14,
-                                      vertical: 8,
-                                    ),
-                                    shape: RoundedRectangleBorder(
-                                      borderRadius: BorderRadius.circular(10),
-                                    ),
-                                  ),
-                                  icon: const Icon(Icons.add, size: 18),
-                                  label: const Text('Add Category'),
-                                  onPressed: () => _showAddCategorySheet(
-                                    context,
-                                    shop,
-                                    entries,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                          AppSpacing.v6,
-                          Expanded(
-                            child: ReorderableListView.builder(
-                              padding: const EdgeInsets.fromLTRB(16, 4, 16, 80),
-                              itemCount: entries.length,
-                              onReorderItem: (oldIndex, target) async {
-                                final list = List<HomeExploreCategory>.from(
-                                  entries,
-                                );
-                                final moved = list.removeAt(oldIndex);
-                                list.insert(target, moved);
-                                await repo.reorderHomeExploreCategories(list);
-                              },
-                              itemBuilder: (context, index) {
-                                final entry = entries[index];
-                                final resolvedCat = catMap[entry.categoryId];
-                                final displayName =
-                                    resolvedCat?.name ??
-                                    (entry.categoryName.isNotEmpty
-                                        ? entry.categoryName
-                                        : entry.categoryId);
-
-                                return Container(
-                                  key: ValueKey(entry.id),
-                                  margin: const EdgeInsets.only(bottom: 10),
-                                  decoration: BoxDecoration(
-                                    color: AppColors.white,
-                                    borderRadius: BorderRadius.circular(12),
-                                    border: Border.all(
-                                      color: entry.isActive
-                                          ? AppColors.slate200
-                                          : AppColors.slate300,
-                                    ),
-                                    boxShadow: const [
-                                      BoxShadow(
-                                        color: Color.fromRGBO(0, 0, 0, 0.02),
-                                        blurRadius: 4,
-                                        offset: Offset(0, 2),
-                                      ),
-                                    ],
-                                  ),
-                                  child: ListTile(
-                                    contentPadding: const EdgeInsets.symmetric(
-                                      horizontal: 12,
-                                      vertical: 4,
-                                    ),
-                                    leading: Row(
-                                      mainAxisSize: MainAxisSize.min,
-                                      children: [
-                                        Container(
-                                          width: 26,
-                                          height: 26,
-                                          decoration: BoxDecoration(
-                                            color: AppColors.slate100,
-                                            borderRadius: BorderRadius.circular(
-                                              6,
-                                            ),
-                                          ),
-                                          child: Center(
-                                            child: Text(
-                                              '#${index + 1}',
-                                              style: const TextStyle(
-                                                fontSize: 11,
-                                                fontWeight: FontWeight.bold,
-                                                color: AppColors.slate500,
-                                              ),
-                                            ),
-                                          ),
-                                        ),
-                                        AppSpacing.h10,
-                                        Container(
-                                          width: 44,
-                                          height: 44,
-                                          decoration: BoxDecoration(
-                                            color: AppColors.primarySoft,
-                                            borderRadius: BorderRadius.circular(
-                                              10,
-                                            ),
-                                          ),
-                                          child: ClipRRect(
-                                            borderRadius: BorderRadius.circular(
-                                              10,
-                                            ),
-                                            child: resolvedCat != null
-                                                ? _buildCategoryIcon(
-                                                    resolvedCat,
-                                                    coverFor(resolvedCat),
-                                                  )
-                                                : const Icon(
-                                                    Icons.category_outlined,
-                                                    color: AppColors.primary,
-                                                  ),
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                    title: Text(
-                                      displayName,
-                                      style: TextStyle(
-                                        fontWeight: FontWeight.bold,
-                                        color: entry.isActive
-                                            ? AppColors.textPrimary
-                                            : AppColors.slate400,
-                                      ),
-                                    ),
-                                    subtitle: Text(
-                                      'Category ID: ${entry.categoryId}',
-                                      style: const TextStyle(
-                                        fontSize: 11.5,
-                                        color: AppColors.slate500,
-                                      ),
-                                    ),
-                                    trailing: Row(
-                                      mainAxisSize: MainAxisSize.min,
-                                      children: [
-                                        Switch.adaptive(
-                                          value: entry.isActive,
-                                          activeThumbColor: AppColors.primary,
-                                          onChanged: (val) async {
-                                            await repo.saveHomeExploreCategory(
-                                              entry.copyWith(isActive: val),
-                                            );
-                                          },
-                                        ),
-                                        IconButton(
-                                          icon: const Icon(
-                                            Icons.delete_outline,
-                                            color: AppColors.danger,
-                                            size: 20,
-                                          ),
-                                          tooltip: 'Remove',
-                                          onPressed: () =>
-                                              _deleteCategory(entry),
-                                        ),
-                                        const Icon(
-                                          Icons.drag_handle,
-                                          color: AppColors.slate400,
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                );
-                              },
-                            ),
-                          ),
-                        ],
-                      );
-                    },
+                    actions: [
+                      TextButton(
+                        onPressed: () => Navigator.pop(ctx),
+                        child: const Text('Got it'),
+                      ),
+                    ],
                   ),
                 );
               },
             ),
+          ],
+          floatingActionButton: FloatingActionButton.extended(
+            backgroundColor: AppColors.primary,
+            foregroundColor: AppColors.white,
+            icon: const Icon(Icons.add),
+            label: const Text('Add Category'),
+            onPressed: () async {
+              final entries = await repo
+                  .homeExploreCategories(shopId: shop.id)
+                  .first;
+              if (context.mounted) {
+                _showAddCategorySheet(context, shop, entries);
+              }
+            },
           ),
-        ],
+          child: Column(
+            children: [
+              ShopSelectorBar(
+                selectedShop: shop,
+                onShopChanged: _onShopChanged,
+              ),
+              Expanded(
+                child: StreamBuilder<List<HomeExploreCategory>>(
+                  stream: repo.homeExploreCategories(shopId: shop.id),
+                  builder: (context, configSnap) {
+                    if (configSnap.connectionState == ConnectionState.waiting &&
+                        !configSnap.hasData) {
+                      return const Center(child: CircularProgressIndicator());
+                    }
+
+                    final entries =
+                        configSnap.data ?? const <HomeExploreCategory>[];
+
+                    return CategoryCoverBuilder(
+                      companyId: shop.id,
+                      builder: (context, coverFor) => StreamBuilder<List<Category>>(
+                        stream: repo.categories(
+                          companyId: shop.id,
+                          includeHidden: true,
+                        ),
+                        builder: (context, catSnap) {
+                          final categories = catSnap.data ?? const <Category>[];
+                          final catMap = {for (final c in categories) c.id: c};
+
+                          if (entries.isEmpty) {
+                            return _buildEmptyState(context, shop, entries);
+                          }
+
+                          return Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Padding(
+                                padding: const EdgeInsets.fromLTRB(
+                                  16,
+                                  6,
+                                  16,
+                                  6,
+                                ),
+                                child: Row(
+                                  children: [
+                                    Text(
+                                      '${entries.length} Configured Categories',
+                                      style: const TextStyle(
+                                        fontWeight: FontWeight.bold,
+                                        fontSize: 14,
+                                        color: AppColors.slate600,
+                                      ),
+                                    ),
+                                    const Spacer(),
+                                    ElevatedButton.icon(
+                                      style: ElevatedButton.styleFrom(
+                                        backgroundColor: AppColors.primary,
+                                        foregroundColor: AppColors.white,
+                                        elevation: 0,
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 14,
+                                          vertical: 8,
+                                        ),
+                                        shape: RoundedRectangleBorder(
+                                          borderRadius: BorderRadius.circular(
+                                            10,
+                                          ),
+                                        ),
+                                      ),
+                                      icon: const Icon(Icons.add, size: 18),
+                                      label: const Text('Add Category'),
+                                      onPressed: () => _showAddCategorySheet(
+                                        context,
+                                        shop,
+                                        entries,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              AppSpacing.v6,
+                              Expanded(
+                                child: ReorderableListView.builder(
+                                  padding: const EdgeInsets.fromLTRB(
+                                    16,
+                                    4,
+                                    16,
+                                    80,
+                                  ),
+                                  itemCount: entries.length,
+                                  onReorderItem: (oldIndex, target) async {
+                                    final list = List<HomeExploreCategory>.from(
+                                      entries,
+                                    );
+                                    final moved = list.removeAt(oldIndex);
+                                    list.insert(target, moved);
+                                    await _runMutation(
+                                      'Saving category order...',
+                                      () => repo.reorderHomeExploreCategories(
+                                        list,
+                                      ),
+                                    );
+                                  },
+                                  itemBuilder: (context, index) {
+                                    final entry = entries[index];
+                                    final resolvedCat =
+                                        catMap[entry.categoryId];
+                                    final displayName =
+                                        resolvedCat?.name ??
+                                        (entry.categoryName.isNotEmpty
+                                            ? entry.categoryName
+                                            : entry.categoryId);
+
+                                    return Container(
+                                      key: ValueKey(entry.id),
+                                      margin: const EdgeInsets.only(bottom: 10),
+                                      decoration: BoxDecoration(
+                                        color: AppColors.white,
+                                        borderRadius: BorderRadius.circular(12),
+                                        border: Border.all(
+                                          color: entry.isActive
+                                              ? AppColors.slate200
+                                              : AppColors.slate300,
+                                        ),
+                                        boxShadow: const [
+                                          BoxShadow(
+                                            color: Color.fromRGBO(
+                                              0,
+                                              0,
+                                              0,
+                                              0.02,
+                                            ),
+                                            blurRadius: 4,
+                                            offset: Offset(0, 2),
+                                          ),
+                                        ],
+                                      ),
+                                      child: ListTile(
+                                        contentPadding:
+                                            const EdgeInsets.symmetric(
+                                              horizontal: 12,
+                                              vertical: 4,
+                                            ),
+                                        leading: Row(
+                                          mainAxisSize: MainAxisSize.min,
+                                          children: [
+                                            Container(
+                                              width: 26,
+                                              height: 26,
+                                              decoration: BoxDecoration(
+                                                color: AppColors.slate100,
+                                                borderRadius:
+                                                    BorderRadius.circular(6),
+                                              ),
+                                              child: Center(
+                                                child: Text(
+                                                  '#${index + 1}',
+                                                  style: const TextStyle(
+                                                    fontSize: 11,
+                                                    fontWeight: FontWeight.bold,
+                                                    color: AppColors.slate500,
+                                                  ),
+                                                ),
+                                              ),
+                                            ),
+                                            AppSpacing.h10,
+                                            Container(
+                                              width: 44,
+                                              height: 44,
+                                              decoration: BoxDecoration(
+                                                color: AppColors.primarySoft,
+                                                borderRadius:
+                                                    BorderRadius.circular(10),
+                                              ),
+                                              child: ClipRRect(
+                                                borderRadius:
+                                                    BorderRadius.circular(10),
+                                                child: resolvedCat != null
+                                                    ? _buildCategoryIcon(
+                                                        resolvedCat,
+                                                        coverFor(resolvedCat),
+                                                      )
+                                                    : const Icon(
+                                                        Icons.category_outlined,
+                                                        color:
+                                                            AppColors.primary,
+                                                      ),
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                        title: Text(
+                                          displayName,
+                                          style: TextStyle(
+                                            fontWeight: FontWeight.bold,
+                                            color: entry.isActive
+                                                ? AppColors.textPrimary
+                                                : AppColors.slate400,
+                                          ),
+                                        ),
+                                        subtitle: Text(
+                                          'Category ID: ${entry.categoryId}',
+                                          style: const TextStyle(
+                                            fontSize: 11.5,
+                                            color: AppColors.slate500,
+                                          ),
+                                        ),
+                                        trailing: Row(
+                                          mainAxisSize: MainAxisSize.min,
+                                          children: [
+                                            Switch.adaptive(
+                                              value: entry.isActive,
+                                              activeThumbColor:
+                                                  AppColors.primary,
+                                              onChanged: (val) => _runMutation(
+                                                'Updating category status...',
+                                                () => repo
+                                                    .saveHomeExploreCategory(
+                                                      entry.copyWith(
+                                                        isActive: val,
+                                                      ),
+                                                    ),
+                                              ),
+                                            ),
+                                            IconButton(
+                                              icon: const Icon(
+                                                Icons.delete_outline,
+                                                color: AppColors.danger,
+                                                size: 20,
+                                              ),
+                                              tooltip: 'Remove',
+                                              onPressed: () =>
+                                                  _deleteCategory(entry),
+                                            ),
+                                            const Icon(
+                                              Icons.drag_handle,
+                                              color: AppColors.slate400,
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                    );
+                                  },
+                                ),
+                              ),
+                            ],
+                          );
+                        },
+                      ),
+                    );
+                  },
+                ),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }

@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:uuid/uuid.dart';
 
 import '../../app/l10n/l10n_service.dart';
+import '../domain/category_limits.dart';
 import '../domain/category_tree.dart';
 import '../domain/order_status.dart';
 import '../domain/product_limits.dart';
@@ -190,8 +191,11 @@ class MockAppRepository implements AppRepository {
 
   void _pushCategories() => _categoriesCtrl.add(List.unmodifiable(_categories));
   void _pushProducts() => _productsCtrl.add(List.unmodifiable(_products));
-  void _pushBanners() =>
-      _offerBannersCtrl.add(List.unmodifiable(_offerBanners));
+  void _pushBanners() {
+    _offerBannersCtrl.add(OfferBanner.sortList(_offerBanners));
+    _adBannersCtrl.add(AdBanner.sortList(_adBanners));
+  }
+
   void _pushOrders() => _ordersCtrl.add(List.unmodifiable(_orders));
   void _pushReviews() => _reviewsCtrl.add(List.unmodifiable(_reviews));
   void _pushNotifications() =>
@@ -458,7 +462,12 @@ class MockAppRepository implements AppRepository {
             status: company.status,
           )
         : company;
-    _companies.add(c);
+    final i = _companies.indexWhere((existing) => existing.id == c.id);
+    if (i == -1) {
+      _companies.add(c);
+    } else {
+      _companies[i] = c;
+    }
     _pushCompanies();
     return c;
   }
@@ -582,13 +591,24 @@ class MockAppRepository implements AppRepository {
   }
 
   @override
+  Future<int> categoryCount(String companyId) async {
+    final trimmed = companyId.trim();
+    if (trimmed.isEmpty) return 0;
+    return _categories
+        .where((c) => c.companyId == trimmed)
+        .map((c) => c.id)
+        .toSet()
+        .length;
+  }
+
+  @override
   Future<Product?> product(String id) async =>
       _products.firstWhereOrNull((p) => p.id == id);
 
   @override
   Stream<List<AdBanner>> adBanners({String shopId = ''}) => _live(
     _adBannersCtrl,
-    () => List.unmodifiable([
+    () => AdBanner.sortList([
       for (final b in _adBanners)
         if (shopId.isEmpty || b.shopId == shopId) b,
     ]),
@@ -597,7 +617,9 @@ class MockAppRepository implements AppRepository {
   @override
   Stream<List<OfferBanner>> offerBanners(String companyId) => _live(
     _offerBannersCtrl,
-    () => _offerBanners.where((b) => b.companyId == companyId).toList(),
+    () => OfferBanner.sortList(
+      _offerBanners.where((b) => b.companyId == companyId),
+    ),
   );
 
   @override
@@ -783,6 +805,14 @@ class MockAppRepository implements AppRepository {
         throw ArgumentError('Cannot place an order with no items.');
       }
 
+      if (order.id.isNotEmpty) {
+        final existing = _orders.firstWhereOrNull((o) => o.id == order.id);
+        if (existing != null) {
+          saved.add(existing);
+          continue;
+        }
+      }
+
       final now = DateTime.now();
       final id = order.id.isEmpty ? _uuid.v4() : order.id;
 
@@ -843,9 +873,15 @@ class MockAppRepository implements AppRepository {
     }
 
     // All docs are written together (batch semantics) before bookkeeping.
-    _orders.addAll(saved);
+    // On an idempotent retry where the order already exists, never duplicate
+    // the row or double-decrement stock.
+    final newlyCreated = [
+      for (final doc in saved)
+        if (!_orders.any((existing) => existing.id == doc.id)) doc,
+    ];
+    _orders.addAll(newlyCreated);
 
-    for (final doc in saved) {
+    for (final doc in newlyCreated) {
       _decrementStock(doc);
       if (doc.voucherId != null && doc.voucherId!.isNotEmpty) {
         _recordVoucherUsage(doc);
@@ -1301,7 +1337,7 @@ class MockAppRepository implements AppRepository {
     final company = _companies.firstWhereOrNull(
       (c) => c.id == product.companyId,
     );
-    final limits = ProductLimits(company?.maxProducts);
+    final limits = ProductLimits(company?.effectiveMaxProducts);
     final counts = await productCounts(product.companyId);
     final saved = limits
         .guardSave(
@@ -1387,6 +1423,19 @@ class MockAppRepository implements AppRepository {
 
     final i = _categories.indexWhere((c) => c.id == id);
     final existing = i == -1 ? null : _categories[i];
+    if (saved.companyId.trim().isNotEmpty && existing == null) {
+      final shopId = saved.companyId.trim();
+      final company = _companies.firstWhereOrNull((c) => c.id == shopId);
+      final limit = CategoryLimits(company?.effectiveMaxCategories);
+      if (limit.hasLimit) {
+        final otherTotal = _categories
+            .where((c) => c.companyId == shopId && c.id != id)
+            .map((c) => c.id)
+            .toSet()
+            .length;
+        limit.guardSave(isNew: true, otherTotal: otherTotal);
+      }
+    }
     final parentChanged =
         existing != null && (existing.parentId ?? '') != (saved.parentId ?? '');
 
@@ -1613,11 +1662,29 @@ class MockAppRepository implements AppRepository {
 
   @override
   Future<void> saveBanner(OfferBanner banner) async {
-    final i = _offerBanners.indexWhere((b) => b.id == banner.id);
+    final effective = banner.id.isEmpty
+        ? banner.copyWith(id: _uuid.v4())
+        : banner;
+    final i = _offerBanners.indexWhere((b) => b.id == effective.id);
     if (i == -1) {
-      _offerBanners.add(banner);
+      _offerBanners.add(effective);
     } else {
-      _offerBanners[i] = banner;
+      _offerBanners[i] = effective;
+    }
+    _pushBanners();
+  }
+
+  @override
+  Future<void> reorderOfferBanners(
+    String companyId,
+    List<OfferBanner> orderedBanners,
+  ) async {
+    for (var i = 0; i < orderedBanners.length; i++) {
+      final banner = orderedBanners[i];
+      final idx = _offerBanners.indexWhere((b) => b.id == banner.id);
+      if (idx != -1) {
+        _offerBanners[idx] = _offerBanners[idx].copyWith(displayOrder: i);
+      }
     }
     _pushBanners();
   }
@@ -1636,11 +1703,26 @@ class MockAppRepository implements AppRepository {
 
   @override
   Future<void> saveAdBanner(AdBanner banner) async {
-    final i = _adBanners.indexWhere((b) => b.id == banner.id);
+    final effective = banner.id.isEmpty
+        ? banner.copyWith(id: _uuid.v4())
+        : banner;
+    final i = _adBanners.indexWhere((b) => b.id == effective.id);
     if (i == -1) {
-      _adBanners.add(banner);
+      _adBanners.add(effective);
     } else {
-      _adBanners[i] = banner;
+      _adBanners[i] = effective;
+    }
+    _pushBanners();
+  }
+
+  @override
+  Future<void> reorderAdBanners(List<AdBanner> orderedBanners) async {
+    for (var i = 0; i < orderedBanners.length; i++) {
+      final banner = orderedBanners[i];
+      final idx = _adBanners.indexWhere((b) => b.id == banner.id);
+      if (idx != -1) {
+        _adBanners[idx] = _adBanners[idx].copyWith(displayOrder: i);
+      }
     }
     _pushBanners();
   }

@@ -12,6 +12,7 @@ import '../../../core/services/auth_session.dart';
 import '../../../core/services/service_locator.dart';
 import '../../../core/utils/responsive_extensions.dart';
 import '../../../core/widgets/modern_card.dart';
+import '../../../core/widgets/submission_loading_overlay.dart';
 import '../admin_shell.dart';
 
 enum DeliveryPricingType { paid, free }
@@ -85,6 +86,7 @@ class _AdminAddDeliveryChargeScreenState
   String get _companyId => AuthSession.currentUser?.companyId ?? '';
 
   Future<void> _save() async {
+    if (_isSaving) return;
     if (!_formKey.currentState!.validate()) return;
 
     setState(() => _isSaving = true);
@@ -142,273 +144,295 @@ class _AdminAddDeliveryChargeScreenState
   Widget build(BuildContext context) {
     final isMobile = context.isMobile;
 
-    return AdminShell(
-      showBack: true,
-      backRoute: AppRoutes.adminDelivery,
-      title: _isEdit
-          ? AppLocalizations.of(context).editDeliveryCharge
-          : AppLocalizations.of(context).addDeliveryCharge,
-      child: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 700),
-          child: SingleChildScrollView(
-            padding: EdgeInsets.symmetric(
-              horizontal: isMobile ? 16 : 24,
-              vertical: 20,
-            ),
-            child: Form(
-              key: _formKey,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  ModernCard(
-                    padding: EdgeInsets.all(isMobile ? 16 : 20),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          AppLocalizations.of(context).pincodeInformation,
-                          style: const TextStyle(
-                            fontSize: 16,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                        AppSpacing.v14,
-                        TextFormField(
-                          controller: _pincodeCtrl,
-                          keyboardType: TextInputType.number,
-                          inputFormatters: [
-                            FilteringTextInputFormatter.digitsOnly,
-                            LengthLimitingTextInputFormatter(6),
-                          ],
-                          decoration: InputDecoration(
-                            labelText: AppLocalizations.of(context)
-                                .postalPincode,
-                            hintText: AppLocalizations.of(context).eG380001,
-                            prefixIcon: const Icon(Icons.pin_drop_outlined),
-                            border: const OutlineInputBorder(),
-                            helperText: AppLocalizations.of(context)
-                                .msg6DigitAreaCodeForDeliveryService,
-                            enabled: !_isEdit,
-                          ),
-                          validator: (value) {
-                            final val = value?.trim() ?? '';
-                            if (val.isEmpty) {
-                              return AppLocalizations.of(context)
-                                  .enterA6DigitPincode;
-                            }
-                            if (val.length != 6) {
-                              return AppLocalizations.of(context)
-                                  .pincodeMustBeExactly6Digits;
-                            }
-                            return null;
-                          },
-                        ),
-                        AppSpacing.v16,
-                        SwitchListTile(
-                          contentPadding: EdgeInsets.zero,
-                          title: Text(
-                            AppLocalizations.of(context).serviceableArea,
-                            style: const TextStyle(fontWeight: FontWeight.w600),
-                          ),
-                          subtitle: Text(
-                            _isServiceable
-                                ? AppLocalizations.of(context)
-                                      .ordersCanBeDeliveredToThisPincode
-                                : AppLocalizations.of(
-                                    context,
-                                  ).deliveryTemporarilySuspendedToThisPincode,
-                            style: const TextStyle(fontSize: 12),
-                          ),
-                          value: _isServiceable,
-                          onChanged: (v) => setState(() => _isServiceable = v),
-                        ),
-                      ],
-                    ),
-                  ),
-                  AppSpacing.v16,
-                  ModernCard(
-                    padding: EdgeInsets.all(isMobile ? 16 : 20),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          AppLocalizations.of(context).pricingChargeRules,
-                          style: const TextStyle(
-                            fontSize: 16,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                        AppSpacing.v14,
-                        SegmentedButton<DeliveryPricingType>(
-                          segments: [
-                            ButtonSegment(
-                              value: DeliveryPricingType.paid,
-                              label: Text(
-                                AppLocalizations.of(context).fixedPaidCharge,
+    return PopScope(
+      canPop: !_isSaving,
+      child: SubmissionLoadingOverlay(
+        overlayKey: const Key('delivery-charge-saving-overlay'),
+        isLoading: _isSaving,
+        title: _isEdit
+            ? 'Updating delivery charge...'
+            : 'Saving delivery charge...',
+        subtitle: 'Please wait while we save delivery settings.',
+        child: AdminShell(
+          showBack: true,
+          backRoute: AppRoutes.adminDelivery,
+          title: _isEdit
+              ? AppLocalizations.of(context).editDeliveryCharge
+              : AppLocalizations.of(context).addDeliveryCharge,
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 700),
+              child: SingleChildScrollView(
+                padding: EdgeInsets.symmetric(
+                  horizontal: isMobile ? 16 : 24,
+                  vertical: 20,
+                ),
+                child: Form(
+                  key: _formKey,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      ModernCard(
+                        padding: EdgeInsets.all(isMobile ? 16 : 20),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              AppLocalizations.of(context).pincodeInformation,
+                              style: const TextStyle(
+                                fontSize: 16,
+                                fontWeight: FontWeight.bold,
                               ),
-                              icon: const Icon(Icons.payments_outlined),
                             ),
-                            ButtonSegment(
-                              value: DeliveryPricingType.free,
-                              label: Text(
-                                AppLocalizations.of(context).freeDelivery2,
+                            AppSpacing.v14,
+                            TextFormField(
+                              controller: _pincodeCtrl,
+                              keyboardType: TextInputType.number,
+                              inputFormatters: [
+                                FilteringTextInputFormatter.digitsOnly,
+                                LengthLimitingTextInputFormatter(6),
+                              ],
+                              decoration: InputDecoration(
+                                labelText: AppLocalizations.of(context)
+                                    .postalPincode,
+                                hintText: AppLocalizations.of(context).eG380001,
+                                prefixIcon: const Icon(Icons.pin_drop_outlined),
+                                border: const OutlineInputBorder(),
+                                helperText: AppLocalizations.of(context)
+                                    .msg6DigitAreaCodeForDeliveryService,
+                                enabled: !_isEdit,
                               ),
-                              icon: const Icon(Icons.local_shipping_outlined),
-                            ),
-                          ],
-                          selected: {_pricingType},
-                          onSelectionChanged: (set) {
-                            setState(() => _pricingType = set.first);
-                          },
-                        ),
-                        AppSpacing.v18,
-                        if (_pricingType == DeliveryPricingType.paid) ...[
-                          TextFormField(
-                            controller: _chargeCtrl,
-                            keyboardType: TextInputType.number,
-                            inputFormatters: [
-                              FilteringTextInputFormatter.digitsOnly,
-                            ],
-                            decoration: InputDecoration(
-                              labelText: AppLocalizations.of(context)
-                                  .standardDeliveryCharge,
-                              hintText: AppLocalizations.of(context).eG40,
-                              prefixIcon: const Icon(Icons.currency_rupee),
-                              border: const OutlineInputBorder(),
-                            ),
-                            validator: (val) {
-                              if (_pricingType == DeliveryPricingType.paid) {
-                                final v = val?.trim() ?? '';
-                                if (v.isEmpty) {
+                              validator: (value) {
+                                final val = value?.trim() ?? '';
+                                if (val.isEmpty) {
                                   return AppLocalizations.of(context)
-                                      .enterDeliveryCharge;
+                                      .enterA6DigitPincode;
                                 }
-                                final num = double.tryParse(v);
-                                if (num == null || num < 0) {
+                                if (val.length != 6) {
                                   return AppLocalizations.of(context)
-                                      .enterAValidAmount;
+                                      .pincodeMustBeExactly6Digits;
                                 }
-                              }
-                              return null;
-                            },
-                          ),
-                          AppSpacing.v16,
-                          TextFormField(
-                            controller: _freeAboveCtrl,
-                            keyboardType: TextInputType.number,
-                            inputFormatters: [
-                              FilteringTextInputFormatter.digitsOnly,
-                            ],
-                            decoration: InputDecoration(
-                              labelText: AppLocalizations.of(context)
-                                  .freeDeliveryForOrdersAboveOptional,
-                              hintText: AppLocalizations.of(context)
-                                  .eG499LeaveBlankIfNoFreeTier,
-                              prefixIcon: const Icon(Icons.card_giftcard),
-                              border: const OutlineInputBorder(),
-                              helperText: AppLocalizations.of(
-                                context,
-                              ).customersGet0DeliveryFeeWhenOrderSubtotalMeetsThisAmount,
+                                return null;
+                              },
                             ),
-                          ),
-                        ] else ...[
-                          Container(
-                            padding: const EdgeInsets.all(12),
-                            decoration: BoxDecoration(
-                              color: AppColors.green.withValues(alpha: 0.1),
-                              borderRadius: BorderRadius.circular(8),
-                              border: Border.all(
-                                color: AppColors.green.withValues(alpha: 0.3),
-                              ),
-                            ),
-                            child: Row(
-                              children: [
-                                const Icon(
-                                  Icons.check_circle_outline,
-                                  color: AppColors.green,
+                            AppSpacing.v16,
+                            SwitchListTile(
+                              contentPadding: EdgeInsets.zero,
+                              title: Text(
+                                AppLocalizations.of(context).serviceableArea,
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.w600,
                                 ),
-                                AppSpacing.h10,
-                                Expanded(
-                                  child: Text(
-                                    AppLocalizations.of(
-                                      context,
-                                    ).deliveryWillAlwaysBeFree0ForAllOrdersToThisPincode,
-                                    style: const TextStyle(
-                                      color: AppColors.green,
-                                      fontWeight: FontWeight.w600,
-                                      fontSize: 13,
-                                    ),
+                              ),
+                              subtitle: Text(
+                                _isServiceable
+                                    ? AppLocalizations.of(context)
+                                          .ordersCanBeDeliveredToThisPincode
+                                    : AppLocalizations.of(
+                                        context,
+                                      ).deliveryTemporarilySuspendedToThisPincode,
+                                style: const TextStyle(fontSize: 12),
+                              ),
+                              value: _isServiceable,
+                              onChanged: (v) =>
+                                  setState(() => _isServiceable = v),
+                            ),
+                          ],
+                        ),
+                      ),
+                      AppSpacing.v16,
+                      ModernCard(
+                        padding: EdgeInsets.all(isMobile ? 16 : 20),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              AppLocalizations.of(context).pricingChargeRules,
+                              style: const TextStyle(
+                                fontSize: 16,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                            AppSpacing.v14,
+                            SegmentedButton<DeliveryPricingType>(
+                              segments: [
+                                ButtonSegment(
+                                  value: DeliveryPricingType.paid,
+                                  label: Text(
+                                    AppLocalizations.of(context)
+                                        .fixedPaidCharge,
+                                  ),
+                                  icon: const Icon(Icons.payments_outlined),
+                                ),
+                                ButtonSegment(
+                                  value: DeliveryPricingType.free,
+                                  label: Text(
+                                    AppLocalizations.of(context).freeDelivery2,
+                                  ),
+                                  icon: const Icon(
+                                    Icons.local_shipping_outlined,
                                   ),
                                 ),
                               ],
+                              selected: {_pricingType},
+                              onSelectionChanged: (set) {
+                                setState(() => _pricingType = set.first);
+                              },
                             ),
-                          ),
-                        ],
-                      ],
-                    ),
-                  ),
-                  AppSpacing.v16,
-                  ModernCard(
-                    padding: EdgeInsets.all(isMobile ? 16 : 20),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          AppLocalizations.of(context).estimatedDeliveryTimeEta,
+                            AppSpacing.v18,
+                            if (_pricingType == DeliveryPricingType.paid) ...[
+                              TextFormField(
+                                controller: _chargeCtrl,
+                                keyboardType: TextInputType.number,
+                                inputFormatters: [
+                                  FilteringTextInputFormatter.digitsOnly,
+                                ],
+                                decoration: InputDecoration(
+                                  labelText: AppLocalizations.of(context)
+                                      .standardDeliveryCharge,
+                                  hintText: AppLocalizations.of(context).eG40,
+                                  prefixIcon: const Icon(Icons.currency_rupee),
+                                  border: const OutlineInputBorder(),
+                                ),
+                                validator: (val) {
+                                  if (_pricingType ==
+                                      DeliveryPricingType.paid) {
+                                    final v = val?.trim() ?? '';
+                                    if (v.isEmpty) {
+                                      return AppLocalizations.of(context)
+                                          .enterDeliveryCharge;
+                                    }
+                                    final num = double.tryParse(v);
+                                    if (num == null || num < 0) {
+                                      return AppLocalizations.of(context)
+                                          .enterAValidAmount;
+                                    }
+                                  }
+                                  return null;
+                                },
+                              ),
+                              AppSpacing.v16,
+                              TextFormField(
+                                controller: _freeAboveCtrl,
+                                keyboardType: TextInputType.number,
+                                inputFormatters: [
+                                  FilteringTextInputFormatter.digitsOnly,
+                                ],
+                                decoration: InputDecoration(
+                                  labelText: AppLocalizations.of(context)
+                                      .freeDeliveryForOrdersAboveOptional,
+                                  hintText: AppLocalizations.of(context)
+                                      .eG499LeaveBlankIfNoFreeTier,
+                                  prefixIcon: const Icon(Icons.card_giftcard),
+                                  border: const OutlineInputBorder(),
+                                  helperText: AppLocalizations.of(
+                                    context,
+                                  ).customersGet0DeliveryFeeWhenOrderSubtotalMeetsThisAmount,
+                                ),
+                              ),
+                            ] else ...[
+                              Container(
+                                padding: const EdgeInsets.all(12),
+                                decoration: BoxDecoration(
+                                  color: AppColors.green.withValues(alpha: 0.1),
+                                  borderRadius: BorderRadius.circular(8),
+                                  border: Border.all(
+                                    color: AppColors.green.withValues(
+                                      alpha: 0.3,
+                                    ),
+                                  ),
+                                ),
+                                child: Row(
+                                  children: [
+                                    const Icon(
+                                      Icons.check_circle_outline,
+                                      color: AppColors.green,
+                                    ),
+                                    AppSpacing.h10,
+                                    Expanded(
+                                      child: Text(
+                                        AppLocalizations.of(
+                                          context,
+                                        ).deliveryWillAlwaysBeFree0ForAllOrdersToThisPincode,
+                                        style: const TextStyle(
+                                          color: AppColors.green,
+                                          fontWeight: FontWeight.w600,
+                                          fontSize: 13,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ],
+                          ],
+                        ),
+                      ),
+                      AppSpacing.v16,
+                      ModernCard(
+                        padding: EdgeInsets.all(isMobile ? 16 : 20),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              AppLocalizations.of(context)
+                                  .estimatedDeliveryTimeEta,
+                              style: const TextStyle(
+                                fontSize: 16,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                            AppSpacing.v14,
+                            TextFormField(
+                              controller: _estimatedDaysCtrl,
+                              decoration: InputDecoration(
+                                labelText: AppLocalizations.of(context)
+                                    .estimatedDeliveryTimeOptional,
+                                hintText: AppLocalizations.of(context)
+                                    .eG12DaysSameDay3045Mins,
+                                prefixIcon: const Icon(Icons.timer_outlined),
+                                border: const OutlineInputBorder(),
+                                helperText: AppLocalizations.of(context)
+                                    .displayedToCustomersOnCheckoutProductPages,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      AppSpacing.v24,
+                      FilledButton.icon(
+                        key: const Key('delivery-charge-save-button'),
+                        style: FilledButton.styleFrom(
+                          padding: const EdgeInsets.symmetric(vertical: 14),
+                        ),
+                        icon: _isSaving
+                            ? const SizedBox(
+                                width: 18,
+                                height: 18,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2.2,
+                                  color: AppColors.white,
+                                ),
+                              )
+                            : const Icon(Icons.save),
+                        label: Text(
+                          _isSaving
+                              ? AppLocalizations.of(context).saving
+                              : (_isEdit
+                                    ? AppLocalizations.of(context)
+                                          .updateDeliveryCharge
+                                    : AppLocalizations.of(context)
+                                          .saveDeliveryCharge),
                           style: const TextStyle(
                             fontSize: 16,
                             fontWeight: FontWeight.bold,
                           ),
                         ),
-                        AppSpacing.v14,
-                        TextFormField(
-                          controller: _estimatedDaysCtrl,
-                          decoration: InputDecoration(
-                            labelText: AppLocalizations.of(context)
-                                .estimatedDeliveryTimeOptional,
-                            hintText: AppLocalizations.of(context)
-                                .eG12DaysSameDay3045Mins,
-                            prefixIcon: const Icon(Icons.timer_outlined),
-                            border: const OutlineInputBorder(),
-                            helperText: AppLocalizations.of(context)
-                                .displayedToCustomersOnCheckoutProductPages,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  AppSpacing.v24,
-                  FilledButton.icon(
-                    style: FilledButton.styleFrom(
-                      padding: const EdgeInsets.symmetric(vertical: 14),
-                    ),
-                    icon: _isSaving
-                        ? const SizedBox(
-                            width: 20,
-                            height: 20,
-                            child: CircularProgressIndicator(
-                              strokeWidth: 2,
-                              color: AppColors.white,
-                            ),
-                          )
-                        : const Icon(Icons.save),
-                    label: Text(
-                      _isSaving
-                          ? AppLocalizations.of(context).saving
-                          : (_isEdit
-                                ? AppLocalizations.of(context)
-                                      .updateDeliveryCharge
-                                : AppLocalizations.of(context)
-                                      .saveDeliveryCharge),
-                      style: const TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.bold,
+                        onPressed: _isSaving ? null : _save,
                       ),
-                    ),
-                    onPressed: _isSaving ? null : _save,
+                    ],
                   ),
-                ],
+                ),
               ),
             ),
           ),

@@ -285,11 +285,11 @@ class CartCubit extends Cubit<CartState> {
       // Same product + same variant: grow the quantity instead of duplicating.
       final existing = items[i];
       final maxQty = existing.maxQty;
-      final next = existing.qty + qty;
+      final next = existing.qty + line.qty;
       items[i] = existing.copyWith(qty: next > maxQty ? maxQty : next);
     } else {
       final maxQty = line.maxQty;
-      items.add(line.copyWith(qty: qty > maxQty ? maxQty : qty));
+      items.add(line.copyWith(qty: line.qty > maxQty ? maxQty : line.qty));
     }
     _commit(items);
   }

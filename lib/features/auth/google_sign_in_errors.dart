@@ -7,6 +7,11 @@
 /// 7 no network, 12501 the user closed the picker.
 String describeGoogleSignInError(Object error) {
   final text = error.toString();
+  if (text.contains('serverClientId') ||
+      text.contains('clientConfigurationError')) {
+    return 'Google sign-in is not configured for this Android build '
+        '(missing serverClientId / OAuth Web Client ID in google-services.json).';
+  }
   if (text.contains('ApiException: 10') || text.contains('DEVELOPER_ERROR')) {
     return 'Google sign-in is not set up for this app build '
         '(SHA-1 fingerprint missing in Firebase). Code 10.';

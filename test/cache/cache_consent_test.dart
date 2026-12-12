@@ -120,10 +120,28 @@ void main() {
     );
 
     testWidgets(
-      'it says which kinds of data are stored, like a cookie notice',
+      'starts compact at bottom-right on wide screens and expands Manage details on tap',
       (tester) async {
         await pump(tester, controller(initial: CacheConsent.undecided));
+
+        // Positioned at bottom-right of the 1200x1600 screen (not center).
+        final rect = tester.getRect(dialog);
+        expect(rect.right, closeTo(1180, 2));
+        expect(rect.bottom, closeTo(1580, 2));
+        expect(rect.width, lessThanOrEqualTo(380));
+
+        // Compact by default: concise title, summary, Manage toggle, buttons.
         expect(find.text('Cookies & saved data'), findsOneWidget);
+        expect(find.text('Allow all'), findsOneWidget);
+        expect(find.text('Only essential'), findsOneWidget);
+        expect(find.byKey(const Key('cache-consent-details')), findsNothing);
+        expect(find.text('Essential (always on)'), findsNothing);
+
+        // Tapping Manage reveals full storage breakdown & note.
+        await tester.tap(find.byKey(const Key('cache-consent-details-toggle')));
+        await tester.pumpAndSettle();
+
+        expect(find.byKey(const Key('cache-consent-details')), findsOneWidget);
         expect(find.text('Essential (always on)'), findsOneWidget);
         expect(find.textContaining('signed in'), findsOneWidget);
         expect(find.text('Saved data for faster loading'), findsOneWidget);
@@ -133,17 +151,53 @@ void main() {
           find.textContaining('Passwords and payment details'),
           findsOneWidget,
         );
-        expect(find.text('Allow all'), findsOneWidget);
-        expect(find.text('Only essential'), findsOneWidget);
       },
     );
 
-    testWidgets('the app underneath can not be tapped while it is open', (
-      tester,
-    ) async {
-      await pump(tester, controller(initial: CacheConsent.undecided));
-      expect(find.byType(ModalBarrier), findsWidgets);
-    });
+    testWidgets(
+      'fits narrow 320px mobile bottom edge without overflow and does not block app underneath',
+      (tester) async {
+        tester.view.physicalSize = const Size(320, 640);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(() {
+          tester.view.resetPhysicalSize();
+          tester.view.resetDevicePixelRatio();
+        });
+
+        var appButtonTapped = false;
+        await tester.pumpWidget(
+          MaterialApp(
+            locale: const Locale('en'),
+            supportedLocales: AppLocalizations.supportedLocales,
+            localizationsDelegates: appLocalizationsDelegates,
+            builder: (context, child) => CacheConsentPrompt(
+              controller: controller(initial: CacheConsent.undecided),
+              child: child!,
+            ),
+            home: Scaffold(
+              body: Align(
+                alignment: Alignment.topCenter,
+                child: ElevatedButton(
+                  key: const Key('app-underneath-btn'),
+                  onPressed: () => appButtonTapped = true,
+                  child: const Text('Tap Underneath'),
+                ),
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(tester.takeException(), isNull);
+        final rect = tester.getRect(dialog);
+        expect(rect.bottom, closeTo(628, 2));
+        expect(rect.width, closeTo(296, 2));
+
+        await tester.tap(find.byKey(const Key('app-underneath-btn')));
+        await tester.pump();
+        expect(appButtonTapped, isTrue);
+      },
+    );
 
     testWidgets(
       'Allow: stored, persistence requested, prompt gone, app still there',

@@ -299,6 +299,10 @@ void main() {
           user: TestHarness.shopper,
         );
 
+        // Expand card to reveal Track Order & Cancel Order controls.
+        await tester.tap(find.byKey(Key('order-expand-toggle-${order.id}')));
+        await tester.pumpAndSettle();
+
         // Verify Cancel Order button is present
         final cancelBtnFinder = find.byKey(Key('cancel-order-${order.id}'));
         expect(cancelBtnFinder, findsOneWidget);
@@ -338,7 +342,7 @@ void main() {
     );
 
     testWidgets(
-      'Confirmed order shows In Progress and hides Cancel button on OrdersScreen',
+      'Confirmed order hides Cancel and In Progress buttons on OrdersScreen',
       (tester) async {
         final order = await placeOrder(status: OrderStatus.confirmed);
 
@@ -348,8 +352,12 @@ void main() {
           user: TestHarness.shopper,
         );
 
+        await tester.tap(find.byKey(Key('order-expand-toggle-${order.id}')));
+        await tester.pumpAndSettle();
+
         expect(find.byKey(Key('cancel-order-${order.id}')), findsNothing);
-        expect(find.text('In Progress'), findsOneWidget);
+        expect(find.text('In Progress'), findsNothing);
+        expect(find.byKey(Key('track-order-${order.id}')), findsOneWidget);
       },
     );
 

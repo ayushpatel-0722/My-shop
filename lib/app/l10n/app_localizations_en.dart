@@ -10,7 +10,7 @@ class AppLocalizationsEn extends AppLocalizations {
   AppLocalizationsEn([String locale = 'en']) : super(locale);
 
   @override
-  String get appTitle => 'Bynora';
+  String get appTitle => 'Mega Basket Hub';
 
   @override
   String get appSubtitle => 'Multi-tenant commerce platform';
@@ -1879,7 +1879,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get weight50mg100mg250mg500mg => 'Weight (50mg, 100mg, 250mg, 500mg)';
 
   @override
-  String get welcomeToBazaar => 'Welcome to Bynora';
+  String get welcomeToBazaar => 'Welcome to Mega Basket Hub';
 
   @override
   String get wordDocx => 'Word (.docx)';
@@ -5306,6 +5306,14 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get categoryCreateLimitTitle => 'Category limit reached';
+
+  @override
+  String categoryCreateLimitBody(int cap) {
+    return 'You have reached the maximum of $cap categories allowed on your current plan.\n\nTo add more categories, upgrade your plan or delete categories you no longer need to free up space.';
+  }
+
+  @override
   String get productLimitClose => 'Close';
 
   @override
@@ -5335,7 +5343,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String subscriptionRulesNote(int max, int cap) {
-    return 'You can publish up to $max products. You can create up to $cap in total; the extra ones stay unpublished. To raise these limits, contact support to upgrade your plan.';
+    return 'You can publish up to $max products. You can create up to $cap in total (5 extra unpublished). To raise these limits, contact support to upgrade your plan.';
   }
 
   @override
@@ -5373,8 +5381,8 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String planCreateFeature(int count) {
-    return 'Keep up to $count products in total (extra ones stay unpublished)';
+  String planCreateFeature(int count, int extra) {
+    return 'Keep up to $count products in total ($extra extra products can remain unpublished)';
   }
 
   @override
@@ -5870,4 +5878,44 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get loginToViewNotifications =>
       'Please log in to view your notifications.';
+
+  @override
+  String get comingSoonBadge => 'COMING SOON';
+
+  @override
+  String get comingSoonHeadline => 'Fresh Stores Launching Soon!';
+
+  @override
+  String get comingSoonDescription =>
+      'We are onboarding trusted local merchants and stocking fresh essentials on Mega Basket Hub. Check back soon or partner with us to launch your storefront.';
+
+  @override
+  String get comingSoonFeatureVerified => 'Verified Local Stores';
+
+  @override
+  String get comingSoonFeatureVerifiedDesc =>
+      'Curated quality from neighborhood sellers';
+
+  @override
+  String get comingSoonFeatureDeals => 'Exclusive Store Deals';
+
+  @override
+  String get comingSoonFeatureDealsDesc =>
+      'Vouchers and bulk savings on every basket';
+
+  @override
+  String get comingSoonFeatureDelivery => 'Fast Local Delivery';
+
+  @override
+  String get comingSoonFeatureDeliveryDesc =>
+      'Reliable dispatch as stores go live';
+
+  @override
+  String get comingSoonCheckAgain => 'Check Again';
+
+  @override
+  String get comingSoonOpenShop => 'Open Your Shop';
+
+  @override
+  String get comingSoonRefreshedNote => 'Refreshing available stores...';
 }

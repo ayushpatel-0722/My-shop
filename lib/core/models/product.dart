@@ -401,6 +401,112 @@ class ProductVariant {
   };
 }
 
+/// A quantity-based bulk discount tier for a product.
+///
+/// When a customer buys at least [minQty] units (and no higher tier applies),
+/// they pay the bulk [discountPrice] rate (`discountPrice / minQty` per unit),
+/// or legacy [discountPercent]% off [Product.amount] if [discountPrice] <= 0.
+class ProductDiscountTier {
+  final int minQty;
+  final double discountPrice;
+  final double discountPercent;
+
+  const ProductDiscountTier({
+    required this.minQty,
+    this.discountPrice = 0,
+    this.discountPercent = 0,
+  });
+
+  static double _round2(double value) => (value * 100).roundToDouble() / 100;
+
+  /// Auto-calculated Actual Price (MRP total) for [minQty] units.
+  double actualPriceFor(double baseOriginalPrice) {
+    if (baseOriginalPrice <= 0 || minQty <= 0) return 0;
+    return _round2(baseOriginalPrice * minQty);
+  }
+
+  /// Auto-calculated Actual Discounted Price (normal Selling Price × [minQty]).
+  double actualDiscountedPriceFor({
+    required double baseOriginalPrice,
+    required double baseSellingPrice,
+  }) {
+    if (baseOriginalPrice <= 0 || minQty <= 0) return 0;
+    final effectiveSelling =
+        (baseSellingPrice > 0 && baseSellingPrice < baseOriginalPrice)
+        ? baseSellingPrice
+        : baseOriginalPrice;
+    return _round2(effectiveSelling * minQty);
+  }
+
+  /// Bulk total selling price for [minQty] units.
+  ///
+  /// Uses saved [discountPrice] when > 0, or derives from [discountPercent] for
+  /// legacy records.
+  double discountedTotalFor(double baseOriginalPrice) {
+    if (discountPrice > 0) return _round2(discountPrice);
+    final actual = actualPriceFor(baseOriginalPrice);
+    if (actual <= 0) return 0;
+    final clamped = discountPercent.clamp(0.0, 99.99);
+    return _round2(actual * (1 - clamped / 100.0));
+  }
+
+  /// Applicable per-unit selling price when this tier applies (`discountPrice / minQty`).
+  double discountedUnitPriceFor(double baseOriginalPrice) {
+    if (minQty <= 0) return 0;
+    if (discountPrice > 0) return _round2(discountPrice / minQty);
+    if (baseOriginalPrice <= 0) return 0;
+    final clamped = discountPercent.clamp(0.0, 99.99);
+    return _round2(baseOriginalPrice * (1 - clamped / 100.0));
+  }
+
+  /// True discount percentage calculated from Actual Price (MRP × qty) and
+  /// the resolved bulk Discount Price.
+  double resolvedDiscountPercentFor(double baseOriginalPrice) {
+    final actual = actualPriceFor(baseOriginalPrice);
+    if (actual <= 0) return discountPercent;
+    final total = discountedTotalFor(baseOriginalPrice);
+    return ((actual - total) / actual) * 100.0;
+  }
+
+  ProductDiscountTier copyWith({
+    int? minQty,
+    double? discountPrice,
+    double? discountPercent,
+  }) => ProductDiscountTier(
+    minQty: minQty ?? this.minQty,
+    discountPrice: discountPrice ?? this.discountPrice,
+    discountPercent: discountPercent ?? this.discountPercent,
+  );
+
+  factory ProductDiscountTier.fromMap(Map<String, dynamic> map) =>
+      ProductDiscountTier(
+        minQty: asInt(map['minQty'] ?? map['unit'] ?? map['qty']),
+        discountPrice: asDouble(
+          map['discountPrice'] ?? map['bulkPrice'] ?? map['price'],
+        ),
+        discountPercent: asDouble(
+          map['discountPercent'] ?? map['discountPct'] ?? map['percent'],
+        ),
+      );
+
+  Map<String, dynamic> toMap() => {
+    'minQty': minQty,
+    'discountPrice': discountPrice,
+    'discountPercent': discountPercent,
+  };
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is ProductDiscountTier &&
+          minQty == other.minQty &&
+          (discountPrice - other.discountPrice).abs() < 1e-4 &&
+          (discountPercent - other.discountPercent).abs() < 1e-4;
+
+  @override
+  int get hashCode => Object.hash(minQty, discountPrice, discountPercent);
+}
+
 /// Unit formatting shared by cart lines, order snapshots and pack labels.
 ///
 /// "500 grams" -> "500 g"; "1500 grams" -> "1.5 kg"; "2 pieces" -> "2 pieces".
@@ -435,10 +541,100 @@ class CartUnit {
     return (value: value, unitType: unit);
   }
 
+  static const List<String> quantityUnitTypes = [
+    'Unit',
+    'Pieces',
+    'Box',
+    'Pack',
+    'Bottle',
+  ];
+
+  /// Formats a unit type name with consistent capitalization.
+  ///
+  /// Count unit types (`unit`, `pieces`, `box`, `pack`, `bottle`) are returned
+  /// with their first letter capitalized, while SI units (`g`, `kg`, `ml`, `L`,
+  /// `mg`) keep their standard casing.
+  static String formatUnitType(String unitType) {
+    final trimmed = unitType.trim();
+    if (trimmed.isEmpty) return 'Unit';
+    final lower = trimmed.toLowerCase();
+    switch (lower) {
+      case 'grams':
+      case 'gram':
+      case 'g':
+      case 'gm':
+      case 'kg':
+      case 'kgs':
+      case 'kilogram':
+      case 'kilograms':
+      case 'mg':
+      case 'milligram':
+      case 'milligrams':
+      case 'ml':
+      case 'millilitre':
+      case 'millilitres':
+      case 'milliliter':
+      case 'milliliters':
+      case 'l':
+      case 'litre':
+      case 'litres':
+      case 'liter':
+      case 'liters':
+        return trimmed;
+      case 'unit':
+      case 'units':
+        return 'Unit';
+      case 'pieces':
+      case 'piece':
+      case 'pcs':
+      case 'pc':
+        return lower == 'piece' || lower == 'pc' ? 'Piece' : 'Pieces';
+      case 'box':
+      case 'boxes':
+        return lower == 'boxes' ? 'Boxes' : 'Box';
+      case 'pack':
+      case 'packs':
+        return lower == 'packs' ? 'Packs' : 'Pack';
+      case 'bottle':
+      case 'bottles':
+        return lower == 'bottles' ? 'Bottles' : 'Bottle';
+      default:
+        return '${trimmed[0].toUpperCase()}${trimmed.substring(1)}';
+    }
+  }
+
+  /// Singular capitalized label suitable for `/ Piece`, `/ Unit`, `/ Box`, etc.
+  static String singularUnitType(String unitType) {
+    final trimmed = unitType.trim();
+    if (trimmed.isEmpty) return 'Unit';
+    final lower = trimmed.toLowerCase();
+    switch (lower) {
+      case 'pieces':
+      case 'piece':
+      case 'pcs':
+      case 'pc':
+        return 'Piece';
+      case 'units':
+      case 'unit':
+        return 'Unit';
+      case 'boxes':
+      case 'box':
+        return 'Box';
+      case 'packs':
+      case 'pack':
+        return 'Pack';
+      case 'bottles':
+      case 'bottle':
+        return 'Bottle';
+      default:
+        return formatUnitType(trimmed);
+    }
+  }
+
   static String format(double amount, String unitType) {
     final unit = unitType.trim().toLowerCase();
     var value = amount;
-    var suffix = unitType.isEmpty ? 'unit' : unitType;
+    var suffix = formatUnitType(unitType);
 
     if (unit == 'grams' || unit == 'gram' || unit == 'g' || unit == 'gm') {
       if (amount >= 1000) {
@@ -451,7 +647,7 @@ class CartUnit {
         unit == 'millilitre' ||
         unit == 'millilitres' ||
         unit == 'milliliters' ||
-        unit == 'millilitres') {
+        unit == 'milliliter') {
       if (amount >= 1000) {
         value = amount / 1000;
         suffix = 'L';
@@ -537,6 +733,9 @@ class Product {
   /// `checkbox` (any number of add-ons) or `radio` (only one).
   final String addOnSelection;
 
+  /// Optional quantity-based discount tiers sorted/evaluated by [minQty].
+  final List<ProductDiscountTier> discountTiers;
+
   const Product({
     required this.id,
     required this.companyId,
@@ -545,7 +744,7 @@ class Product {
     this.details = '',
     this.type = 'quantity_based',
     this.unit = 1,
-    this.unitType = 'pieces',
+    this.unitType = 'Unit',
     this.amount = 0,
     this.discountAmt = 0,
     this.subDetails = '',
@@ -565,6 +764,7 @@ class Product {
     this.minimumQuantity = 1,
     this.addOns = const [],
     this.addOnSelection = AddOnSelectionType.checkbox,
+    this.discountTiers = const [],
   });
 
   /// Effective selling price.
@@ -578,6 +778,15 @@ class Product {
       : 0;
 
   bool get isDiscounted => discountAmt > 0 && discountAmt < amount;
+
+  /// True for legacy weight/volume pack products (`weight_based` or SI unit).
+  bool get isMeasuredProduct =>
+      type == ProductType.weightBased || CartUnit.isMeasured(unitType);
+
+  /// Normalized effective unit value: `1` for count products (even when legacy
+  /// database records hold `unit > 1`), or the stored SI measure for legacy
+  /// weight/volume items.
+  double get effectiveUnit => isMeasuredProduct ? (unit > 0 ? unit : 1) : 1;
 
   /// True when available stock is greater than or equal to [minimumQuantity]
   /// and stock > 0 (or when stock is unlimited).
@@ -688,7 +897,7 @@ class Product {
         categoryId: categoryId,
         name: '',
         unit: 1,
-        unitType: 'pieces',
+        unitType: 'Unit',
       );
 
   factory Product.fromMap(String id, Map<String, dynamic> map) => Product(
@@ -701,7 +910,7 @@ class Product {
         ? asString(map['type'])
         : ProductType.quantityBased,
     unit: asDouble(map['unit'], 1),
-    unitType: asString(map['unitType'], 'pieces'),
+    unitType: asString(map['unitType'], 'Unit'),
     amount: asDouble(map['amount']),
     discountAmt: asDouble(map['discountAmt']),
     subDetails: asString(map['subDetails']),
@@ -734,6 +943,9 @@ class Product {
         : asInt(map['minimumQuantity'], 1),
     addOns: asMapList(map['addOns']).map(ProductAddOn.fromMap).toList(),
     addOnSelection: AddOnSelectionType.normalize(map['addOnSelection']),
+    discountTiers: asMapList(map['discountTiers'])
+        .map(ProductDiscountTier.fromMap)
+        .toList(),
   );
 
   Map<String, dynamic> toMap() => {
@@ -763,6 +975,7 @@ class Product {
     'minimumQuantity': minimumQuantity,
     'addOns': addOns.map((e) => e.toMap()).toList(),
     'addOnSelection': addOnSelection,
+    'discountTiers': discountTiers.map((e) => e.toMap()).toList(),
   };
 
   Product copyWith({
@@ -793,6 +1006,7 @@ class Product {
     int? minimumQuantity,
     List<ProductAddOn>? addOns,
     String? addOnSelection,
+    List<ProductDiscountTier>? discountTiers,
   }) {
     return Product(
       id: id ?? this.id,
@@ -822,6 +1036,7 @@ class Product {
       minimumQuantity: minimumQuantity ?? this.minimumQuantity,
       addOns: addOns ?? this.addOns,
       addOnSelection: addOnSelection ?? this.addOnSelection,
+      discountTiers: discountTiers ?? this.discountTiers,
     );
   }
 }

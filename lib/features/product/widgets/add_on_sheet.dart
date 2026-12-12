@@ -4,6 +4,7 @@ import 'package:myshop/core/constants/app_spacing.dart';
 
 import '../../../app/l10n/app_localizations.dart';
 import '../../../core/domain/addon_rules.dart';
+import '../../../core/domain/product_pricing.dart';
 import '../../../core/models/cart_item.dart';
 import '../../../core/models/product.dart';
 import '../../../core/models/product_addon.dart';
@@ -54,7 +55,9 @@ class AddOnSheet extends StatefulWidget {
     String symbol = '₹',
     AddOnAction action = AddOnAction.addToCart,
   }) async {
-    final minQ = product.minimumQuantity > 0 ? product.minimumQuantity : 1;
+    final minQ = ProductPricing.effectiveMinQty(
+      minQty: product.minimumQuantity,
+    );
     final effectiveQty = qty < minQ ? minQ : qty;
     if (!AddOnRules.hasAvailable(product)) {
       return AddOnChoice(qty: effectiveQty);
@@ -88,9 +91,12 @@ class _AddOnSheetState extends State<AddOnSheet> {
   @override
   void initState() {
     super.initState();
-    final minQ = _product.minimumQuantity > 0 ? _product.minimumQuantity : 1;
+    final minQ = _previewMinQty;
     _qty = widget.initialQty < minQ ? minQ : widget.initialQty;
   }
+
+  int get _previewMinQty =>
+      ProductPricing.effectiveMinQty(minQty: _product.minimumQuantity);
 
   Product get _product => widget.product;
 
@@ -139,7 +145,7 @@ class _AddOnSheetState extends State<AddOnSheet> {
     final item = _preview;
     final addOns = AddOnRules.available(_product);
     final radio = AddOnRules.isRadio(_product);
-    final baseLine = fromPaise(toPaise(item.effectivePrice) * item.qty);
+    final baseLine = item.baseLineTotal;
 
     return Padding(
       padding: EdgeInsets.only(
@@ -248,7 +254,12 @@ class _AddOnSheetState extends State<AddOnSheet> {
                 Text(label, style: theme.textTheme.bodySmall),
               AppSpacing.v4,
               Text(
-                _money(item.effectivePrice),
+                !item.isMeasuredLine &&
+                        item.variantLabel.isEmpty &&
+                        _product.unitType.isNotEmpty
+                    ? '${_money(item.effectivePrice)} / '
+                          '${CartUnit.singularUnitType(_product.unitType)}'
+                    : _money(item.effectivePrice),
                 key: const Key('addon-product-price'),
                 style: theme.textTheme.titleSmall?.copyWith(
                   color: theme.colorScheme.primary,
@@ -264,8 +275,9 @@ class _AddOnSheetState extends State<AddOnSheet> {
   }
 
   Widget _qtyStepper() {
-    final maxQty = _preview.maxQty;
-    final minQ = _product.minimumQuantity > 0 ? _product.minimumQuantity : 1;
+    final preview = _preview;
+    final maxQty = preview.maxQty;
+    final minQ = preview.minQty;
     return Container(
       decoration: BoxDecoration(
         border: Border.all(color: AppColors.grey.shade300),
@@ -303,6 +315,7 @@ class _AddOnSheetState extends State<AddOnSheet> {
                 minQuantity: minQ,
                 maxStock: maxQty,
                 productName: _product.name,
+                unitLabel: preview.formattedUnitType,
               );
               if (entered != null && mounted) {
                 setState(() => _qty = entered);

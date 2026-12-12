@@ -14,12 +14,14 @@ class DeliveryTypeSelector extends StatelessWidget {
   final Company? company;
   final String value;
   final ValueChanged<String> onChanged;
+  final bool enabled;
 
   const DeliveryTypeSelector({
     super.key,
     required this.company,
     required this.value,
     required this.onChanged,
+    this.enabled = true,
   });
 
   @override
@@ -58,9 +60,11 @@ class DeliveryTypeSelector extends StatelessWidget {
               ),
           ],
           selected: {effective},
-          onSelectionChanged: (s) {
-            if (s.isNotEmpty) onChanged(s.first);
-          },
+          onSelectionChanged: enabled
+              ? (s) {
+                  if (s.isNotEmpty) onChanged(s.first);
+                }
+              : null,
         ),
         if (!allowsHome && allowsPickup) ...[
           AppSpacing.v8,
