@@ -55,6 +55,7 @@ class AuthSession with ChangeNotifier {
   }
 
   static bool get isAdmin => currentUser?.isAdmin ?? false;
+  static bool get isAdminPreview => isAdmin;
   static bool get isEmployee => currentUser?.isEmployee ?? false;
 
   /// What the signed-in admin / employee may do on the orders pipeline.

@@ -12,6 +12,9 @@ import '../../../core/services/company_password.dart';
 import '../auth_cubit.dart';
 import '../widgets/auth_page_shell.dart';
 
+bool _verifyPassBg(({String entered, String stored}) args) =>
+    CompanyPassword.verify(args.entered, args.stored);
+
 /// Two-step Admin login (Section 5.1):
 /// Step 1 — Company Name + Company Password (tenant resolution).
 /// Step 2 — Admin Email + Password (personal credential).
@@ -274,20 +277,37 @@ class _AdminLoginScreenState extends State<AdminLoginScreen> {
           return;
         }
 
-        final passMatch = docs.any(
-          (d) => CompanyPassword.verify(
-            companyPass,
-            (d.data()['companyPassword'] ?? '').toString(),
-          ),
+        // If the company still has a legacy inline `companyPassword` field,
+        // verify it in a background isolate so high-iteration PBKDF2 never
+        // freezes the spinner. If it has already been migrated to
+        // `secrets/credentials` (field absent), defer verification to Step 2's
+        // authenticated `verifyCompanyPassword` Cloud Function.
+        final hasInlinePass = docs.any(
+          (d) => (d.data()['companyPassword'] ?? '').toString().trim().isNotEmpty,
         );
-        if (!passMatch) {
-          setState(() {
-            _companyPassError = l10n.incorrectCompanyPassword;
-          });
-          messenger.showAppToast(
-            SnackBar(content: Text(l10n.incorrectCompanyPassword)),
-          );
-          return;
+        if (hasInlinePass) {
+          var passMatch = false;
+          for (final d in docs) {
+            final stored = (d.data()['companyPassword'] ?? '').toString();
+            if (stored.trim().isEmpty) continue;
+            if (await compute(_verifyPassBg, (
+              entered: companyPass,
+              stored: stored,
+            ))) {
+              passMatch = true;
+              break;
+            }
+          }
+          if (!mounted) return;
+          if (!passMatch) {
+            setState(() {
+              _companyPassError = l10n.incorrectCompanyPassword;
+            });
+            messenger.showAppToast(
+              SnackBar(content: Text(l10n.incorrectCompanyPassword)),
+            );
+            return;
+          }
         }
 
         FocusScope.of(context).unfocus();

@@ -66,11 +66,17 @@ class AttemptLimiter {
 class StorefrontLockController extends ChangeNotifier {
   StorefrontLockController({
     Future<String?> Function()? loadHash,
+    Future<({bool configured, bool valid})> Function(String password)?
+    verifyPassword,
     AttemptLimiter? limiter,
-  }) : _loadHash = loadHash ?? (() => repo.storefrontLockHash()),
+  }) : _loadHashFn = loadHash,
+       _verifyPassword =
+           verifyPassword ?? ((pw) => repo.verifyStorefrontPassword(pw)),
        limiter = limiter ?? AttemptLimiter();
 
-  final Future<String?> Function() _loadHash;
+  final Future<String?> Function()? _loadHashFn;
+  final Future<({bool configured, bool valid})> Function(String password)
+  _verifyPassword;
   final AttemptLimiter limiter;
 
   bool _unlocked = false;
@@ -79,26 +85,47 @@ class StorefrontLockController extends ChangeNotifier {
   bool get unlocked => _unlocked;
   bool get isChecking => _checking;
 
-  /// Checks [password] against the Firebase setting.
+  /// Checks [password] against the backend `verifyStorefrontPassword` callable
+  /// (or injected [_loadHashFn] in isolated unit tests).
   Future<UnlockResult> tryUnlock(String password) async {
     if (_checking) return UnlockResult.checkFailed; // one check at a time
     if (limiter.blocked) return UnlockResult.tooManyAttempts;
     _checking = true;
     notifyListeners();
     try {
-      final String? stored;
-      try {
-        stored = await _loadHash();
-      } catch (_) {
-        return UnlockResult.checkFailed; // not a wrong guess: not counted
-      }
-      if (stored == null || stored.trim().isEmpty) {
-        return UnlockResult.notConfigured;
-      }
-      if (CompanyPassword.verify(password, stored)) {
-        limiter.reset();
-        _unlocked = true;
-        return UnlockResult.unlocked;
+      if (_loadHashFn != null) {
+        final String? stored;
+        try {
+          stored = await _loadHashFn();
+        } catch (_) {
+          return UnlockResult.checkFailed; // not a wrong guess: not counted
+        }
+        if (stored == null || stored.trim().isEmpty) {
+          return UnlockResult.notConfigured;
+        }
+        if (CompanyPassword.verify(password, stored)) {
+          limiter.reset();
+          _unlocked = true;
+          return UnlockResult.unlocked;
+        }
+      } else {
+        final ({bool configured, bool valid}) result;
+        try {
+          result = await _verifyPassword(password);
+        } catch (e) {
+          if (e.toString().contains('resource-exhausted')) {
+            return UnlockResult.tooManyAttempts;
+          }
+          return UnlockResult.checkFailed;
+        }
+        if (!result.configured) {
+          return UnlockResult.notConfigured;
+        }
+        if (result.valid) {
+          limiter.reset();
+          _unlocked = true;
+          return UnlockResult.unlocked;
+        }
       }
       limiter.fail();
       return limiter.blocked

@@ -1,5 +1,4 @@
 import 'package:cloud_firestore/cloud_firestore.dart' as firestore;
-import 'package:firebase_database/firebase_database.dart';
 
 import '../domain/product_limits.dart';
 import '../models/admin.dart';
@@ -313,14 +312,15 @@ abstract class AppRepository {
   );
   Future<void> reorderAdBanners(List<AdBanner> orderedBanners);
 
-  /// The stored password that unlocks editing of the home-screen storefront
-  /// sections (Explore Categories, Trending Now, Ads Banner), or null when none
-  /// has been set up. One password for every company, kept by the developer in
-  /// a single Firebase document (`home_screen_confing_password/password`, field
-  /// `password`). It may be plain text or a `pbkdf2-sha256$...` hash; a hash is
-  /// safer, since the document is readable by signed-in users. Throws when it
-  /// can not be read.
+  /// Legacy method retained for test-mock compatibility; production uses
+  /// [verifyStorefrontPassword].
   Future<String?> storefrontLockHash();
+
+  /// Verifies the storefront section unlock password server-side via the
+  /// `verifyStorefrontPassword` Cloud Function without exposing password hashes.
+  Future<({bool configured, bool valid})> verifyStorefrontPassword(
+    String password,
+  );
   Future<void> deleteBanner(String id, {String companyId = ''});
 
   // Home Screen Sections Management
@@ -399,12 +399,4 @@ Future<void> saveMediaToFirestore(MediaUrlPayload media) async {
       .collection('media_links')
       .doc(media.id)
       .set(media.toMap(), firestore.SetOptions(merge: true));
-}
-
-Future<void> saveMediaToRealtimeDatabase(MediaUrlPayload media) async {
-  await FirebaseDatabase.instance
-      .ref()
-      .child('media_links')
-      .child(media.id)
-      .set(media.toMap());
 }

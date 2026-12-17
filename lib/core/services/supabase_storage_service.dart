@@ -126,8 +126,21 @@ class SupabaseStorageService {
     required String bucket,
     required String folder,
     String? mimeType,
+    int maxSizeBytes = EnvironmentConfig.productMaxImageSize,
     void Function(double progress)? onProgress,
   }) async {
+    if (bytes.isEmpty) {
+      throw ArgumentError('Image file "$fileName" is empty.');
+    }
+    final validationError = ImagePickerService.validateImage(
+      fileName: fileName,
+      sizeInBytes: bytes.length,
+      maxSizeBytes: maxSizeBytes,
+    );
+    if (validationError != null) {
+      throw ArgumentError(validationError);
+    }
+
     final client = _client;
     final cleanFolder = folder.replaceAll(RegExp(r'^/|/$'), '');
     final uniqueId = _uuid.v4().substring(0, 8);
@@ -192,9 +205,30 @@ class SupabaseStorageService {
     required List<AppPickedImage> images,
     required String bucket,
     required String folder,
+    int maxImages = 5,
+    int maxSizeBytes = EnvironmentConfig.productMaxImageSize,
     ImageUploadProgressCallback? onProgress,
   }) async {
     if (images.isEmpty) return const [];
+    if (images.length > maxImages) {
+      throw ArgumentError(
+        'Maximum $maxImages images can be uploaded at once.',
+      );
+    }
+
+    for (final img in images) {
+      if (img.bytes.isEmpty) {
+        throw ArgumentError('Image file "${img.name}" is empty.');
+      }
+      final validationError = ImagePickerService.validateImage(
+        fileName: img.name,
+        sizeInBytes: img.bytes.length,
+        maxSizeBytes: maxSizeBytes,
+      );
+      if (validationError != null) {
+        throw ArgumentError(validationError);
+      }
+    }
 
     final uploadedUrls = <String>[];
     final total = images.length;

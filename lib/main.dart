@@ -114,6 +114,10 @@ class _StartupAppState extends State<StartupApp> {
 /// come before the first Firestore read) and the Firestore cache clean-up
 /// follow Firebase together.
 Future<bool> _initializeServices() async {
+  // Fail fast if a Production build is missing required Supabase configuration
+  // or accidentally points to UAT.
+  EnvironmentConfig.validateProductionConfig();
+
   // Independent of Firebase: started straight away.
   final supabaseReady = _guard(
     SupabaseStorageService.instance.init,
@@ -228,28 +232,45 @@ Future<void> _guard(FutureOr<Object?> Function() step, String label) async {
 }
 
 Future<void> _initAppCheck() async {
-  if (kIsWeb) return; // Web App Check uses reCAPTCHA — see README.md.
   try {
-    if (defaultTargetPlatform == TargetPlatform.android &&
+    if (kIsWeb) {
+      const recaptchaKey = String.fromEnvironment('RECAPTCHA_SITE_KEY');
+      if (recaptchaKey.isEmpty) {
+        debugPrint(
+          '[AppCheck] RECAPTCHA_SITE_KEY not configured for Web; skipping Web App Check activation.',
+        );
+        return;
+      }
+      await FirebaseAppCheck.instance.activate(
+        providerWeb: ReCaptchaV3Provider(recaptchaKey),
+      );
+      return;
+    }
+
+    // Debug providers are strictly limited to Debug builds.
+    if (kDebugMode &&
+        defaultTargetPlatform == TargetPlatform.android &&
         AppConfig.appCheckDebugTokenAndroid.isNotEmpty) {
       await FirebaseAppCheck.instance.activate(
         providerAndroid: const AndroidDebugProvider(),
       );
       return;
     }
-    if (defaultTargetPlatform == TargetPlatform.iOS &&
+    if (kDebugMode &&
+        defaultTargetPlatform == TargetPlatform.iOS &&
         AppConfig.appCheckDebugTokenApple.isNotEmpty) {
       await FirebaseAppCheck.instance.activate(
         providerApple: const AppleDebugProvider(),
       );
       return;
     }
+
     await FirebaseAppCheck.instance.activate(
       providerAndroid: const AndroidPlayIntegrityProvider(),
       providerApple: const AppleAppAttestProvider(),
     );
-  } catch (e) {
-    debugPrint('App Check activation skipped: $e');
+  } catch (e, st) {
+    debugPrint('[AppCheck] Activation failed: $e\n$st');
   }
 }
 

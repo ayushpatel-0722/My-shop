@@ -1,10 +1,11 @@
 import 'dart:async';
 
 import 'package:cloud_firestore/cloud_firestore.dart' hide Order;
+import 'package:cloud_functions/cloud_functions.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
-import 'package:firebase_database/firebase_database.dart' show FirebaseDatabase;
-import 'package:flutter/foundation.dart' show debugPrint, kIsWeb;
+import 'package:flutter/foundation.dart'
+    show compute, debugPrint, kDebugMode, kIsWeb;
 import 'package:uuid/uuid.dart';
 
 import '../../app/l10n/l10n_service.dart';
@@ -41,6 +42,9 @@ import '../services/supabase_storage_service.dart';
 import '../utils/type_utils.dart';
 import 'shop_visibility.dart';
 
+bool _verifyCompanyPassInBg(({String entered, String stored}) args) =>
+    CompanyPassword.verify(args.entered, args.stored);
+
 /// Firestore / Auth / RTDB implementation of [AppRepository].
 ///
 /// Hierarchical Tree Format:
@@ -65,7 +69,6 @@ import 'shop_visibility.dart';
 class FirebaseAppRepository implements AppRepository {
   final _db = FirebaseFirestore.instance;
   final _auth = FirebaseAuth.instance;
-  final _rtdb = FirebaseDatabase.instance;
   final _uuid = const Uuid();
 
   /// In-memory buffer of orders just created by this client, merged into
@@ -435,20 +438,41 @@ class FirebaseAppRepository implements AppRepository {
         .trim()
         .toLowerCase();
 
-    // 4. Verify company password
-    if (!CompanyPassword.verify(companyPassword, registeredPass)) {
-      throw Exception(L10n.current.incorrectCompanyPassword);
-    }
-
-    // A password saved as plain text before hashing existed is re-saved as a
-    // salted hash now that the admin has proved they know it. Best effort: if
-    // it cannot be written, the next login simply tries again.
-    if (CompanyPassword.needsUpgrade(registeredPass)) {
+    // 4. Verify company password (via server-side secrets Cloud Function when
+    // `companyPassword` has been moved out of the public company document,
+    // or legacy inline hash verification during migration).
+    if (registeredPass.isNotEmpty) {
+      final ok = await compute(_verifyCompanyPassInBg, (
+        entered: companyPassword,
+        stored: registeredPass,
+      ));
+      if (!ok) {
+        throw Exception(L10n.current.incorrectCompanyPassword);
+      }
+    } else {
       try {
-        await companyDoc.reference.update({
-          'companyPassword': CompanyPassword.hash(companyPassword),
-        });
-      } catch (_) {}
+        final resp = await FirebaseFunctions.instance
+            .httpsCallable(
+              'verifyCompanyPassword',
+              options: HttpsCallableOptions(
+                timeout: const Duration(seconds: 12),
+              ),
+            )
+            .call<Map<String, dynamic>>({
+              'companyId': companyDoc.id,
+              'companyPassword': companyPassword,
+            });
+        final valid = resp.data['valid'] == true;
+        if (!valid) {
+          throw Exception(L10n.current.incorrectCompanyPassword);
+        }
+      } catch (e) {
+        if (e is Exception &&
+            e.toString().contains(L10n.current.incorrectCompanyPassword)) {
+          rethrow;
+        }
+        throw Exception(L10n.current.incorrectCompanyPassword);
+      }
     }
 
     // 5. Verify company association
@@ -468,18 +492,20 @@ class FirebaseAppRepository implements AppRepository {
     if (!adminInSub.exists) {
       final adminMap = {...adminData, 'id': uid, 'companyId': companyDoc.id};
       await _adminsCol(companyDoc.id).doc(uid).set(adminMap);
-      try {
-        await _rtdb.ref('companies/${companyDoc.id}/admins/$uid').set(adminMap);
-      } catch (_) {}
     }
 
-    // Save pointer in /users/{uid} so any future session restore is immediate
-    await _db.collection('users').doc(uid).set({
-      'role': 'admin',
-      'companyId': companyDoc.id,
-      'name': adminData['name'] ?? result.user!.displayName ?? 'Admin',
-      'email': email.trim(),
-    }, SetOptions(merge: true));
+    // Best-effort sync of display metadata only (never write role/companyId
+    // to /users/{uid}, which is protected by Firestore security rules).
+    unawaited(
+      _db
+          .collection('users')
+          .doc(uid)
+          .set({
+            'name': adminData['name'] ?? result.user!.displayName ?? 'Admin',
+            'email': email.trim(),
+          }, SetOptions(merge: true))
+          .catchError((_) {}),
+    );
 
     return AppUser(
       id: uid,
@@ -591,20 +617,20 @@ class FirebaseAppRepository implements AppRepository {
     if (!empInSub.exists) {
       final empMap = {...empData, 'id': uid, 'companyId': companyDoc.id};
       await _employeesCol(companyDoc.id).doc(uid).set(empMap);
-      try {
-        await _rtdb
-            .ref('companies/${companyDoc.id}/employees/$uid')
-            .set(empMap);
-      } catch (_) {}
     }
 
-    // Save pointer in /users/{uid} so any future session restore is immediate
-    await _db.collection('users').doc(uid).set({
-      'role': 'employee',
-      'companyId': companyDoc.id,
-      'name': empData['name'] ?? '',
-      'email': email.trim(),
-    }, SetOptions(merge: true));
+    // Best-effort sync of display metadata only (never write role/companyId
+    // to /users/{uid}, which is protected by Firestore security rules).
+    unawaited(
+      _db
+          .collection('users')
+          .doc(uid)
+          .set({
+            'name': empData['name'] ?? '',
+            'email': email.trim(),
+          }, SetOptions(merge: true))
+          .catchError((_) {}),
+    );
 
     return AppUser(
       id: uid,
@@ -860,6 +886,9 @@ class FirebaseAppRepository implements AppRepository {
 
   @override
   Future<Company> createCompany(Company company) async {
+    if (!kDebugMode) {
+      throw UnsupportedError('Company creation is available only in Debug mode.');
+    }
     final id = company.id.isEmpty ? _uuid.v4() : company.id;
     final doc = Company(
       id: id,
@@ -876,10 +905,9 @@ class FirebaseAppRepository implements AppRepository {
       weeklyHours: company.weeklyHours,
       openingDate: DateTime.now(),
     );
-    await _companiesCol().doc(id).set(doc.toMap());
-    try {
-      await _rtdb.ref('companies/$id').set(doc.toMap());
-    } catch (_) {}
+    final companyMap = doc.toMap()
+      ..['ownerUid'] = _auth.currentUser?.uid ?? '';
+    await _companiesCol().doc(id).set(companyMap);
     return doc;
   }
 
@@ -890,9 +918,6 @@ class FirebaseAppRepository implements AppRepository {
     }
     final fields = company.toEditableMap();
     await _companiesCol().doc(company.id).update(fields);
-    try {
-      await _rtdb.ref('companies/${company.id}').update(fields);
-    } catch (_) {}
   }
 
   @override
@@ -966,9 +991,6 @@ class FirebaseAppRepository implements AppRepository {
       'email': admin.email,
       'name': admin.name,
     }, SetOptions(merge: true));
-    try {
-      await _rtdb.ref('companies/$targetCompanyId/admins/$uid').set(adminMap);
-    } catch (_) {}
     return Admin(
       id: uid,
       companyId: targetCompanyId,
@@ -1067,9 +1089,6 @@ class FirebaseAppRepository implements AppRepository {
         'email': createdEmp.email,
         'name': createdEmp.name,
       }, SetOptions(merge: true));
-    } catch (_) {}
-    try {
-      await _rtdb.ref('companies/$targetCompanyId/employees/$uid').set(empMap);
     } catch (_) {}
 
     return createdEmp;
@@ -2116,6 +2135,9 @@ class FirebaseAppRepository implements AppRepository {
 
   @override
   Future<List<Order>> placeOrders(List<Order> orders) async {
+    if (AuthSession.isAdmin || AuthSession.isEmployee) {
+      throw StateError('Staff accounts cannot place shopper orders.');
+    }
     if (orders.isEmpty) return const <Order>[];
     for (final order in orders) {
       if (order.companyId.isEmpty) {
@@ -2126,126 +2148,66 @@ class FirebaseAppRepository implements AppRepository {
       }
     }
 
-    final now = DateTime.now();
+    // Authoritative server-side order creation (H1):
+    // Send only product IDs, variant identifiers, quantities, add-on IDs,
+    // delivery details, and voucher code. The Cloud Function re-fetches prices,
+    // stock, delivery charges, and vouchers from Firestore inside a transaction.
+    final payload = <Map<String, dynamic>>[
+      for (final order in orders)
+        {
+          if (order.id.isNotEmpty) 'id': order.id,
+          'companyId': order.companyId,
+          'deliveryType': order.deliveryType,
+          'address': order.address,
+          'pincode': order.pincode,
+          if (order.deliveryDistanceKm != null)
+            'deliveryDistanceKm': order.deliveryDistanceKm,
+          if (order.pickupShop != null) 'pickupShop': order.pickupShop!.toMap(),
+          if (order.voucherId != null && order.voucherId!.isNotEmpty)
+            'voucherId': order.voucherId,
+          if (order.voucherCode.isNotEmpty) 'voucherCode': order.voucherCode,
+          'paymentMethod': order.paymentMethod,
+          'customerName': order.customerName,
+          'customerEmail': order.customerEmail,
+          'customerPhone': order.customerPhone,
+          'items': [
+            for (final item in order.items)
+              {
+                'productId': item.productId,
+                'qty': item.qty,
+                if (item.variantSku.isNotEmpty) 'variantSku': item.variantSku,
+                if (item.variantLabel.isNotEmpty)
+                  'variantLabel': item.variantLabel,
+                if (item.variantTitle.isNotEmpty)
+                  'variantTitle': item.variantTitle,
+                'addOnIds': [
+                  for (final a in item.addOns)
+                    if (a.addOnId.isNotEmpty) a.addOnId else a.title,
+                ],
+              },
+          ],
+        },
+    ];
 
-    // One WriteBatch for every shop's order — a multi-shop checkout is never
-    // half-saved. When an explicit idempotency id is supplied, check if that
-    // order already exists so retries never duplicate orders or stock changes.
-    final batch = _db.batch();
+    final callable = FirebaseFunctions.instance.httpsCallable('placeOrder');
+    final result = await callable.call<dynamic>({'orders': payload});
+    final rawData = result.data;
+    final data = rawData is Map
+        ? Map<String, dynamic>.from(rawData)
+        : <String, dynamic>{};
+    final rawList = data['orders'] is List ? data['orders'] as List : const [];
+
     final built = <Order>[];
-    final newlyCreated = <Order>[];
-
-    for (final order in orders) {
-      final ref = order.id.isNotEmpty
-          ? _ordersCol(order.companyId).doc(order.id)
-          : _ordersCol(order.companyId).doc();
-
-      if (order.id.isNotEmpty) {
-        final existingSnap = await ref.get();
-        if (existingSnap.exists) {
-          final existingOrder = await _orderFromDoc(existingSnap);
-          built.add(existingOrder);
-          continue;
-        }
-      }
-
-      final subtotal = Order.itemsTotalOf(order.items);
-      final payable = order.totalAmount > 0
-          ? order.totalAmount
-          : (order.subtotal > 0 ? order.subtotal : subtotal) -
-                order.discountAmount +
-                order.deliveryCharge;
-      final frozenSubtotal = order.subtotal > 0 ? order.subtotal : subtotal;
-
-      final orderMap = <String, dynamic>{
-        'id': ref.id,
-        'userId': order.userId,
-        'customerName': order.customerName,
-        'customerEmail': order.customerEmail,
-        'customerPhone': order.customerPhone,
-        'companyId': order.companyId,
-        'companyName': order.companyName,
-        // Full bill: the receipt must survive later catalogue edits.
-        'subtotal': frozenSubtotal,
-        'discountAmount': order.discountAmount,
-        'deliveryCharge': order.deliveryCharge,
-        if (order.deliveryDistanceKm != null)
-          'deliveryDistanceKm': order.deliveryDistanceKm,
-        'totalAmount': payable,
-        'address': order.address,
-        'pincode': order.pincode,
-        if (order.pickupShop != null) 'pickupShop': order.pickupShop!.toMap(),
-        'voucherId': order.voucherId,
-        'voucherCode': order.voucherCode,
-        'paymentMethod': order.paymentMethod,
-        'paymentStatus': order.paymentStatus.isNotEmpty
-            ? order.paymentStatus
-            : PaymentStatus.pending,
-        if (order.transactionRef != null && order.transactionRef!.isNotEmpty)
-          'transactionRef': order.transactionRef,
-        'orderStatus': OrderStatus.pending,
-        'deliveryType': order.deliveryType,
-        'employeePackingDone': false,
-        'statusHistory': [
-          {
-            'status': OrderStatus.pending,
-            'note': 'Order placed',
-            'timestamp': now.toIso8601String(),
-          },
-        ],
-        'stockRestored': false,
-        'createdAt': now.toIso8601String(),
-        'updatedAt': now.toIso8601String(),
-      };
-
-      batch.set(ref, orderMap);
-      for (final item in order.items) {
-        batch.set(ref.collection('items').doc(), item.toMap());
-      }
-
-      final createdOrder = Order(
-        id: ref.id,
-        userId: order.userId,
-        customerName: order.customerName,
-        customerEmail: order.customerEmail,
-        customerPhone: order.customerPhone,
-        companyId: order.companyId,
-        companyName: order.companyName,
-        items: order.items,
-        subtotal: frozenSubtotal,
-        discountAmount: order.discountAmount,
-        deliveryCharge: order.deliveryCharge,
-        totalAmount: payable,
-        address: order.address,
-        pincode: order.pincode,
-        pickupShop: order.pickupShop,
-        voucherId: order.voucherId,
-        voucherCode: order.voucherCode,
-        paymentMethod: order.paymentMethod,
-        paymentStatus: order.paymentStatus.isNotEmpty
-            ? order.paymentStatus
-            : PaymentStatus.pending,
-        transactionRef: order.transactionRef,
-        orderStatus: OrderStatus.pending,
-        deliveryType: order.deliveryType,
-        statusHistory: [
-          OrderStatusHistoryEntry(
-            status: OrderStatus.pending,
-            note: 'Order placed',
-            timestamp: now,
-          ),
-        ],
-        stockRestored: false,
-        createdAt: now,
-        updatedAt: now,
-      );
-      built.add(createdOrder);
-      newlyCreated.add(createdOrder);
-    }
-
-    // 1. Commit all newly created store orders atomically.
-    if (newlyCreated.isNotEmpty) {
-      await batch.commit();
+    for (final raw in rawList) {
+      if (raw is! Map) continue;
+      final map = Map<String, dynamic>.from(raw);
+      final id = map['id']?.toString() ?? '';
+      final rawItems = map['items'] is List ? map['items'] as List : const [];
+      final parsedItems = [
+        for (final it in rawItems)
+          if (it is Map) OrderItem.fromMap(Map<String, dynamic>.from(it)),
+      ];
+      built.add(Order.fromMap(id, map).copyWithItems(parsedItems));
     }
 
     // Immediately buffer and broadcast created orders so active Order List
@@ -2261,64 +2223,7 @@ class FirebaseAppRepository implements AppRepository {
       _userOrderChanges.add(uid);
     }
 
-    // 2. Decrement stock and record voucher usage in guarded post-commit steps.
-    // If backend security rules restrict direct customer stock modifications or
-    // voucher updates, we catch non-fatally so the order placement succeeds.
-    for (final order in newlyCreated) {
-      try {
-        await _decrementStock(order);
-      } catch (e) {
-        debugPrint(
-          '[FirebaseAppRepo] Non-fatal: Stock decrement restricted or skipped: $e',
-        );
-      }
-
-      if (order.voucherId != null && order.voucherId!.isNotEmpty) {
-        try {
-          await _recordVoucherUsage(order);
-        } catch (e) {
-          debugPrint(
-            '[FirebaseAppRepo] Non-fatal: Voucher usage recording skipped: $e',
-          );
-        }
-      }
-    }
-
     return built;
-  }
-
-  /// Subtracts the ordered quantities (skips unlimited stock).
-  Future<void> _decrementStock(Order order) async {
-    for (final item in order.items) {
-      if (item.productId.isEmpty) continue;
-      final productRef = _productsCol(order.companyId).doc(item.productId);
-      final snap = await productRef.get();
-      if (!snap.exists) continue;
-      final data = _asMap(snap.data());
-      if (data['isUnlimitedStock'] == true) continue;
-
-      final current = (data['stockQty'] as num?)?.toInt() ?? 0;
-      final next = current - (item.qty < 0 ? 0 : item.qty);
-      await productRef.update({'stockQty': next < 0 ? 0 : next});
-    }
-  }
-
-  /// Counts a redemption against the voucher's global and per-user caps.
-  Future<void> _recordVoucherUsage(Order order) async {
-    final voucherId = order.voucherId;
-    if (voucherId == null || voucherId.isEmpty) return;
-
-    final ref = _vouchersCol(order.companyId).doc(voucherId);
-    final snap = await ref.get();
-    if (!snap.exists) return;
-
-    final voucher = Voucher.fromMap(snap.id, _asMap(snap.data()));
-    if (voucher.usedOrderIds.contains(order.id)) return;
-
-    await ref.set(
-      voucher.registerUsage(orderId: order.id, userId: order.userId).toMap(),
-      SetOptions(merge: false),
-    );
   }
 
   /// Restores quantities previously deducted for an order (skips unlimited stock).
@@ -2939,6 +2844,9 @@ class FirebaseAppRepository implements AppRepository {
     if (companyId.isEmpty) {
       throw ArgumentError('A product must belong to a company.');
     }
+    if (product.images.length > 5) {
+      throw ArgumentError('Maximum 5 product images are allowed.');
+    }
     final isNew = product.id.isEmpty;
     final id = isNew ? _uuid.v4() : product.id;
     product = await _withinPlanLimits(product, id);
@@ -3393,18 +3301,12 @@ class FirebaseAppRepository implements AppRepository {
       'email': updatedEmp.email,
       'name': updatedEmp.name,
     }, SetOptions(merge: true));
-    try {
-      await _rtdb.ref('companies/$companyId/employees/$id').set(empMap);
-    } catch (_) {}
   }
 
   @override
   Future<void> deleteEmployee(String companyId, String employeeId) async {
     if (companyId.isNotEmpty) {
       await _employeesCol(companyId).doc(employeeId).delete();
-      try {
-        await _rtdb.ref('companies/$companyId/employees/$employeeId').remove();
-      } catch (_) {}
     }
     final snap = await _db
         .collectionGroup('employees')
@@ -3529,14 +3431,30 @@ class FirebaseAppRepository implements AppRepository {
 
   @override
   Future<String?> storefrontLockHash() async {
-    // Always from the server: a stale cached copy must not decide who may edit.
-    final snap = await _db
-        .collection('home_screen_confing_password')
-        .doc('password')
-        .get(const GetOptions(source: Source.server));
-    final data = snap.data();
-    final value = data?['password'] ?? data?['passwordHash'];
-    return value is String && value.trim().isNotEmpty ? value.trim() : null;
+    throw UnsupportedError(
+      'Direct storefront password hash reads are disabled; use verifyStorefrontPassword.',
+    );
+  }
+
+  @override
+  Future<({bool configured, bool valid})> verifyStorefrontPassword(
+    String password,
+  ) async {
+    final callable = FirebaseFunctions.instance.httpsCallable(
+      'verifyStorefrontPassword',
+    );
+    final result = await callable.call<dynamic>({
+      'password': password,
+      'companyId': AuthSession.currentUser?.companyId ?? '',
+    });
+    final rawData = result.data;
+    final data = rawData is Map
+        ? Map<String, dynamic>.from(rawData)
+        : <String, dynamic>{};
+    return (
+      configured: data['configured'] == true,
+      valid: data['valid'] == true,
+    );
   }
 
   @override

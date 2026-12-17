@@ -1,8 +1,18 @@
 import 'package:flutter/foundation.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../config/environment.dart';
+import 'service_locator.dart';
+
 class EmailService {
-  static const String supportTargetEmail = 'ayush123@gmail.com';
+  /// Resolves the support email from Firebase Remote Config (when available)
+  /// or environment-specific `--dart-define` configuration.
+  static String get supportTargetEmail {
+    final rcEmail = ServiceLocator.instance.remoteConfigService?.supportEmail
+        .trim();
+    if (rcEmail != null && rcEmail.isNotEmpty) return rcEmail;
+    return EnvironmentConfig.supportEmail;
+  }
 
   /// Converts a map of query parameters into an RFC-6068 compliant
   /// query string with proper percent-encoding (%20 instead of + for spaces).

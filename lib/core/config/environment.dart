@@ -54,6 +54,26 @@ class EnvironmentConfig {
     }
   }
 
+  /// Support contact email configured per environment via `--dart-define`.
+  /// Falls back to environment-specific non-personal defaults.
+  static String get supportEmail {
+    const globalEmail = String.fromEnvironment('SUPPORT_EMAIL');
+    if (globalEmail.isNotEmpty) return globalEmail;
+
+    switch (_current) {
+      case AppEnvironment.uat:
+        return const String.fromEnvironment(
+          'SUPPORT_EMAIL_UAT',
+          defaultValue: 'support-uat@myshop-8bd4d.web.app',
+        );
+      case AppEnvironment.prod:
+        return const String.fromEnvironment(
+          'SUPPORT_EMAIL_PROD',
+          defaultValue: 'support@mega-basket-hub.web.app',
+        );
+    }
+  }
+
   // ── Google Sign-In Configuration ─────────────────────────────────────
 
   /// OAuth 2.0 Web Client ID required by `google_sign_in` v7+ on Android
@@ -93,10 +113,8 @@ class EnvironmentConfig {
           defaultValue: defaultUrl,
         );
       case AppEnvironment.prod:
-        return const String.fromEnvironment(
-          'SUPABASE_URL_PROD',
-          defaultValue: defaultUrl,
-        );
+        // Never fall back to UAT URL in Production.
+        return const String.fromEnvironment('SUPABASE_URL_PROD');
     }
   }
 
@@ -118,10 +136,27 @@ class EnvironmentConfig {
           defaultValue: 'sb_publishable_HFhZOKjVi03mMMNtNhbozA_KNo2xhPy',
         );
       case AppEnvironment.prod:
-        return const String.fromEnvironment(
-          'SUPABASE_ANON_KEY_PROD',
-          defaultValue: 'sb_publishable_HFhZOKjVi03mMMNtNhbozA_KNo2xhPy',
-        );
+        // Never fall back to UAT key in Production.
+        return const String.fromEnvironment('SUPABASE_ANON_KEY_PROD');
+    }
+  }
+
+  /// Validates that Production builds never silently connect to UAT services.
+  /// Throws [StateError] if Production Supabase configuration is missing or points to UAT.
+  static void validateProductionConfig() {
+    if (!isProd) return;
+    final url = supabaseUrl;
+    final key = supabaseAnonKey;
+    if (url.isEmpty || key.isEmpty) {
+      throw StateError(
+        'Production build is missing SUPABASE_URL_PROD or SUPABASE_ANON_KEY_PROD. '
+        'Pass them via --dart-define.',
+      );
+    }
+    if (url.contains('ulroxhcngufjxcjasqhd')) {
+      throw StateError(
+        'Production build cannot use the UAT Supabase URL.',
+      );
     }
   }
 

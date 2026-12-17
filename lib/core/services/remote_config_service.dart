@@ -2,6 +2,7 @@ import 'package:firebase_remote_config/firebase_remote_config.dart';
 
 import '../../app/l10n/l10n_service.dart';
 import '../config/app_config.dart';
+import '../config/environment.dart';
 
 /// Force-update / feature-flag controller (Section 18.2).
 class RemoteConfigService {
@@ -10,6 +11,7 @@ class RemoteConfigService {
   static const _keyMinVersion = 'minSupportedVersion';
   static const _keyForceUpdate = 'forceUpdate';
   static const _keyUpdateMessage = 'updateMessage';
+  static const _keySupportEmail = 'supportEmail';
 
   Future<void>? _ready;
 
@@ -34,6 +36,7 @@ class RemoteConfigService {
       _keyMinVersion: AppConfig.minSupportedVersion,
       _keyForceUpdate: false,
       _keyUpdateMessage: L10n.current.aNewVersionIsAvailablePleaseUpdate,
+      _keySupportEmail: EnvironmentConfig.supportEmail,
     });
     await _rc.setConfigSettings(
       RemoteConfigSettings(
@@ -47,4 +50,8 @@ class RemoteConfigService {
   String get minSupportedVersion => _rc.getString(_keyMinVersion);
   bool get forceUpdate => _rc.getBool(_keyForceUpdate);
   String get updateMessage => _rc.getString(_keyUpdateMessage);
+  String get supportEmail {
+    final val = _rc.getString(_keySupportEmail).trim();
+    return val.isNotEmpty ? val : EnvironmentConfig.supportEmail;
+  }
 }

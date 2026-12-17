@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:go_router/go_router.dart';
 
 import '../../core/models/app_user.dart';
@@ -205,6 +206,29 @@ void _trackActiveMode(String loc) {
   scheduleMicrotask(() => AppModeService.instance.setMode(mode));
 }
 
+bool _isEmployeeAllowedRoute(String loc) {
+  if (_isEmployeeAdminRoute(loc)) return true;
+  if (loc == AppRoutes.employeeHome ||
+      loc.startsWith('${AppRoutes.employeeHome}/')) {
+    return true;
+  }
+  return loc == AppRoutes.account ||
+      loc == AppRoutes.editProfile ||
+      loc == AppRoutes.helpSupport ||
+      loc == AppRoutes.contactSupport ||
+      loc == AppRoutes.notifications ||
+      loc == AppRoutes.qrScanner;
+}
+
+bool _isAdminBlockedPurchaseRoute(String loc) {
+  return loc == AppRoutes.cart ||
+      loc == AppRoutes.checkout ||
+      loc == AppRoutes.orders ||
+      loc.startsWith('/order/') ||
+      loc == AppRoutes.favorites ||
+      loc == AppRoutes.vouchers;
+}
+
 String? appRouteRedirect(String loc) {
   // While session is restoring on startup / browser reload, hold route
   if (AuthSession.isRestoring) {
@@ -212,14 +236,12 @@ String? appRouteRedirect(String loc) {
   }
   _trackActiveMode(loc);
 
+  // Company creation is strictly restricted to Debug builds.
+  if (loc == AppRoutes.companyOnboarding && !kDebugMode) {
+    return AppRoutes.home;
+  }
+
   // On app startup or browser reload:
-  // 1. Initial boot / app launch at Splash route ('/') must render Splash screen.
-  //    Splash screen displays branding and then navigates to Shopper Home (/home).
-  // 2. The splash screen then opens the side that was active when the app was
-  //    closed (Admin / Employee / Shopper, see AppModeService) if the restored
-  //    session fits it, and the Shopper app otherwise (a fresh install, no or
-  //    an expired session, an unknown saved value).
-  // 3. Admin / Employee users who reload in their allowed workspace can stay there.
   if (!AuthSession.hasCompletedInitialBoot) {
     AuthSession.markBootCompleted();
 
@@ -238,7 +260,7 @@ String? appRouteRedirect(String loc) {
         AppRoutes.userLogin,
         AppRoutes.userSignup,
         AppRoutes.adminSignup,
-        AppRoutes.companyOnboarding,
+        if (kDebugMode) AppRoutes.companyOnboarding,
         AppRoutes.search,
         AppRoutes.cart,
       };
@@ -262,38 +284,55 @@ String? appRouteRedirect(String loc) {
       }
 
       if (!allowed) return AppRoutes.home;
-    } else {
-      // Authenticated users:
-      // If launching on /home, allow home.
-      if (loc == AppRoutes.home) return null;
-
-      // If reloading on admin routes:
-      if (loc == AppRoutes.admin || loc.startsWith('${AppRoutes.admin}/')) {
-        if (AuthSession.isAdmin) return null;
-        if (AuthSession.isEmployee && _isEmployeeAdminRoute(loc)) return null;
+    } else if (AuthSession.isEmployee) {
+      // Employee must never enter Shopper side or restricted Admin pages.
+      if (!_isEmployeeAllowedRoute(loc)) {
+        return employeeHomeFor(AuthSession.currentUser!);
+      }
+      return null;
+    } else if (AuthSession.isAdmin) {
+      if (_isAdminBlockedPurchaseRoute(loc)) {
         return AppRoutes.home;
       }
-
-      // If reloading on employee routes:
       if (loc == AppRoutes.employeeHome ||
           loc.startsWith('${AppRoutes.employeeHome}/')) {
-        if (AuthSession.isEmployee) return null;
+        return AppRoutes.admin;
+      }
+      return null;
+    } else {
+      // Authenticated customer: block admin/employee routes.
+      if (loc == AppRoutes.admin ||
+          loc.startsWith('${AppRoutes.admin}/') ||
+          loc == AppRoutes.employeeHome ||
+          loc.startsWith('${AppRoutes.employeeHome}/')) {
         return AppRoutes.home;
       }
     }
     return null;
   }
 
-  // If user is authenticated, redirect away from shopper user login/signup
+  // Post-boot navigation guards:
   if (AuthSession.currentUser != null) {
     if (loc == AppRoutes.userLogin || loc == AppRoutes.userSignup) {
-      return AppRoutes.home;
+      return AuthSession.isEmployee
+          ? employeeHomeFor(AuthSession.currentUser!)
+          : AppRoutes.home;
     }
     if (loc == AppRoutes.adminLogin && AuthSession.isAdmin) {
       return AppRoutes.admin;
     }
     if (loc == AppRoutes.employeeLogin && AuthSession.isEmployee) {
       return employeeHomeFor(AuthSession.currentUser!);
+    }
+
+    // Employee-only isolation: block Shopper side and restricted Admin pages.
+    if (AuthSession.isEmployee && !_isEmployeeAllowedRoute(loc)) {
+      return employeeHomeFor(AuthSession.currentUser!);
+    }
+
+    // Admin Shopper Preview Mode: allow read-only browsing, block purchase routes.
+    if (AuthSession.isAdmin && _isAdminBlockedPurchaseRoute(loc)) {
+      return AppRoutes.home;
     }
   }
 

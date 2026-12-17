@@ -27,6 +27,7 @@ import '../models/review.dart';
 import '../models/voucher.dart';
 import '../repositories/app_repository.dart';
 import '../services/auth_session.dart';
+import '../services/company_password.dart';
 import 'mock_data.dart';
 import 'shop_visibility.dart';
 
@@ -1329,6 +1330,9 @@ class MockAppRepository implements AppRepository {
 
   @override
   Future<void> saveProduct(Product product) async {
+    if (product.images.length > 5) {
+      throw ArgumentError('Maximum 5 product images are allowed.');
+    }
     if (product.companyId.isEmpty) {
       throw ArgumentError('A product must belong to a company.');
     }
@@ -1699,6 +1703,21 @@ class MockAppRepository implements AppRepository {
   Future<String?> storefrontLockHash() async {
     if (storefrontLockHashFails) throw StateError('offline');
     return storefrontLockHashValue;
+  }
+
+  @override
+  Future<({bool configured, bool valid})> verifyStorefrontPassword(
+    String password,
+  ) async {
+    if (storefrontLockHashFails) throw StateError('offline');
+    final stored = storefrontLockHashValue;
+    if (stored == null || stored.trim().isEmpty) {
+      return (configured: false, valid: false);
+    }
+    return (
+      configured: true,
+      valid: CompanyPassword.verify(password, stored),
+    );
   }
 
   @override

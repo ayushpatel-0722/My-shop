@@ -9,5 +9,6 @@ import 'main.dart' as app;
 /// ```
 Future<void> main() async {
   EnvironmentConfig.init(AppEnvironment.prod);
+  EnvironmentConfig.validateProductionConfig();
   await app.main();
 }

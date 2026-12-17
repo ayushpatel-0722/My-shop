@@ -7,6 +7,7 @@ import '../../../core/models/cart_item.dart';
 import '../../../core/models/company.dart';
 import '../../../core/models/product.dart';
 import '../../../core/models/product_addon.dart';
+import '../../../core/services/auth_session.dart';
 import '../../../core/services/cart_storage.dart';
 import '../../../core/services/service_locator.dart';
 
@@ -260,6 +261,7 @@ class CartCubit extends Cubit<CartState> {
     Company? company,
     List<AddOnSnapshot> addOns = const [],
   }) {
+    if (AuthSession.isAdmin || AuthSession.isEmployee) return;
     final items = [..._all];
     final resolvedCompanyId = companyId ?? company?.id ?? product.companyId;
     final resolvedCompanyName = companyName ?? company?.name ?? '';
@@ -306,6 +308,7 @@ class CartCubit extends Cubit<CartState> {
 
   /// +1 (clamped to the variant's stock).
   void incrementByCartKey(String cartKey) {
+    if (AuthSession.isAdmin || AuthSession.isEmployee) return;
     final items = _all
         .map(
           (e) => e.cartKey == cartKey && e.qty < e.maxQty
@@ -318,6 +321,7 @@ class CartCubit extends Cubit<CartState> {
 
   /// −1 (no-op at minimum quantity — removing is an explicit action).
   void decrementByCartKey(String cartKey) {
+    if (AuthSession.isAdmin || AuthSession.isEmployee) return;
     final items = _all
         .map(
           (e) => e.cartKey == cartKey && e.qty > e.minQty

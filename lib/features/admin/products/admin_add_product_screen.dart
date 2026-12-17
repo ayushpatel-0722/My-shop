@@ -1398,7 +1398,19 @@ class _AdminAddProductScreenState extends State<AdminAddProductScreen> {
       final localItems = _mediaItems
           .where((m) => m.isLocal && m.pickedImage != null)
           .toList();
+      if (_mediaItems.length > 5) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showAppToast(
+            const SnackBar(
+              content: Text('Maximum 5 product images are allowed.'),
+              backgroundColor: AppColors.orange,
+            ),
+          );
+        }
+        return;
+      }
       final allImages = <String>[];
+      var newlyUploadedUrls = <String>[];
 
       if (localItems.isNotEmpty) {
         setState(() {
@@ -1412,7 +1424,7 @@ class _AdminAddProductScreenState extends State<AdminAddProductScreen> {
         final uploadedUrls = await SupabaseStorageService.instance
             .uploadMultipleImages(
               bucket: EnvironmentConfig.productBucket,
-              folder: 'products/$targetProductId',
+              folder: 'products/$_companyId/$targetProductId',
               images: pickedImages,
               onProgress:
                   ({
@@ -1430,6 +1442,7 @@ class _AdminAddProductScreenState extends State<AdminAddProductScreen> {
                     }
                   },
             );
+        newlyUploadedUrls = uploadedUrls;
 
         int localIdx = 0;
         for (final item in _mediaItems) {
@@ -1599,12 +1612,39 @@ class _AdminAddProductScreenState extends State<AdminAddProductScreen> {
         return;
       }
       product = checked;
-      await repo.saveProduct(product);
+      try {
+        await repo.saveProduct(product);
+      } catch (e) {
+        // Clean up newly uploaded images if database save failed so no orphaned files remain.
+        if (newlyUploadedUrls.isNotEmpty) {
+          await SupabaseStorageService.instance
+              .deleteMultipleImages(
+                bucket: EnvironmentConfig.productBucket,
+                pathsOrUrls: newlyUploadedUrls,
+              )
+              .catchError((_) {});
+        }
+        rethrow;
+      }
 
       if (isEditMode && _originalImages.isNotEmpty) {
-        final removedImages = _originalImages
+        var removedImages = _originalImages
             .where((old) => !cleanImages.contains(old))
             .toList();
+        if (removedImages.isNotEmpty) {
+          // Prevent accidental deletion of images still referenced by another product.
+          try {
+            final allCompanyProducts =
+                await repo.products(companyId: product.companyId).first;
+            final otherUrls = <String>{
+              for (final other in allCompanyProducts)
+                if (other.id != product.id) ...other.images,
+            };
+            removedImages = removedImages
+                .where((url) => !otherUrls.contains(url))
+                .toList();
+          } catch (_) {}
+        }
         if (removedImages.isNotEmpty) {
           try {
             await SupabaseStorageService.instance.deleteMultipleImages(

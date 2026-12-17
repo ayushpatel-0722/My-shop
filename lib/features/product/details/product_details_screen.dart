@@ -1159,111 +1159,147 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
         ],
       ),
       child: SafeArea(
-        // One height for the three controls, so the quantity box, Add to Cart
-        // and Buy Now line up; the two buttons share what the quantity box
-        // leaves, and their labels stay on one line.
-        child: SizedBox(
-          height: _bottomBarControlHeight,
-          child: Row(
-            children: [
-              _qtyPicker(
-                enabled: canPurchase,
+        // Admin Shopper Preview Mode: read-only experience, no purchase actions.
+        child: AuthSession.isAdminPreview
+            ? Container(
+                key: const Key('admin-preview-readonly-banner'),
                 height: _bottomBarControlHeight,
-                compact: true,
-              ),
-              AppSpacing.h10,
-              Expanded(
-                child: OutlinedButton(
-                  style: _bottomBarButtonStyle(),
-                  onPressed: canPurchase
-                      ? () {
-                          Future<void> doAddToCart() async {
-                            final currentVariant =
-                                _selectedVariant ?? selectedVariant;
-                            final choice = await AddOnSheet.pick(
-                              context,
-                              product: p,
-                              variant: currentVariant,
-                              qty: _qty,
-                              symbol: symbol,
-                            );
-                            if (choice == null || !mounted) return;
-                            context.read<CartCubit>().add(
-                              p,
-                              variant: currentVariant,
-                              company: _company,
-                              qty: choice.qty,
-                              addOns: choice.addOns,
-                            );
-                            final label = currentVariant?.label ?? '';
-                            showAddToCartNotification(
-                              context,
-                              productName: p.name,
-                              variantLabel: label,
-                            );
-                          }
-
-                          if (AuthSession.currentUser == null) {
-                            AuthBottomSheet.show(
-                              context,
-                              onAuthenticated: doAddToCart,
-                            );
-                          } else {
-                            doAddToCart();
-                          }
-                        }
-                      : null,
-                  child: _bottomBarLabel(
-                    !canPurchase ? l10n.outOfStock2 : l10n.addToCart,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: AppColors.primarySoft,
+                  borderRadius: BorderRadius.circular(10),
+                  border: Border.all(
+                    color: AppColors.primary.withValues(alpha: 0.25),
                   ),
                 ),
-              ),
-              AppSpacing.h8,
-              Expanded(
-                child: FilledButton(
-                  style: _bottomBarButtonStyle(),
-                  onPressed: canPurchase
-                      ? () {
-                          Future<void> doBuyNow() async {
-                            final currentVariant =
-                                _selectedVariant ?? selectedVariant;
-                            final choice = await AddOnSheet.pick(
-                              context,
-                              product: p,
-                              variant: currentVariant,
-                              qty: _qty,
-                              symbol: symbol,
-                              action: AddOnAction.buyNow,
-                            );
-                            if (choice == null || !mounted) return;
-                            // Direct order carries the SELECTED variant snapshot.
-                            final directItem = CartItem.fromSelection(
-                              companyId: _company?.id ?? p.companyId,
-                              companyName: _company?.name ?? '',
-                              product: p,
-                              selectedVariant: currentVariant,
-                              qty: choice.qty,
-                              addOns: choice.addOns,
-                            );
-                            context.push(AppRoutes.checkout, extra: directItem);
-                          }
+                child: const Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Icon(
+                      Icons.visibility_outlined,
+                      size: 18,
+                      color: AppColors.primary,
+                    ),
+                    SizedBox(width: 8),
+                    Flexible(
+                      child: Text(
+                        'Admin Preview Mode (Read-Only)',
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontWeight: FontWeight.w700,
+                          fontSize: 13.5,
+                          color: AppColors.primary,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              )
+            : SizedBox(
+                height: _bottomBarControlHeight,
+                child: Row(
+                  children: [
+                    _qtyPicker(
+                      enabled: canPurchase,
+                      height: _bottomBarControlHeight,
+                      compact: true,
+                    ),
+                    AppSpacing.h10,
+                    Expanded(
+                      child: OutlinedButton(
+                        style: _bottomBarButtonStyle(),
+                        onPressed: canPurchase
+                            ? () {
+                                Future<void> doAddToCart() async {
+                                  final currentVariant =
+                                      _selectedVariant ?? selectedVariant;
+                                  final choice = await AddOnSheet.pick(
+                                    context,
+                                    product: p,
+                                    variant: currentVariant,
+                                    qty: _qty,
+                                    symbol: symbol,
+                                  );
+                                  if (choice == null || !mounted) return;
+                                  context.read<CartCubit>().add(
+                                    p,
+                                    variant: currentVariant,
+                                    company: _company,
+                                    qty: choice.qty,
+                                    addOns: choice.addOns,
+                                  );
+                                  final label = currentVariant?.label ?? '';
+                                  showAddToCartNotification(
+                                    context,
+                                    productName: p.name,
+                                    variantLabel: label,
+                                  );
+                                }
 
-                          if (AuthSession.currentUser == null) {
-                            AuthBottomSheet.show(
-                              context,
-                              onAuthenticated: doBuyNow,
-                            );
-                          } else {
-                            doBuyNow();
-                          }
-                        }
-                      : null,
-                  child: _bottomBarLabel(l10n.buyNow),
+                                if (AuthSession.currentUser == null) {
+                                  AuthBottomSheet.show(
+                                    context,
+                                    onAuthenticated: doAddToCart,
+                                  );
+                                } else {
+                                  doAddToCart();
+                                }
+                              }
+                            : null,
+                        child: _bottomBarLabel(
+                          !canPurchase ? l10n.outOfStock2 : l10n.addToCart,
+                        ),
+                      ),
+                    ),
+                    AppSpacing.h8,
+                    Expanded(
+                      child: FilledButton(
+                        style: _bottomBarButtonStyle(),
+                        onPressed: canPurchase
+                            ? () {
+                                Future<void> doBuyNow() async {
+                                  final currentVariant =
+                                      _selectedVariant ?? selectedVariant;
+                                  final choice = await AddOnSheet.pick(
+                                    context,
+                                    product: p,
+                                    variant: currentVariant,
+                                    qty: _qty,
+                                    symbol: symbol,
+                                    action: AddOnAction.buyNow,
+                                  );
+                                  if (choice == null || !mounted) return;
+                                  // Direct order carries the SELECTED variant snapshot.
+                                  final directItem = CartItem.fromSelection(
+                                    companyId: _company?.id ?? p.companyId,
+                                    companyName: _company?.name ?? '',
+                                    product: p,
+                                    selectedVariant: currentVariant,
+                                    qty: choice.qty,
+                                    addOns: choice.addOns,
+                                  );
+                                  context.push(
+                                    AppRoutes.checkout,
+                                    extra: directItem,
+                                  );
+                                }
+
+                                if (AuthSession.currentUser == null) {
+                                  AuthBottomSheet.show(
+                                    context,
+                                    onAuthenticated: doBuyNow,
+                                  );
+                                } else {
+                                  doBuyNow();
+                                }
+                              }
+                            : null,
+                        child: _bottomBarLabel(l10n.buyNow),
+                      ),
+                    ),
+                  ],
                 ),
               ),
-            ],
-          ),
-        ),
       ),
     );
   }
@@ -1657,6 +1693,36 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
       wishlistCubit = context.watch<WishlistCubit>();
     } catch (_) {}
     final inWishlist = wishlistCubit?.state.contains(p.id) ?? false;
+
+    if (AuthSession.isAdminPreview) {
+      return Container(
+        key: const Key('desktop-admin-preview-readonly-banner'),
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+        decoration: BoxDecoration(
+          color: AppColors.primarySoft,
+          borderRadius: BorderRadius.circular(10),
+          border: Border.all(color: AppColors.primary.withValues(alpha: 0.25)),
+        ),
+        child: const Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(Icons.visibility_outlined, size: 18, color: AppColors.primary),
+            SizedBox(width: 8),
+            Flexible(
+              child: Text(
+                'Admin Preview Mode (Read-Only)',
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontWeight: FontWeight.w700,
+                  fontSize: 14,
+                  color: AppColors.primary,
+                ),
+              ),
+            ),
+          ],
+        ),
+      );
+    }
 
     return Row(
       children: [

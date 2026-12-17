@@ -17,6 +17,9 @@ class AppBarCartButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (AuthSession.isAdminPreview || AuthSession.isEmployee) {
+      return const SizedBox.shrink();
+    }
     return BlocBuilder<CartCubit, CartState>(
       builder: (context, state) {
         final count = state.totalItems;

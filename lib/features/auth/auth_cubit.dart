@@ -1,4 +1,7 @@
+import 'dart:async';
+
 import 'package:firebase_auth/firebase_auth.dart' as fb_auth;
+import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:google_sign_in/google_sign_in.dart';
@@ -51,6 +54,35 @@ class AuthCubit extends Cubit<AuthState> {
   AuthCubit() : super(const AuthState(restoring: true)) {
     // Restore a persisted Firebase session on startup, if any.
     _restoreSession();
+    _listenToTokenChanges();
+  }
+
+  StreamSubscription<fb_auth.User?>? _tokenSub;
+
+  @override
+  Future<void> close() {
+    _tokenSub?.cancel();
+    return super.close();
+  }
+
+  void _listenToTokenChanges() {
+    if (Firebase.apps.isEmpty) return;
+    try {
+      _tokenSub = fb_auth.FirebaseAuth.instance.idTokenChanges().listen((fbUser) {
+        if (fbUser == null && state.status == AuthStatus.authenticated) {
+          _handleSessionRevoked();
+        }
+      });
+    } catch (_) {}
+  }
+
+  Future<void> _handleSessionRevoked() async {
+    await _cache.clear();
+    await AppModeService.instance.setMode(AppMode.shopper);
+    AuthSession.clearSession();
+    if (!isClosed) {
+      emit(const AuthState(status: AuthStatus.unauthenticated, restoring: false));
+    }
   }
 
   /// Creates a cubit that is already signed in as [user].
@@ -99,32 +131,20 @@ class AuthCubit extends Cubit<AuthState> {
   }
 
   /// Attempt to restore the previous session:
-  /// 1. Encrypted local cache (fastest, offline-ready, avoids web startup null race)
-  /// 2. Firebase Auth persisted token + repository resolution fallback
+  /// 1. Verify Firebase Auth currentUser and ID token claims FIRST (never trust
+  ///    unverified local cache for protected Admin / Employee roles).
+  /// 2. Resolve authoritative user profile & reconcile claims.
+  /// 3. Use OS secure storage only as an offline fallback when Firebase Auth
+  ///    confirms the same authenticated UID.
   Future<void> _restoreSession() async {
     try {
-      // 1. Fast-path: Check encrypted local cache FIRST
-      final cachedUser = await _cache.restore();
-      if (cachedUser != null) {
-        AuthSession.set(cachedUser, restoring: false);
-        emit(
-          AuthState(
-            status: AuthStatus.authenticated,
-            user: cachedUser,
-            restoring: false,
-          ),
-        );
-        _registerPush(cachedUser);
-        debugPrint(
-          'Session restored from encrypted cache (${cachedUser.role}: ${cachedUser.name}).',
-        );
-
-        // In background: if Firebase is available, sync and verify token
-        _backgroundSyncFirebase(cachedUser);
+      if (Firebase.apps.isEmpty) {
+        await AppModeService.instance.setMode(AppMode.shopper);
+        AuthSession.set(null, restoring: false);
+        emit(const AuthState(status: AuthStatus.unauthenticated, restoring: false));
         return;
       }
 
-      // 2. Cache miss: Check if Firebase Auth has an active session
       var fbUser = fb_auth.FirebaseAuth.instance.currentUser;
       if (fbUser == null && kIsWeb) {
         try {
@@ -135,22 +155,61 @@ class AuthCubit extends Cubit<AuthState> {
         } catch (_) {}
       }
 
-      if (fbUser != null) {
-        final user = await _repo.resolveCurrentUser();
-        if (user != null) {
-          await _cache.save(user);
-          AuthSession.set(user, restoring: false);
-          emit(
-            AuthState(
-              status: AuthStatus.authenticated,
-              user: user,
-              restoring: false,
-            ),
-          );
-          _registerPush(user);
-          debugPrint('Session restored from Firebase (${user.role}).');
-          return;
+      if (fbUser == null) {
+        // No active Firebase Auth session -> purge any stale cache and deny protected access.
+        await _cache.clear();
+        await AppModeService.instance.setMode(AppMode.shopper);
+        AuthSession.set(null, restoring: false);
+        emit(const AuthState(status: AuthStatus.unauthenticated, restoring: false));
+        return;
+      }
+
+      // Verify ID token & custom claims
+      Map<String, dynamic> claims = const {};
+      try {
+        final tokenResult = await fbUser
+            .getIdTokenResult(true)
+            .timeout(const Duration(seconds: 3));
+        claims = tokenResult.claims ?? const {};
+      } catch (_) {
+        try {
+          final tokenResult = await fbUser.getIdTokenResult(false);
+          claims = tokenResult.claims ?? const {};
+        } catch (_) {}
+      }
+
+      final claimRole = (claims['role'] as String? ?? '').trim();
+      final claimCompanyId = (claims['companyId'] as String? ?? '').trim();
+
+      var user = await _repo.resolveCurrentUser();
+      if (user == null) {
+        // Offline fallback only if cached UID matches verified Firebase Auth UID
+        final cached = await _cache.restore();
+        if (cached != null && cached.id == fbUser.uid) {
+          user = cached;
         }
+      }
+
+      if (user != null) {
+        // Reconcile role/companyId with verified server custom claims when present
+        if (claimRole == 'admin' || claimRole == 'employee') {
+          if (claimCompanyId.isNotEmpty &&
+              (user.role != claimRole || user.companyId != claimCompanyId)) {
+            user = user.copyWith(role: claimRole, companyId: claimCompanyId);
+          }
+        }
+        await _cache.save(user);
+        AuthSession.set(user, restoring: false);
+        emit(
+          AuthState(
+            status: AuthStatus.authenticated,
+            user: user,
+            restoring: false,
+          ),
+        );
+        _registerPush(user);
+        debugPrint('Session verified & restored (${user.role}).');
+        return;
       }
     } catch (e) {
       debugPrint('_restoreSession error: $e');
@@ -158,37 +217,10 @@ class AuthCubit extends Cubit<AuthState> {
 
     // Fallthrough: no valid session found (never signed in, or it expired), so
     // a saved Admin / Employee side no longer applies.
+    await _cache.clear();
     await AppModeService.instance.setMode(AppMode.shopper);
     AuthSession.set(null, restoring: false);
     emit(const AuthState(status: AuthStatus.unauthenticated, restoring: false));
-  }
-
-  void _backgroundSyncFirebase(AppUser cachedUser) {
-    Future.microtask(() async {
-      try {
-        final fbUser = fb_auth.FirebaseAuth.instance.currentUser;
-        if (fbUser != null && fbUser.uid == cachedUser.id) {
-          final refreshed = await _repo.resolveCurrentUser();
-          if (refreshed != null && refreshed.id == cachedUser.id) {
-            await _cache.save(refreshed);
-            AuthSession.set(refreshed, restoring: false);
-            if (!isClosed) {
-              emit(
-                AuthState(
-                  status: AuthStatus.authenticated,
-                  user: refreshed,
-                  restoring: false,
-                ),
-              );
-            }
-          }
-        }
-      } catch (e) {
-        debugPrint('Background Firebase sync: $e');
-      }
-      // Whatever the cached copy said, the addresses are the account's own.
-      await refreshAddresses();
-    });
   }
 
   /// Bumped by every local profile edit, so a read that was started before
@@ -287,12 +319,14 @@ class AuthCubit extends Cubit<AuthState> {
   }) async {
     emit(const AuthState(status: AuthStatus.authenticating));
     try {
-      final user = await _repo.adminLogin(
-        companyName: companyName,
-        companyPassword: companyPassword,
-        email: email,
-        password: password,
-      );
+      final user = await _repo
+          .adminLogin(
+            companyName: companyName,
+            companyPassword: companyPassword,
+            email: email,
+            password: password,
+          )
+          .timeout(const Duration(seconds: 15));
       if (user == null) {
         emit(
           AuthState(
@@ -303,8 +337,8 @@ class AuthCubit extends Cubit<AuthState> {
         return false;
       }
       AuthSession.set(user);
-      await _cache.save(user);
       emit(AuthState(status: AuthStatus.authenticated, user: user));
+      unawaited(_cache.save(user));
       _registerPush(user);
       return true;
     } on fb_auth.FirebaseAuthException catch (e) {
@@ -322,6 +356,14 @@ class AuthCubit extends Cubit<AuthState> {
       }
       emit(AuthState(status: AuthStatus.error, error: msg));
       return false;
+    } on TimeoutException {
+      emit(
+        const AuthState(
+          status: AuthStatus.error,
+          error: 'Login timed out. Please check your connection and try again.',
+        ),
+      );
+      return false;
     } catch (e) {
       final msg = e.toString().replaceFirst('Exception: ', '');
       emit(AuthState(status: AuthStatus.error, error: msg));
@@ -337,11 +379,13 @@ class AuthCubit extends Cubit<AuthState> {
   }) async {
     emit(const AuthState(status: AuthStatus.authenticating));
     try {
-      final user = await _repo.employeeLogin(
-        companyName: companyName,
-        email: email,
-        password: password,
-      );
+      final user = await _repo
+          .employeeLogin(
+            companyName: companyName,
+            email: email,
+            password: password,
+          )
+          .timeout(const Duration(seconds: 15));
       if (user == null) {
         emit(
           AuthState(
@@ -352,8 +396,8 @@ class AuthCubit extends Cubit<AuthState> {
         return false;
       }
       AuthSession.set(user);
-      await _cache.save(user);
       emit(AuthState(status: AuthStatus.authenticated, user: user));
+      unawaited(_cache.save(user));
       _registerPush(user);
       return true;
     } on fb_auth.FirebaseAuthException catch (e) {
@@ -370,6 +414,14 @@ class AuthCubit extends Cubit<AuthState> {
         msg = e.message!;
       }
       emit(AuthState(status: AuthStatus.error, error: msg));
+      return false;
+    } on TimeoutException {
+      emit(
+        const AuthState(
+          status: AuthStatus.error,
+          error: 'Login timed out. Please check your connection and try again.',
+        ),
+      );
       return false;
     } catch (e) {
       final msg = e.toString().replaceFirst('Exception: ', '');
@@ -399,8 +451,8 @@ class AuthCubit extends Cubit<AuthState> {
         return false;
       }
       AuthSession.set(user);
-      await _cache.save(user);
       emit(AuthState(status: AuthStatus.authenticated, user: user));
+      unawaited(_cache.save(user));
       _registerPush(user);
       return true;
     } catch (_) {

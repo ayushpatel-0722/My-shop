@@ -198,8 +198,8 @@ class _ProductCardState extends State<ProductCard> {
                         ),
                       ),
 
-                    // Floating '+' Add to Cart Button (Bottom Right)
-                    if (!soldOut)
+                    // Floating '+' Add to Cart Button (Bottom Right, hidden in Admin Preview Mode)
+                    if (!soldOut && !AuthSession.isAdminPreview)
                       Positioned(
                         bottom: 8,
                         right: 8,

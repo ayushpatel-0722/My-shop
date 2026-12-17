@@ -1,46 +1,82 @@
 rules_version = '2';
+
+// =============================================================================
+// Assumed Data Model
+// =============================================================================
+//
+// Collection: /companies/{companyId}
+//   - name: string (required, 1..200 chars)
+//   - ownerUid: string (required on create, must match request.auth.uid, immutable)
+//   - plan, max_products, max_categories: server-managed subscription fields (immutable from client)
+//   - companyPassword: NEVER stored on public company document
+//
+// Subcollection: /companies/{companyId}/admins/{adminId}
+//   - id: string (optional/immutable)
+//   - companyId: string (optional/immutable)
+//   - Private to company admins only (bootstrap allowed only for company.ownerUid)
+//
+// Subcollection: /companies/{companyId}/secrets/{secretId}
+//   - Server-only secrets (companyPasswordHash, API keys). No client read/write.
+//
+// Subcollection: /companies/{companyId}/employees/{employeeId}
+//   - id, companyId, permissions (map with canPack, canDispatch, canManageOrders)
+//   - Readable only by company admin or the employee themselves
+//
+// Subcollection: /companies/{companyId}/orders/{orderId}
+//   - userId: string (required, immutable)
+//   - companyId: string (immutable if present)
+//   - totalAmount: number (>= 0)
+//   - subtotal: number (>= 0)
+//   - orderStatus, paymentStatus, statusHistory, updatedAt, etc.
+//   - Subcollection: /companies/{companyId}/orders/{orderId}/items/{itemId} (immutable once created)
+//
+// Collection: /users/{userId}
+//   - Contains PII (email, phone, address). Strictly private to request.auth.uid == userId.
+//   - role, isAdmin, permissions, companyId protected from self-escalation.
+//
+// Collection: /home_screen_confing_password/{docId}
+//   - Admin-only read; no client writes.
+//
+// =============================================================================
+
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    function isSignedIn() { return request.auth != null; }
+    // =========================================================================
+    // Helper Functions
+    // =========================================================================
 
-    function role() {
-      return request.auth.token.get('role', null) != null
-        ? request.auth.token.get('role', null)
-        : (exists(/databases/$(database)/documents/admins/$(request.auth.uid))
-            ? 'admin'
-            : (exists(/databases/$(database)/documents/employees/$(request.auth.uid))
-                ? 'employee'
-                : 'customer'));
+    function isSignedIn() {
+      return request.auth != null;
     }
 
-    function companyId() {
-      return request.auth.token.companyId != null
-        ? request.auth.token.companyId
-        : (exists(/databases/$(database)/documents/admins/$(request.auth.uid))
-            ? get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.companyId
-            : (exists(/databases/$(database)/documents/employees/$(request.auth.uid))
-                ? get(/databases/$(database)/documents/employees/$(request.auth.uid)).data.companyId
-                : ''));
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
     }
 
-    function isAdmin() {
-      return isSignedIn() && (
-        request.auth.token.get('role', '') == 'admin' ||
-        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
-      );
+    function isValidOptionalString(data, field, maxLen) {
+      return !(field in data)
+        || data[field] == null
+        || (data[field] is string && data[field].size() <= maxLen);
     }
 
-    function isEmployee() {
-      return isSignedIn() && (
-        request.auth.token.get('role', '') == 'employee' ||
-        exists(/databases/$(database)/documents/employees/$(request.auth.uid))
-      );
+    function isValidList(list, maxSize) {
+      return list is list && list.size() <= maxSize;
     }
 
+    function areImmutableFieldsUnchanged(fields) {
+      return !request.resource.data.diff(resource.data).affectedKeys().hasAny(fields);
+    }
+
+    function isPlatformAdmin() {
+      return isSignedIn() && request.auth.token.get('isPlatformAdmin', false) == true;
+    }
+
+    // Company-scoped RBAC: custom claims MUST match BOTH role AND companyId.
     function isCompanyAdmin(cId) {
-      return isSignedIn() && (
-        request.auth.token.get('role', '') == 'admin' ||
+      return isSignedIn() && cId is string && cId.size() > 0 && (
+        (request.auth.token.get('role', '') == 'admin'
+          && request.auth.token.get('companyId', '') == cId) ||
         exists(/databases/$(database)/documents/companies/$(cId)/admins/$(request.auth.uid)) ||
         (exists(/databases/$(database)/documents/admins/$(request.auth.uid)) &&
          get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.companyId == cId)
@@ -48,8 +84,9 @@ service cloud.firestore {
     }
 
     function isCompanyEmployee(cId) {
-      return isSignedIn() && (
-        request.auth.token.get('role', '') == 'employee' ||
+      return isSignedIn() && cId is string && cId.size() > 0 && (
+        (request.auth.token.get('role', '') == 'employee'
+          && request.auth.token.get('companyId', '') == cId) ||
         exists(/databases/$(database)/documents/companies/$(cId)/employees/$(request.auth.uid)) ||
         (exists(/databases/$(database)/documents/employees/$(request.auth.uid)) &&
          get(/databases/$(database)/documents/employees/$(request.auth.uid)).data.companyId == cId)
@@ -101,14 +138,47 @@ service cloud.firestore {
       return isCompanyAdmin(cId) || isCompanyEmployee(cId);
     }
 
+    // =========================================================================
+    // Domain Validators
+    // =========================================================================
+
+    function isValidCompanyCreate(data) {
+      return data.ownerUid == request.auth.uid
+        && data.name is string
+        && data.name.size() > 0
+        && data.name.size() <= 200
+        && !('companyPassword' in data)
+        && !('max_products' in data)
+        && !('max_categories' in data)
+        && !('plan' in data);
+    }
+
+    function isValidCompanyUpdate(before, after) {
+      return !('companyPassword' in after)
+        && after.get('max_products', null) == before.get('max_products', null)
+        && after.get('max_categories', null) == before.get('max_categories', null)
+        && after.get('plan', null) == before.get('plan', null)
+        && (!('ownerUid' in before) || after.ownerUid == before.ownerUid)
+        && (!('name' in after) || (after.name is string && after.name.size() > 0 && after.name.size() <= 200));
+    }
+
+    function isValidCompanyAdmin(data, cId) {
+      return isValidOptionalString(data, 'id', 128)
+        && isValidOptionalString(data, 'companyId', 128)
+        && (!('companyId' in data) || data.companyId == cId)
+        && isValidOptionalString(data, 'name', 200)
+        && isValidOptionalString(data, 'email', 320)
+        && isValidOptionalString(data, 'role', 64);
+    }
+
     function isValidHomeExploreCategory(data) {
       return data.shopId is string && data.shopId.size() > 0 && data.shopId.size() <= 128
         && data.categoryId is string && data.categoryId.size() > 0 && data.categoryId.size() <= 128
         && data.isActive is bool
         && (data.displayOrder is int || data.displayOrder is float)
-        && (!('shopName' in data) || data.shopName == null || (data.shopName is string && data.shopName.size() <= 200))
-        && (!('categoryName' in data) || data.categoryName == null || (data.categoryName is string && data.categoryName.size() <= 200))
-        && (!('createdBy' in data) || data.createdBy == null || (data.createdBy is string && data.createdBy.size() <= 128));
+        && isValidOptionalString(data, 'shopName', 200)
+        && isValidOptionalString(data, 'categoryName', 200)
+        && isValidOptionalString(data, 'createdBy', 128);
     }
 
     function isValidHomeTrendingItem(data) {
@@ -116,26 +186,72 @@ service cloud.firestore {
         && data.itemType in ['product', 'category']
         && data.isActive is bool
         && (data.displayOrder is int || data.displayOrder is float)
-        && (!('productId' in data) || data.productId == null || (data.productId is string && data.productId.size() <= 128))
-        && (!('categoryId' in data) || data.categoryId == null || (data.categoryId is string && data.categoryId.size() <= 128))
-        && (!('shopName' in data) || data.shopName == null || (data.shopName is string && data.shopName.size() <= 200))
-        && (!('productName' in data) || data.productName == null || (data.productName is string && data.productName.size() <= 200))
-        && (!('categoryName' in data) || data.categoryName == null || (data.categoryName is string && data.categoryName.size() <= 200))
-        && (!('createdBy' in data) || data.createdBy == null || (data.createdBy is string && data.createdBy.size() <= 128));
+        && isValidOptionalString(data, 'productId', 128)
+        && isValidOptionalString(data, 'categoryId', 128)
+        && isValidOptionalString(data, 'shopName', 200)
+        && isValidOptionalString(data, 'productName', 200)
+        && isValidOptionalString(data, 'categoryName', 200)
+        && isValidOptionalString(data, 'createdBy', 128);
     }
 
     function isValidOrderCancellation(data) {
       return data.orderStatus == 'cancelled'
-        && (!('cancellationReason' in data) || data.cancellationReason == null || (data.cancellationReason is string && data.cancellationReason.size() <= 500))
-        && (!('cancelledAt' in data) || data.cancelledAt == null || (data.cancelledAt is string && data.cancelledAt.size() <= 64))
-        && (!('updatedAt' in data) || data.updatedAt == null || (data.updatedAt is string && data.updatedAt.size() <= 64))
+        && isValidOptionalString(data, 'cancellationReason', 500)
+        && isValidOptionalString(data, 'cancelledAt', 64)
+        && isValidOptionalString(data, 'updatedAt', 64)
         && (!('stockRestored' in data) || data.stockRestored == null || data.stockRestored is bool)
-        && (!('statusHistory' in data) || data.statusHistory == null || (data.statusHistory is list && data.statusHistory.size() <= 50));
+        && (!('statusHistory' in data) || data.statusHistory == null || isValidList(data.statusHistory, 50));
     }
 
     function isValidOrderPaymentVerification(data) {
-      return (!('paymentVerifiedBy' in data) || data.paymentVerifiedBy == null || (data.paymentVerifiedBy is string && data.paymentVerifiedBy.size() <= 200))
+      return isValidOptionalString(data, 'paymentVerifiedBy', 200)
         && (!('paymentVerifiedAt' in data) || data.paymentVerifiedAt == null || (data.paymentVerifiedAt is string && data.paymentVerifiedAt.size() <= 64) || data.paymentVerifiedAt is timestamp);
+    }
+
+    function isValidLegacyOrderUpdate() {
+      let cId = resource.data.get('companyId', '');
+      return (
+        ((isCompanyAdmin(cId) || isCompanyManager(cId))
+            && isValidOrderPaymentVerification(request.resource.data))
+        || (isCompanyEmployee(cId)
+            && isFulfilmentEmployeeUpdate(cId, resource.data, request.resource.data))
+        || (isSignedIn()
+            && resource.data.userId == request.auth.uid
+            && resource.data.orderStatus == 'pending'
+            && request.resource.data.orderStatus == 'cancelled'
+            && request.resource.data.diff(resource.data).affectedKeys()
+                .hasOnly(['orderStatus', 'cancellationReason', 'cancelledAt', 'statusHistory', 'stockRestored', 'updatedAt'])
+            && isValidOrderCancellation(request.resource.data))
+      )
+      && request.resource.data.userId == resource.data.userId
+      && (!('companyId' in resource.data) || request.resource.data.companyId == resource.data.companyId);
+    }
+
+    function isValidUserProfile(data) {
+      return isValidOptionalString(data, 'name', 200)
+        && isValidOptionalString(data, 'email', 320)
+        && isValidOptionalString(data, 'phone', 30)
+        && isValidOptionalString(data, 'address', 500)
+        && isValidOptionalString(data, 'fcmToken', 500)
+        && isValidOptionalString(data, 'photoUrl', 1000);
+    }
+
+    function isValidReview(data) {
+      return (!('rating' in data) || (data.rating is number && data.rating >= 1 && data.rating <= 5))
+        && isValidOptionalString(data, 'comment', 2000)
+        && isValidOptionalString(data, 'companyId', 128);
+    }
+
+    function isValidReviewUpdate(data) {
+      return (!('rating' in data) || (data.rating is number && data.rating >= 1 && data.rating <= 5))
+        && isValidOptionalString(data, 'comment', 2000);
+    }
+
+    function isValidNotificationCreate(data) {
+      return isValidOptionalString(data, 'title', 200)
+        && isValidOptionalString(data, 'message', 1000)
+        && isValidOptionalString(data, 'body', 1000)
+        && (!('isRead' in data) || data.isRead is bool);
     }
 
     // =========================================================================
@@ -145,121 +261,132 @@ service cloud.firestore {
       allow read: if true;
       // `plan`, `max_products`, and `max_categories` are the shop's
       // subscription: set by the platform (console / Admin SDK), never by
-      // the shop itself.
-      allow create: if (isSignedIn()
-                     || (request.resource.data.name is string
-                         && request.resource.data.companyPassword is string
-                         && request.resource.data.name.size() > 0
-                         && request.resource.data.companyPassword.size() > 0))
-                     && !('max_products' in request.resource.data)
-                     && !('max_categories' in request.resource.data)
-                     && !('plan' in request.resource.data);
-      allow update: if isCompanyAdmin(companyId)
-                     && request.resource.data.get('max_products', null)
-                        == resource.data.get('max_products', null)
-                     && request.resource.data.get('max_categories', null)
-                        == resource.data.get('max_categories', null)
-                     && request.resource.data.get('plan', null)
-                        == resource.data.get('plan', null);
+      // the shop itself. `companyPassword` must never be stored on the public
+      // company document (use /companies/{companyId}/secrets instead).
+      // Company creation is handled via trusted server-side Cloud Function
+      // `createCompanyWithAdmin` using Admin SDK, or by a platform admin.
+      allow create: if isPlatformAdmin() && isValidCompanyCreate(request.resource.data);
+      allow update: if isCompanyAdmin(companyId) && isValidCompanyUpdate(resource.data, request.resource.data);
       allow delete: if false;
+
+      // ---- /companies/{companyId}/secrets/{secretId} -------------------------
+      // Server-only secrets (Admin SDK / Cloud Functions only).
+      match /secrets/{secretId} {
+        allow read, write: if false;
+      }
 
       // ---- /companies/{companyId}/admins/{adminId} ---------------------------
       match /admins/{adminId} {
-        allow read: if isSignedIn();
-        allow create: if isSignedIn();
-        allow update: if isSignedIn();
+        allow read: if isCompanyAdmin(companyId);
+        allow create: if (
+            isCompanyAdmin(companyId)
+            || (isSignedIn()
+                && adminId == request.auth.uid
+                && get(/databases/$(database)/documents/companies/$(companyId)).data.ownerUid == request.auth.uid)
+          )
+          && isValidCompanyAdmin(request.resource.data, companyId);
+        allow update: if isCompanyAdmin(companyId)
+          && isValidCompanyAdmin(request.resource.data, companyId)
+          && (!('id' in resource.data) || request.resource.data.id == resource.data.id)
+          && (!('companyId' in resource.data) || request.resource.data.companyId == resource.data.companyId)
+          && areImmutableFieldsUnchanged(['createdAt']);
         allow delete: if isCompanyAdmin(companyId);
       }
 
       // ---- /companies/{companyId}/employees/{employeeId} ---------------------
-      // Roles carry privileges, so only an admin may write here.
-      // The one exception is an employee's first login copying their own legacy
-      // profile in, which can never grant manager rights.
+      // Roles carry privileges, so only a company admin may write here.
+      // The one exception is a verified legacy employee migrating from root
+      // `/employees/{uid}` for the same company, which can never grant manager
+      // or admin rights.
       match /employees/{employeeId} {
-        allow read: if isSignedIn();
+        allow read: if isCompanyAdmin(companyId) || isOwner(employeeId);
         allow create: if isCompanyAdmin(companyId)
-          || (request.auth.uid == employeeId
-              && request.resource.data.get('permissions', {}).get('canManageOrders', false) != true);
+          || (isOwner(employeeId)
+              && exists(/databases/$(database)/documents/employees/$(request.auth.uid))
+              && get(/databases/$(database)/documents/employees/$(request.auth.uid)).data.companyId == companyId
+              && request.resource.data.get('permissions', {}).get('canManageOrders', false) != true
+              && request.resource.data.get('role', 'employee') != 'admin');
         allow update, delete: if isCompanyAdmin(companyId);
       }
 
       // ---- /companies/{companyId}/categories/{categoryId} --------------------
-      // Ordering is admin-managed: sortOrder drives the customer-facing
-      // category order and productIds holds the curated "In Category" product
-      // order. Only a company admin can create/update/delete categories, and
-      // the ordering fields are explicitly admin-gated on update as well.
       match /categories/{categoryId} {
         allow read: if true;
         allow create: if isCompanyAdmin(companyId);
-        allow update: if isCompanyAdmin(companyId)
-          && (!request.resource.data.diff(resource.data).affectedKeys()
-                .hasAny(['sortOrder', 'productIds'])
-              || isCompanyAdmin(companyId));
+        allow update: if isCompanyAdmin(companyId);
         allow delete: if isCompanyAdmin(companyId);
       }
 
       // ---- /companies/{companyId}/products/{productId} ----------------------
       match /products/{productId} {
         allow read: if true;
-        allow write: if isCompanyAdmin(companyId);
+        allow create, update: if isCompanyAdmin(companyId)
+          && (!('images' in request.resource.data)
+              || (request.resource.data.images is list
+                  && request.resource.data.images.size() <= 5));
+        allow delete: if isCompanyAdmin(companyId);
       }
 
       // ---- /companies/{companyId}/orders/{orderId} --------------------------
       match /orders/{orderId} {
         allow read: if isSignedIn() &&
           (resource.data.userId == request.auth.uid || isCompanyStaff(companyId));
-        allow create: if isSignedIn()
-          && (isCompanyStaff(companyId) || (
-            (!('paymentVerifiedBy' in request.resource.data) || request.resource.data.paymentVerifiedBy == null)
-            && (!('paymentVerifiedAt' in request.resource.data) || request.resource.data.paymentVerifiedAt == null)
-            && (!('paymentStatus' in request.resource.data) || request.resource.data.paymentStatus != 'done')
-          ))
-          && isValidOrderPaymentVerification(request.resource.data);
+        // Orders are created server-side by the `placeOrder` Cloud Function.
+        allow create: if false;
         // Admins and managers manage the whole order. Other employees may only take the
         // fulfilment steps their permissions allow (see
         // isFulfilmentEmployeeUpdate); payment and cancellation are untouchable.
-        allow update: if ((isCompanyAdmin(companyId) || isCompanyManager(companyId))
+        allow update: if (
+          ((isCompanyAdmin(companyId) || isCompanyManager(companyId))
               && isValidOrderPaymentVerification(request.resource.data))
           || (isCompanyEmployee(companyId)
               && isFulfilmentEmployeeUpdate(companyId, resource.data, request.resource.data))
           || (
-          isSignedIn()
-          && resource.data.userId == request.auth.uid
-          && request.resource.data.userId == resource.data.userId
-          && resource.data.orderStatus == 'delivered'
-          && request.resource.data.orderStatus == 'completed'
-          && request.resource.data.diff(resource.data).affectedKeys()
-              .hasOnly(['orderStatus', 'reviewId', 'statusHistory', 'updatedAt'])
-          && exists(/databases/$(database)/documents/companies/$(companyId)/reviews/$(request.resource.data.reviewId))
-          && get(/databases/$(database)/documents/companies/$(companyId)/reviews/$(request.resource.data.reviewId)).data.userId == request.auth.uid
-        ) || (
-          isSignedIn()
-          && resource.data.userId == request.auth.uid
-          && request.resource.data.userId == resource.data.userId
-          && resource.data.orderStatus == 'pending'
-          && request.resource.data.orderStatus == 'cancelled'
-          && !request.resource.data.diff(resource.data).affectedKeys()
-              .hasAny([
-                'userId', 'companyId', 'totalAmount', 'subtotal',
-                'discountAmount', 'deliveryCharge', 'paymentStatus',
-                'paymentMethod', 'amountPaid', 'transactionRef', 'paidAt',
-                'paymentVerifiedBy', 'paymentVerifiedAt',
-                'items', 'address', 'pincode', 'pickupShop',
-                'voucherId', 'voucherCode', 'createdAt',
-                'assignedEmployeeId', 'employeePackingDone'
-              ])
-          && request.resource.data.diff(resource.data).affectedKeys()
-              .hasOnly([
-                'orderStatus', 'cancellationReason', 'cancelledAt',
-                'statusHistory', 'stockRestored', 'updatedAt'
-              ])
-          && isValidOrderCancellation(request.resource.data)
-        );
+            isSignedIn()
+            && resource.data.userId == request.auth.uid
+            && request.resource.data.userId == resource.data.userId
+            && resource.data.orderStatus == 'delivered'
+            && request.resource.data.orderStatus == 'completed'
+            && request.resource.data.diff(resource.data).affectedKeys()
+                .hasOnly(['orderStatus', 'reviewId', 'statusHistory', 'updatedAt'])
+            && exists(/databases/$(database)/documents/companies/$(companyId)/reviews/$(request.resource.data.reviewId))
+            && get(/databases/$(database)/documents/companies/$(companyId)/reviews/$(request.resource.data.reviewId)).data.userId == request.auth.uid
+          ) || (
+            isSignedIn()
+            && resource.data.userId == request.auth.uid
+            && request.resource.data.userId == resource.data.userId
+            && resource.data.orderStatus == 'pending'
+            && request.resource.data.orderStatus == 'cancelled'
+            && !request.resource.data.diff(resource.data).affectedKeys()
+                .hasAny([
+                  'userId', 'companyId', 'totalAmount', 'subtotal',
+                  'discountAmount', 'deliveryCharge', 'paymentStatus',
+                  'paymentMethod', 'amountPaid', 'transactionRef', 'paidAt',
+                  'paymentVerifiedBy', 'paymentVerifiedAt',
+                  'items', 'address', 'pincode', 'pickupShop',
+                  'voucherId', 'voucherCode', 'createdAt',
+                  'assignedEmployeeId', 'employeePackingDone'
+                ])
+            && request.resource.data.diff(resource.data).affectedKeys()
+                .hasOnly([
+                  'orderStatus', 'cancellationReason', 'cancelledAt',
+                  'statusHistory', 'stockRestored', 'updatedAt'
+                ])
+            && isValidOrderCancellation(request.resource.data)
+          )
+        )
+        && request.resource.data.userId == resource.data.userId
+        && (!('companyId' in resource.data) || request.resource.data.companyId == resource.data.companyId);
         allow delete: if false;
 
         match /items/{itemId} {
-          allow read: if isSignedIn();
-          allow write: if isSignedIn();
+          allow read: if isSignedIn() && (
+            get(/databases/$(database)/documents/companies/$(companyId)/orders/$(orderId)).data.userId == request.auth.uid
+            || isCompanyStaff(companyId)
+          );
+          // Order items are created server-side by the `placeOrder` Cloud Function.
+          allow create: if false;
+          allow update, delete: if false;
         }
       }
 
@@ -289,8 +416,16 @@ service cloud.firestore {
         allow create: if isSignedIn()
           && request.resource.data.userId == request.auth.uid
           && request.resource.data.companyId == companyId
-          && get(/databases/$(database)/documents/companies/$(companyId)/orders/$(request.resource.data.orderId)).data.userId == request.auth.uid;
-        allow update: if isCompanyAdmin(companyId) || (isSignedIn() && resource.data.userId == request.auth.uid);
+          && get(/databases/$(database)/documents/companies/$(companyId)/orders/$(request.resource.data.orderId)).data.userId == request.auth.uid
+          && isValidReview(request.resource.data);
+        allow update: if isSignedIn()
+          && resource.data.userId == request.auth.uid
+          && request.resource.data.diff(resource.data).affectedKeys()
+              .hasOnly(['rating', 'comment', 'updatedAt'])
+          && isValidReviewUpdate(request.resource.data)
+          && request.resource.data.userId == resource.data.userId
+          && (!('orderId' in resource.data) || request.resource.data.orderId == resource.data.orderId)
+          && (!('companyId' in resource.data) || request.resource.data.companyId == resource.data.companyId);
         allow delete: if isCompanyAdmin(companyId);
       }
 
@@ -303,8 +438,14 @@ service cloud.firestore {
       // ---- /companies/{companyId}/notifications/{notificationId} ------------
       match /notifications/{notificationId} {
         allow read: if isSignedIn() && (resource.data.recipientId == request.auth.uid || isCompanyAdmin(companyId));
-        allow create: if isSignedIn();
-        allow update: if isSignedIn() && (resource.data.recipientId == request.auth.uid || isCompanyAdmin(companyId));
+        allow create: if isCompanyAdmin(companyId)
+          && isValidNotificationCreate(request.resource.data);
+        allow update: if isCompanyAdmin(companyId)
+          || (isSignedIn()
+              && resource.data.recipientId == request.auth.uid
+              && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['isRead', 'readAt'])
+              && (!('isRead' in request.resource.data) || request.resource.data.isRead is bool)
+              && (!('readAt' in request.resource.data) || request.resource.data.readAt is string || request.resource.data.readAt is timestamp));
         allow delete: if isCompanyAdmin(companyId);
       }
     }
@@ -313,41 +454,42 @@ service cloud.firestore {
     // 2. ROOT COLLECTIONS (Stay flat)
     // =========================================================================
 
-    // Users / Shoppers (customers browse multiple companies)
+    // Users / Shoppers (PII strictly private to document owner)
     match /users/{userId} {
-      allow read: if true;
-      allow write: if isSignedIn() && (userId == request.auth.uid || isAdmin());
+      allow read: if isOwner(userId);
+      allow create: if isOwner(userId)
+        && !('isAdmin' in request.resource.data)
+        && !('permissions' in request.resource.data)
+        && request.resource.data.get('role', 'customer') in ['customer', 'user']
+        && isValidUserProfile(request.resource.data);
+      allow update: if isOwner(userId)
+        && areImmutableFieldsUnchanged(['role', 'isAdmin', 'permissions', 'companyId'])
+        && isValidUserProfile(request.resource.data);
+      allow delete: if false;
     }
 
     // Favourite products: one private document per shopper, keyed by their uid.
     // `items` is the ordered list (oldest first) and holds at most 25 entries;
     // the same cap is enforced by the app, this is the server-side backstop.
     match /favorites/{userId} {
-      allow read: if isSignedIn() && userId == request.auth.uid;
-      allow create, update: if isSignedIn()
-        && userId == request.auth.uid
+      allow read: if isOwner(userId);
+      allow create, update: if isOwner(userId)
         && request.resource.data.userId == request.auth.uid
-        && request.resource.data.items is list
-        && request.resource.data.items.size() <= 25;
-      allow delete: if isSignedIn() && userId == request.auth.uid;
+        && isValidList(request.resource.data.items, 25);
+      allow delete: if isOwner(userId);
     }
 
-    // Editing password for the home-screen storefront sections. One document,
-    // the same for every company, set by the developer in the Firebase console
-    // (plain text or a pbkdf2 hash). The app compares what was typed against
-    // it, so any signed-in user can read it: admins are recorded per company
-    // (companies/{id}/admins/{uid}), which rules cannot look up without knowing
-    // the company. Storing a hash keeps the password itself out of reach.
-    // Nobody can write it from the app.
+    // Editing password for the home-screen storefront sections.
+    // Restricted to platform admins only; no client writes.
     match /home_screen_confing_password/{docId} {
-      allow read: if isSignedIn();
+      allow read: if isPlatformAdmin();
       allow write: if false;
     }
 
     // Platform-wide Ads Banners
     match /ads_banners/{bannerId} {
       allow read: if true;
-      allow write: if isAdmin();
+      allow write: if isPlatformAdmin();
     }
 
     // Home screen: Ads Banners (one shop's carousel on its home screen)
@@ -365,7 +507,7 @@ service cloud.firestore {
     // Media Links
     match /media_links/{mediaId} {
       allow read: if true;
-      allow write: if isSignedIn();
+      allow write: if isCompanyAdmin(mediaId) || isPlatformAdmin();
     }
 
     // Home screen: Explore Categories
@@ -400,10 +542,10 @@ service cloud.firestore {
     // 3. COLLECTION GROUP RULES (For session restore & global feeds)
     // =========================================================================
     match /{path=**}/admins/{adminId} {
-      allow read: if isSignedIn();
+      allow read: if isSignedIn() && (adminId == request.auth.uid || resource.data.id == request.auth.uid);
     }
     match /{path=**}/employees/{employeeId} {
-      allow read: if isSignedIn();
+      allow read: if isSignedIn() && (employeeId == request.auth.uid || resource.data.id == request.auth.uid);
     }
     match /{path=**}/products/{productId} {
       allow read: if true;
@@ -412,7 +554,7 @@ service cloud.firestore {
       allow read: if true;
     }
     match /{path=**}/orders/{orderId} {
-      allow read: if isSignedIn() && (resource.data.userId == request.auth.uid || request.auth.token.get('role', '') == 'admin' || request.auth.token.get('role', '') == 'employee');
+      allow read: if isSignedIn() && (resource.data.userId == request.auth.uid || isCompanyStaff(resource.data.companyId));
     }
     match /{path=**}/vouchers/{voucherId} {
       allow read: if true;
@@ -437,59 +579,94 @@ service cloud.firestore {
     // 4. LEGACY ROOT FALLBACK (Ensures existing flat documents remain accessible)
     // =========================================================================
     match /admins/{adminId} {
-      allow read, write: if isSignedIn() && (adminId == request.auth.uid || isAdmin());
+      allow read: if isSignedIn() && (adminId == request.auth.uid || isPlatformAdmin());
+      allow create, update, delete: if isPlatformAdmin();
     }
     // An employee may touch their own legacy profile but never their role,
     // permissions or company: those decide what the profile is allowed to do.
     match /employees/{employeeId} {
-      allow read: if isSignedIn() && (employeeId == request.auth.uid || isAdmin());
-      allow create, delete: if isSignedIn() && isAdmin();
-      allow update: if isSignedIn() && (isAdmin()
+      allow read: if isSignedIn() && (employeeId == request.auth.uid || isPlatformAdmin() || isCompanyAdmin(resource.data.get('companyId', '')));
+      allow create: if isPlatformAdmin() || isCompanyAdmin(request.resource.data.get('companyId', ''));
+      allow delete: if isPlatformAdmin() || isCompanyAdmin(resource.data.get('companyId', ''));
+      allow update: if isSignedIn() && (isPlatformAdmin()
+        || isCompanyAdmin(resource.data.get('companyId', ''))
         || (employeeId == request.auth.uid
-            && !request.resource.data.diff(resource.data).affectedKeys()
-                .hasAny(['permissions', 'role', 'companyId'])));
+            && areImmutableFieldsUnchanged(['permissions', 'role', 'companyId'])));
     }
     match /categories/{categoryId} {
       allow read: if true;
-      allow create: if isSignedIn() && role() == 'admin' &&
-        request.resource.data.companyId == companyId();
-      allow update, delete: if isSignedIn() && role() == 'admin' &&
-        resource.data.companyId == companyId();
+      allow create: if isSignedIn() && isCompanyAdmin(request.resource.data.get('companyId', ''));
+      allow update, delete: if isSignedIn() && isCompanyAdmin(resource.data.get('companyId', ''));
     }
     match /products/{productId} {
       allow read: if true;
-      allow create, delete: if isSignedIn() && isAdmin();
-      allow update: if isSignedIn() && role() == 'admin' &&
-        resource.data.companyId == companyId() &&
-        (!('categoryId' in request.resource.data) ||
-         get(/databases/$(database)/documents/categories/$(request.resource.data.categoryId))
-           .data.companyId == companyId());
+      allow create: if isSignedIn() && isCompanyAdmin(request.resource.data.get('companyId', ''));
+      allow delete: if isSignedIn() && isCompanyAdmin(resource.data.get('companyId', ''));
+      allow update: if isSignedIn()
+        && isCompanyAdmin(resource.data.get('companyId', ''))
+        && request.resource.data.get('companyId', '') == resource.data.get('companyId', '')
+        && (!('images' in request.resource.data)
+            || (request.resource.data.images is list
+                && request.resource.data.images.size() <= 5))
+        && (!('categoryId' in request.resource.data)
+            || request.resource.data.categoryId == null
+            || request.resource.data.categoryId == ''
+            || exists(/databases/$(database)/documents/companies/$(resource.data.get('companyId', ''))/categories/$(request.resource.data.categoryId))
+            || exists(/databases/$(database)/documents/categories/$(request.resource.data.categoryId)));
     }
     match /orders/{orderId} {
-      allow read, write: if isSignedIn();
+      allow read: if isSignedIn() && (
+        resource.data.userId == request.auth.uid || isCompanyStaff(resource.data.companyId)
+      );
+      // Orders are created server-side by the `placeOrder` Cloud Function.
+      allow create: if false;
+      allow update: if isValidLegacyOrderUpdate();
+      allow delete: if false;
     }
     match /vouchers/{voucherId} {
       allow read: if true;
-      allow write: if isAdmin();
+      allow create: if isSignedIn() && isCompanyAdmin(request.resource.data.get('companyId', ''));
+      allow update, delete: if isSignedIn() && isCompanyAdmin(resource.data.get('companyId', ''));
     }
     match /banners/{bannerId} {
       allow read: if true;
-      allow write: if isAdmin();
+      allow create: if isSignedIn() && isCompanyAdmin(request.resource.data.get('companyId', ''));
+      allow update, delete: if isSignedIn() && isCompanyAdmin(resource.data.get('companyId', ''));
     }
     match /delivery_charges/{pincode} {
       allow read: if true;
-      allow write: if isAdmin();
+      allow create: if isSignedIn() && isCompanyAdmin(request.resource.data.get('companyId', ''));
+      allow update, delete: if isSignedIn() && isCompanyAdmin(resource.data.get('companyId', ''));
     }
     match /reviews/{reviewId} {
       allow read: if true;
-      allow write: if isSignedIn();
+      allow create: if isSignedIn()
+        && request.resource.data.userId == request.auth.uid
+        && isValidReview(request.resource.data);
+      allow update: if isSignedIn()
+        && resource.data.userId == request.auth.uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['rating', 'comment', 'updatedAt'])
+        && isValidReviewUpdate(request.resource.data);
+      allow delete: if isSignedIn() && (
+        resource.data.userId == request.auth.uid || isCompanyAdmin(resource.data.get('companyId', ''))
+      );
     }
     match /recommendations/{recId} {
       allow read: if true;
-      allow write: if isAdmin();
+      allow create: if isSignedIn() && isCompanyAdmin(request.resource.data.get('companyId', ''));
+      allow update, delete: if isSignedIn() && isCompanyAdmin(resource.data.get('companyId', ''));
     }
     match /notifications/{notificationId} {
-      allow read, write: if isSignedIn();
+      allow read: if isSignedIn() && resource.data.recipientId == request.auth.uid;
+      allow create: if isSignedIn() && (
+        isCompanyAdmin(request.resource.data.get('companyId', ''))
+        || request.resource.data.recipientId == request.auth.uid
+      ) && isValidNotificationCreate(request.resource.data);
+      allow update: if isSignedIn()
+        && resource.data.recipientId == request.auth.uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['isRead', 'readAt'])
+        && (!('isRead' in request.resource.data) || request.resource.data.isRead is bool);
+      allow delete: if false;
     }
   }
 }

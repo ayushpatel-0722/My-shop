@@ -19,17 +19,24 @@ class CompanyPassword {
   CompanyPassword._();
 
   static const _scheme = 'pbkdf2-sha256';
-  static const _defaultIterations = 10000;
+  static const _defaultIterations = 600000;
   static const _saltBytes = 16;
   static const _hashBytes = 32;
 
   /// True when [stored] is in the hashed format.
   static bool isHashed(String stored) => stored.startsWith('$_scheme\$');
 
-  /// True when [stored] is a legacy plain-text value that should be re-saved
-  /// as a hash after a successful check.
-  static bool needsUpgrade(String stored) =>
-      stored.trim().isNotEmpty && !isHashed(stored);
+  /// True when [stored] is a legacy plain-text value or uses fewer than
+  /// [_defaultIterations] PBKDF2 iterations and should be upgraded on next check.
+  static bool needsUpgrade(String stored) {
+    final trimmed = stored.trim();
+    if (trimmed.isEmpty) return false;
+    if (!isHashed(trimmed)) return true;
+    final parts = trimmed.split('\$');
+    if (parts.length != 4) return true;
+    final iterations = int.tryParse(parts[1]) ?? 0;
+    return iterations < _defaultIterations;
+  }
 
   /// Hashes [password] with a fresh random salt (or the given [salt], for
   /// tests).

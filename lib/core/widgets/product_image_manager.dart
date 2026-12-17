@@ -1,3 +1,4 @@
+import 'package:image_picker/image_picker.dart' show ImageSource;
 import 'package:material_ui/material_ui.dart';
 import 'package:myshop/core/constants/app_colors.dart';
 import 'package:myshop/core/constants/app_spacing.dart';
@@ -38,11 +39,14 @@ class ProductMediaItem {
 /// - Local file size badge and format validation (<= 3MB, .jpg, .png, .webp)
 /// - Fullscreen preview on tap
 class ProductImageManager extends StatefulWidget {
+  static const int defaultMaxImages = 5;
+
   final List<String> initialUrls;
   final ValueChanged<List<ProductMediaItem>> onMediaChanged;
   final bool isUploading;
   final double? uploadProgress;
   final String? uploadStatusText;
+  final int maxImages;
 
   const ProductImageManager({
     super.key,
@@ -51,6 +55,7 @@ class ProductImageManager extends StatefulWidget {
     this.isUploading = false,
     this.uploadProgress,
     this.uploadStatusText,
+    this.maxImages = defaultMaxImages,
   });
 
   @override
@@ -95,21 +100,56 @@ class _ProductImageManagerState extends State<ProductImageManager> {
     widget.onMediaChanged(List.unmodifiable(_items));
   }
 
+  bool get _isAtLimit => _items.length >= widget.maxImages;
+  int get _remainingSlots => (widget.maxImages - _items.length).clamp(0, widget.maxImages);
+
+  void _showLimitMessage([String? customMessage]) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showAppToast(
+        SnackBar(
+          content: Text(
+            customMessage ?? 'Maximum ${widget.maxImages} images allowed.',
+          ),
+          backgroundColor: AppColors.orange.shade800,
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+  }
+
   Future<void> _pickFromGallery() async {
     if (_isPicking) return;
+    if (_isAtLimit) {
+      _showLimitMessage();
+      return;
+    }
     setState(() => _isPicking = true);
     try {
+      final remaining = _remainingSlots;
       final picked = await ImagePickerService.instance.pickMultipleFromGallery(
         maxSizeInBytes: EnvironmentConfig.productMaxImageSize,
+        maxImages: remaining,
       );
       if (picked.isEmpty) return;
 
+      final accepted = picked.take(remaining).toList();
+      final rejectedCount = picked.length - accepted.length;
+
       setState(() {
-        for (final img in picked) {
-          _items.add(ProductMediaItem.picked(img));
+        for (final img in accepted) {
+          if (_items.length < widget.maxImages) {
+            _items.add(ProductMediaItem.picked(img));
+          }
         }
       });
       _notifyChanged();
+
+      if (rejectedCount > 0) {
+        _showLimitMessage(
+          'Maximum ${widget.maxImages} images allowed. $rejectedCount extra image(s) were not added.',
+        );
+      }
     } catch (e) {
       if (mounted) showImagePickError(context, e);
     } finally {
@@ -119,12 +159,20 @@ class _ProductImageManagerState extends State<ProductImageManager> {
 
   Future<void> _captureFromCamera() async {
     if (_isPicking) return;
+    if (_isAtLimit) {
+      _showLimitMessage();
+      return;
+    }
     setState(() => _isPicking = true);
     try {
       final picked = await ImagePickerService.instance.captureFromCamera(
         maxSizeInBytes: EnvironmentConfig.productMaxImageSize,
       );
       if (picked == null) return;
+      if (_items.length >= widget.maxImages) {
+        _showLimitMessage();
+        return;
+      }
 
       setState(() {
         _items.add(ProductMediaItem.picked(picked));
@@ -137,7 +185,60 @@ class _ProductImageManagerState extends State<ProductImageManager> {
     }
   }
 
+  Future<void> _replaceItem(int index) async {
+    if (index < 0 || index >= _items.length || _isPicking || widget.isUploading) {
+      return;
+    }
+    final source = await showModalBottomSheet<ImageSource>(
+      context: context,
+      builder: (ctx) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(
+              key: const Key('replace-from-gallery'),
+              leading: const Icon(Icons.photo_library_outlined),
+              title: const Text('Replace from Gallery'),
+              onTap: () => Navigator.pop(ctx, ImageSource.gallery),
+            ),
+            ListTile(
+              key: const Key('replace-from-camera'),
+              leading: const Icon(Icons.camera_alt_outlined),
+              title: const Text('Take New Photo'),
+              onTap: () => Navigator.pop(ctx, ImageSource.camera),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (source == null || !mounted) return;
+
+    setState(() => _isPicking = true);
+    try {
+      final AppPickedImage? picked = source == ImageSource.gallery
+          ? await ImagePickerService.instance.pickFromGallery(
+              maxSizeInBytes: EnvironmentConfig.productMaxImageSize,
+            )
+          : await ImagePickerService.instance.captureFromCamera(
+              maxSizeInBytes: EnvironmentConfig.productMaxImageSize,
+            );
+      if (picked == null || !mounted) return;
+      setState(() {
+        _items[index] = ProductMediaItem.picked(picked);
+      });
+      _notifyChanged();
+    } catch (e) {
+      if (mounted) showImagePickError(context, e);
+    } finally {
+      if (mounted) setState(() => _isPicking = false);
+    }
+  }
+
   void _addManualUrl() {
+    if (_isAtLimit) {
+      _showLimitMessage();
+      return;
+    }
     final raw = _urlCtrl.text.trim();
     if (raw.isEmpty) return;
 
@@ -163,14 +264,26 @@ class _ProductImageManagerState extends State<ProductImageManager> {
       return;
     }
 
+    final remaining = _remainingSlots;
+    final accepted = urls.take(remaining).toList();
+    final rejectedCount = urls.length - accepted.length;
+
     setState(() {
-      for (final u in urls) {
-        _items.add(ProductMediaItem.url(u));
+      for (final u in accepted) {
+        if (_items.length < widget.maxImages) {
+          _items.add(ProductMediaItem.url(u));
+        }
       }
       _urlCtrl.clear();
       _showUrlInput = false;
     });
     _notifyChanged();
+
+    if (rejectedCount > 0) {
+      _showLimitMessage(
+        'Maximum ${widget.maxImages} images allowed. $rejectedCount extra URL(s) were ignored.',
+      );
+    }
   }
 
   void _removeItem(int index) {
@@ -264,15 +377,20 @@ class _ProductImageManagerState extends State<ProductImageManager> {
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
               decoration: BoxDecoration(
-                color: theme.colorScheme.primary.withValues(alpha: 0.1),
+                color: _isAtLimit
+                    ? AppColors.orange.withValues(alpha: 0.14)
+                    : theme.colorScheme.primary.withValues(alpha: 0.1),
                 borderRadius: BorderRadius.circular(12),
               ),
               child: Text(
-                AppLocalizations.of(context).added('${_items.length}'),
+                '${_items.length}/${widget.maxImages} Images',
+                key: const Key('product-images-count-badge'),
                 style: TextStyle(
                   fontSize: 12,
                   fontWeight: FontWeight.w600,
-                  color: theme.colorScheme.primary,
+                  color: _isAtLimit
+                      ? AppColors.orange.shade800
+                      : theme.colorScheme.primary,
                 ),
               ),
             ),
@@ -298,7 +416,7 @@ class _ProductImageManagerState extends State<ProductImageManager> {
           children: [
             FilledButton.tonalIcon(
               key: const Key('btn-pick-gallery'),
-              onPressed: (widget.isUploading || _isPicking)
+              onPressed: (widget.isUploading || _isPicking || _isAtLimit)
                   ? null
                   : _pickFromGallery,
               icon: const Icon(Icons.photo_library_outlined, size: 18),
@@ -306,7 +424,7 @@ class _ProductImageManagerState extends State<ProductImageManager> {
             ),
             FilledButton.tonalIcon(
               key: const Key('btn-pick-camera'),
-              onPressed: (widget.isUploading || _isPicking)
+              onPressed: (widget.isUploading || _isPicking || _isAtLimit)
                   ? null
                   : _captureFromCamera,
               icon: const Icon(Icons.camera_alt_outlined, size: 18),
@@ -314,7 +432,7 @@ class _ProductImageManagerState extends State<ProductImageManager> {
             ),
             OutlinedButton.icon(
               key: const Key('btn-toggle-url'),
-              onPressed: widget.isUploading
+              onPressed: (widget.isUploading || (_isAtLimit && !_showUrlInput))
                   ? null
                   : () => setState(() => _showUrlInput = !_showUrlInput),
               icon: Icon(_showUrlInput ? Icons.close : Icons.link, size: 18),
@@ -322,6 +440,41 @@ class _ProductImageManagerState extends State<ProductImageManager> {
             ),
           ],
         ),
+
+        if (_isAtLimit) ...[
+          AppSpacing.v10,
+          Container(
+            key: const Key('product-images-limit-banner'),
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+            decoration: BoxDecoration(
+              color: AppColors.orange.withValues(alpha: 0.1),
+              borderRadius: BorderRadius.circular(10),
+              border: Border.all(
+                color: AppColors.orange.withValues(alpha: 0.35),
+              ),
+            ),
+            child: Row(
+              children: [
+                Icon(
+                  Icons.info_outline_rounded,
+                  size: 16,
+                  color: AppColors.orange.shade800,
+                ),
+                AppSpacing.h8,
+                Expanded(
+                  child: Text(
+                    'Maximum ${widget.maxImages} images allowed.',
+                    style: TextStyle(
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w600,
+                      color: AppColors.orange.shade900,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
 
         // Optional Manual URL Input Row
         if (_showUrlInput) ...[
@@ -475,7 +628,7 @@ class _ProductImageManagerState extends State<ProductImageManager> {
                 final item = _items[idx];
                 final isHero = idx == 0;
 
-                return SizedBox(
+                final tile = SizedBox(
                   width: 120,
                   height: 130,
                   child: Stack(
@@ -588,24 +741,53 @@ class _ProductImageManagerState extends State<ProductImageManager> {
                           ),
                         ),
 
-                      // Remove button
+                      // Replace & Remove buttons (top right)
                       Positioned(
                         top: 4,
                         right: 4,
-                        child: InkWell(
-                          onTap: () => _removeItem(idx),
-                          child: Container(
-                            padding: const EdgeInsets.all(4),
-                            decoration: const BoxDecoration(
-                              color: AppColors.black54,
-                              shape: BoxShape.circle,
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            InkWell(
+                              key: Key('btn-replace-image-$idx'),
+                              onTap: () => _replaceItem(idx),
+                              child: Tooltip(
+                                message: 'Replace image',
+                                child: Container(
+                                  padding: const EdgeInsets.all(4),
+                                  decoration: const BoxDecoration(
+                                    color: AppColors.black54,
+                                    shape: BoxShape.circle,
+                                  ),
+                                  child: const Icon(
+                                    Icons.swap_horiz_rounded,
+                                    size: 14,
+                                    color: AppColors.white,
+                                  ),
+                                ),
+                              ),
                             ),
-                            child: const Icon(
-                              Icons.close,
-                              size: 14,
-                              color: AppColors.white,
+                            AppSpacing.h4,
+                            InkWell(
+                              key: Key('btn-remove-image-$idx'),
+                              onTap: () => _removeItem(idx),
+                              child: Tooltip(
+                                message: 'Remove image',
+                                child: Container(
+                                  padding: const EdgeInsets.all(4),
+                                  decoration: const BoxDecoration(
+                                    color: AppColors.black54,
+                                    shape: BoxShape.circle,
+                                  ),
+                                  child: const Icon(
+                                    Icons.close,
+                                    size: 14,
+                                    color: AppColors.white,
+                                  ),
+                                ),
+                              ),
                             ),
-                          ),
+                          ],
                         ),
                       ),
 
@@ -693,6 +875,23 @@ class _ProductImageManagerState extends State<ProductImageManager> {
                       ),
                     ],
                   ),
+                );
+
+                return DragTarget<int>(
+                  onWillAcceptWithDetails: (details) =>
+                      details.data != idx && !widget.isUploading,
+                  onAcceptWithDetails: (details) => _moveItem(details.data, idx),
+                  builder: (context, candidateData, rejectedData) {
+                    return LongPressDraggable<int>(
+                      data: idx,
+                      feedback: Material(
+                        color: Colors.transparent,
+                        child: Opacity(opacity: 0.85, child: tile),
+                      ),
+                      childWhenDragging: Opacity(opacity: 0.35, child: tile),
+                      child: tile,
+                    );
+                  },
                 );
               },
             ),

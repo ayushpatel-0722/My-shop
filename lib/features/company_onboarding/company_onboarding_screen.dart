@@ -1,6 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
-import 'package:firebase_database/firebase_database.dart' show FirebaseDatabase;
+import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -108,6 +108,9 @@ class _CompanyOnboardingScreenState extends State<CompanyOnboardingScreen> {
 
   @override
   Widget build(BuildContext context) {
+    if (!kDebugMode) {
+      throw UnsupportedError('Company creation is available only in Debug mode.');
+    }
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
@@ -1005,6 +1008,9 @@ class _CompanyOnboardingScreenState extends State<CompanyOnboardingScreen> {
       return;
     }
 
+    if (!kDebugMode) {
+      throw UnsupportedError('Company creation is available only in Debug mode.');
+    }
     final l10n = AppLocalizations.of(context);
     setState(() => _busy = true);
     try {
@@ -1072,17 +1078,9 @@ class _CompanyOnboardingScreenState extends State<CompanyOnboardingScreen> {
         minOrderAmount: double.tryParse(_minOrderCtrl.text.trim()) ?? 0.0,
       );
 
-      // Save to Cloud Firestore
-      await companyRef.set(company.toMap());
-
-      // Save to Realtime Database
-      try {
-        await FirebaseDatabase.instance
-            .ref('companies/$companyId')
-            .set(company.toMap());
-      } catch (rtdbErr) {
-        debugPrint('Realtime Database company sync: $rtdbErr');
-      }
+      // Save to Cloud Firestore (include ownerUid so security rules can verify initial admin bootstrap)
+      final companyMap = company.toMap()..['ownerUid'] = uid;
+      await companyRef.set(companyMap);
 
       // 3. Create Admin document in Firestore & Realtime Database
       final admin = Admin(
@@ -1114,17 +1112,7 @@ class _CompanyOnboardingScreenState extends State<CompanyOnboardingScreen> {
         'mobileNumber': adminMobile,
       }, SetOptions(merge: true));
 
-      // Save to Realtime Database
-      try {
-        await FirebaseDatabase.instance
-            .ref('companies/$companyId/admins/$uid')
-            .set(adminMap);
-      } catch (rtdbErr) {
-        debugPrint('Realtime Database admin sync: $rtdbErr');
-      }
-
       // 4. Save media link if an image URL was specified
-      // User is now authenticated, so media_links rules (auth != null) allow the write!
       final logoUrl = _logoUrlCtrl.text.trim();
       if (logoUrl.isNotEmpty) {
         final media = MediaUrlPayload(
@@ -1135,7 +1123,6 @@ class _CompanyOnboardingScreenState extends State<CompanyOnboardingScreen> {
         );
         try {
           await saveMediaToFirestore(media);
-          await saveMediaToRealtimeDatabase(media);
         } catch (mediaErr) {
           debugPrint('Media links sync: $mediaErr');
         }
