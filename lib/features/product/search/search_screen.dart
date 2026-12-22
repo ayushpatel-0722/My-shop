@@ -88,6 +88,9 @@ class _SearchScreenState extends State<SearchScreen> {
       return list.isNotEmpty ? list : null;
     }
     if (val is Map) {
+      if (val['keywords'] != null) {
+        return _parsePopularList(val['keywords']);
+      }
       final keys = val.keys.toList()
         ..sort((a, b) {
           final intA = int.tryParse(a.toString());
@@ -130,10 +133,10 @@ class _SearchScreenState extends State<SearchScreen> {
     }
 
     try {
-      // 1. Primary: Firebase Realtime Database (/popular_searches)
+      // 1. Primary: Firebase Realtime Database (/popularSearch)
       try {
         final rtdb = FirebaseDatabase.instance;
-        final popularRef = rtdb.ref('popular_searches');
+        final popularRef = rtdb.ref('popularSearch');
 
         // Listen for real-time changes
         _popularSearchesSub = popularRef.onValue.listen(
@@ -148,9 +151,7 @@ class _SearchScreenState extends State<SearchScreen> {
             }
           },
           onError: (e) {
-            debugPrint(
-              '[SearchScreen] RTDB popular_searches stream warning: $e',
-            );
+            debugPrint('[SearchScreen] RTDB popularSearch stream warning: $e');
           },
         );
 
@@ -169,7 +170,7 @@ class _SearchScreenState extends State<SearchScreen> {
           }
         }
       } catch (e) {
-        debugPrint('[SearchScreen] RTDB popular_searches fetch warning: $e');
+        debugPrint('[SearchScreen] RTDB popularSearch fetch warning: $e');
       }
 
       // 2. Secondary fallback: check alternate RTDB keys (popular_key, popularxkex)
@@ -217,8 +218,8 @@ class _SearchScreenState extends State<SearchScreen> {
       try {
         final db = FirebaseFirestore.instance;
         final docsToCheck = [
-          db.collection('app_config').doc('popular_searches'),
-          db.collection('config').doc('popular_searches'),
+          db.collection('app_config').doc('popularSearch'),
+          db.collection('config').doc('popularSearch'),
           db.collection('config').doc('search'),
           db.collection('settings').doc('search'),
         ];
@@ -232,7 +233,7 @@ class _SearchScreenState extends State<SearchScreen> {
                   data['popular_key'] ??
                   data['popularxkex'] ??
                   data['popular_keys'] ??
-                  data['popular_searches'];
+                  data['popularSearch'];
               final list = _parsePopularList(rawField);
               if (list != null && list.isNotEmpty && mounted) {
                 setState(() {

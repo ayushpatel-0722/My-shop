@@ -50,11 +50,11 @@ class _AdminShopSettingsScreenState extends State<AdminShopSettingsScreen> {
   final _location = TextEditingController();
   final _minOrder = TextEditingController();
   final _defaultMinQty = TextEditingController(text: '1');
-  final _handling = TextEditingController();
-  final _deliveryMinutes = TextEditingController();
+  final _deliveryDays = TextEditingController();
   final _logo = TextEditingController();
   final _banner = TextEditingController();
   final _profile = TextEditingController();
+  int _initialDeliveryDays = 1;
 
   late final List<TextEditingController> _controllers = [
     _category,
@@ -64,8 +64,7 @@ class _AdminShopSettingsScreenState extends State<AdminShopSettingsScreen> {
     _location,
     _minOrder,
     _defaultMinQty,
-    _handling,
-    _deliveryMinutes,
+    _deliveryDays,
     _logo,
     _banner,
     _profile,
@@ -156,8 +155,8 @@ class _AdminShopSettingsScreenState extends State<AdminShopSettingsScreen> {
     _minOrder.text = _trimNumber(company.minOrderAmount);
     _defaultMinQty.text =
         '${company.defaultMinimumQuantity > 0 ? company.defaultMinimumQuantity : 1}';
-    _handling.text = '${company.handlingMinutes}';
-    _deliveryMinutes.text = '${company.deliveryMinutes}';
+    _initialDeliveryDays = _minutesToDays(company.deliveryMinutes);
+    _deliveryDays.text = '$_initialDeliveryDays';
     _logo.text = company.logoUrl;
     _banner.text = company.bannerUrl;
     _profile.text = company.profileImageUrl;
@@ -168,6 +167,11 @@ class _AdminShopSettingsScreenState extends State<AdminShopSettingsScreen> {
       for (var i = 0; i < 7; i++)
         i < company.weeklyHours.length ? company.weeklyHours[i] : defaults[i],
     ];
+  }
+
+  static int _minutesToDays(int minutes) {
+    if (minutes <= 0) return 0;
+    return (minutes / 1440).round().clamp(1, 365);
   }
 
   static String _trimNumber(double v) =>
@@ -195,8 +199,11 @@ class _AdminShopSettingsScreenState extends State<AdminShopSettingsScreen> {
     weeklyHours: _week,
     minOrderAmount: double.tryParse(_minOrder.text.trim()) ?? 0,
     defaultMinimumQuantity: int.tryParse(_defaultMinQty.text.trim()) ?? 1,
-    handlingMinutes: int.tryParse(_handling.text.trim()) ?? 0,
-    deliveryMinutes: int.tryParse(_deliveryMinutes.text.trim()) ?? 0,
+    deliveryMinutes: () {
+      final days = int.tryParse(_deliveryDays.text.trim()) ?? 0;
+      if (days == _initialDeliveryDays) return _saved!.deliveryMinutes;
+      return days * 1440;
+    }(),
   );
 
   bool get _dirty =>
@@ -330,6 +337,7 @@ class _AdminShopSettingsScreenState extends State<AdminShopSettingsScreen> {
         _pickedBanner = null;
         _pickedProfile = null;
         _saved = _saved!.withEditableFieldsFrom(draft);
+        _initialDeliveryDays = _minutesToDays(_saved!.deliveryMinutes);
       });
       _snack(AppLocalizations.of(context).shopDetailsSaved);
     } catch (e) {
@@ -387,10 +395,10 @@ class _AdminShopSettingsScreenState extends State<AdminShopSettingsScreen> {
     return null;
   }
 
-  String? _validateMinutes(String? v) {
+  String? _validateDeliveryDays(String? v) {
     final n = int.tryParse(v?.trim() ?? '');
-    if (n == null || n < 1 || n > 1440) {
-      return AppLocalizations.of(context).shopMinutesInvalid;
+    if (n == null || n < 1 || n > 365) {
+      return 'Enter a valid delivery time in days (1–365).';
     }
     return null;
   }
@@ -900,28 +908,17 @@ class _AdminShopSettingsScreenState extends State<AdminShopSettingsScreen> {
           ),
         ),
         AppSpacing.v14,
-        _twoColumns(
-          TextFormField(
-            key: const Key('shop-handling-field'),
-            controller: _handling,
-            keyboardType: TextInputType.number,
-            validator: _validateMinutes,
-            decoration: InputDecoration(
-              labelText: l10n.shopHandlingLabel,
-              helperText: l10n.shopHandlingHelper,
-              border: const OutlineInputBorder(),
-            ),
-          ),
-          TextFormField(
-            key: const Key('shop-delivery-minutes-field'),
-            controller: _deliveryMinutes,
-            keyboardType: TextInputType.number,
-            validator: _validateMinutes,
-            decoration: InputDecoration(
-              labelText: l10n.shopDeliveryMinutesLabel,
-              helperText: l10n.shopDeliveryMinutesHelper,
-              border: const OutlineInputBorder(),
-            ),
+        TextFormField(
+          key: const Key('shop-delivery-days-field'),
+          controller: _deliveryDays,
+          keyboardType: TextInputType.number,
+          inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+          validator: _validateDeliveryDays,
+          decoration: const InputDecoration(
+            labelText: 'Delivery Time (Days)',
+            helperText: 'Estimated delivery duration in days (e.g. 1, 2, 3)',
+            border: OutlineInputBorder(),
+            suffixText: 'days',
           ),
         ),
         AppSpacing.v14,

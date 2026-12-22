@@ -1,0 +1,151 @@
+{
+  "subscriptionPlans": {
+    "orderBased": {
+      "title": "Order Subscription Plan",
+      "currency": "INR",
+      "billingCycle": "monthly",
+      "isActive": true,
+      "plans": [
+        {
+          "id": "order_1",
+          "minSales": 0,
+          "maxSales": 15000,
+          "salesLabel": "₹0 – ₹15,000",
+          "monthlyFee": 0
+        },
+        {
+          "id": "order_2",
+          "minSales": 15001,
+          "maxSales": 50000,
+          "salesLabel": "₹15,001 – ₹50,000",
+          "monthlyFee": 3000
+        },
+        {
+          "id": "order_3",
+          "minSales": 50001,
+          "maxSales": 100000,
+          "salesLabel": "₹50,001 – ₹1 Lakh",
+          "monthlyFee": 5000
+        },
+        {
+          "id": "order_4",
+          "minSales": 100001,
+          "maxSales": 200000,
+          "salesLabel": "₹1 Lakh – ₹2 Lakh",
+          "monthlyFee": 8000
+        },
+        {
+          "id": "order_5",
+          "minSales": 200001,
+          "maxSales": 500000,
+          "salesLabel": "₹2 Lakh – ₹5 Lakh",
+          "monthlyFee": 15000
+        },
+        {
+          "id": "order_6",
+          "minSales": 500001,
+          "maxSales": 1000000,
+          "salesLabel": "₹5 Lakh – ₹10 Lakh",
+          "monthlyFee": 25000
+        },
+        {
+          "id": "order_7",
+          "minSales": 1000001,
+          "maxSales": 2000000,
+          "salesLabel": "₹10 Lakh – ₹20 Lakh",
+          "monthlyFee": 45000
+        },
+        {
+          "id": "order_8",
+          "minSales": 2000001,
+          "maxSales": 5000000,
+          "salesLabel": "₹20 Lakh – ₹50 Lakh",
+          "monthlyFee": 70000
+        },
+        {
+          "id": "order_9",
+          "minSales": 5000001,
+          "maxSales": 10000000,
+          "salesLabel": "₹50 Lakh – ₹1 Crore",
+          "monthlyFee": 100000
+        },
+        {
+          "id": "order_10",
+          "minSales": 10000001,
+          "maxSales": 20000000,
+          "salesLabel": "₹1 Crore – ₹2 Crore",
+          "monthlyFee": 125000
+        },
+        {
+          "id": "order_11",
+          "minSales": 20000001,
+          "maxSales": null,
+          "salesLabel": "₹2 Crore+",
+          "monthlyFee": 150000
+        }
+      ]
+    },
+    "productCategoryBased": {
+      "title": "Product & Category Subscription Plan",
+      "currency": "INR",
+      "billingCycle": "monthly",
+      "pricingMode": "highest",
+      "isActive": true,
+      "productPlans": [
+        {
+          "id": "product_basic",
+          "label": "Basic Plan",
+          "minProducts": 0,
+          "maxProducts": 30,
+          "monthlyFee": 0
+        },
+        {
+          "id": "product_silver",
+          "label": "Silver Plan",
+          "minProducts": 31,
+          "maxProducts": 40,
+          "monthlyFee": 10000
+        },
+        {
+          "id": "product_golden",
+          "label": "Golden Plan",
+          "minProducts": 41,
+          "maxProducts": 50,
+          "monthlyFee": 18000
+        }
+      ],
+      "categoryPlans": [
+        {
+          "id": "category_basic",
+          "label": "Basic Plan",
+          "minCategories": 0,
+          "maxCategories": 3,
+          "monthlyFee": 0
+        },
+        {
+          "id": "category_silver",
+          "label": "Silver Plan",
+          "minCategories": 4,
+          "maxCategories": 4,
+          "monthlyFee": 10000
+        },
+        {
+          "id": "category_golden",
+          "label": "Golden Plan",
+          "minCategories": 5,
+          "maxCategories": 5,
+          "monthlyFee": 18000
+        }
+      ]
+    }
+  },
+  "popularSearch": {
+    "keywords": [
+      "Whole Black Pepper",
+      "Chaat Masala",
+      "Apple AirPods Max",
+      "Apple iPad",
+      "Keychron K8"
+    ]
+  }
+}

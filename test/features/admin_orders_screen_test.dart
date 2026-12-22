@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:myshop/core/database/mock_app_repository.dart';
 import 'package:myshop/core/models/order.dart';
 import 'package:myshop/features/admin/orders/admin_orders_screen.dart';
+import 'package:myshop/features/admin/widgets/data_period_filter.dart';
 
 import '../helpers/test_harness.dart';
 
@@ -11,6 +12,7 @@ void main() {
 
   setUp(() {
     TestHarness.setupPlatformChannels();
+    AdminDataPeriodController.instance.reset();
     repo = TestHarness.useMockRepository();
     TestHarness.signIn(TestHarness.admin);
   });
@@ -55,7 +57,11 @@ void main() {
       companyName: 'TechTronics Hub',
     );
 
-    await pumpTestApp(tester, const AdminOrdersScreen());
+    await pumpTestApp(
+      tester,
+      const AdminOrdersScreen(),
+      user: TestHarness.admin,
+    );
 
     expect(find.byKey(Key('order-card-${mine.id}')), findsOneWidget);
     expect(
@@ -69,17 +75,27 @@ void main() {
     final order = await placeOrder();
     await repo.cancelOrder(order.id);
 
-    await pumpTestApp(tester, const AdminOrdersScreen());
+    await pumpTestApp(
+      tester,
+      const AdminOrdersScreen(),
+      user: TestHarness.admin,
+    );
 
-    // The cancelled column is rendered and the order is inside it.
-    expect(find.text('Cancelled'), findsWidgets);
+    await tester.tap(find.byKey(const Key('pipeline-tab-cancelled')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Cancelled Orders (1)'), findsOneWidget);
     expect(find.byKey(Key('order-card-${order.id}')), findsOneWidget);
   });
 
   testWidgets('advancing an order moves it to the next stage', (tester) async {
     final order = await placeOrder();
 
-    await pumpTestApp(tester, const AdminOrdersScreen());
+    await pumpTestApp(
+      tester,
+      const AdminOrdersScreen(),
+      user: TestHarness.admin,
+    );
 
     await tester.tap(find.byKey(Key('order-advance-${order.id}')));
     await tester.pumpAndSettle();
@@ -97,7 +113,11 @@ void main() {
   ) async {
     final order = await placeOrder();
 
-    await pumpTestApp(tester, const AdminOrdersScreen());
+    await pumpTestApp(
+      tester,
+      const AdminOrdersScreen(),
+      user: TestHarness.admin,
+    );
 
     await tester.tap(find.byKey(Key('order-cancel-${order.id}')));
     await tester.pumpAndSettle();
@@ -132,7 +152,11 @@ void main() {
       await repo.updateOrderStatus(order.id, status);
     }
 
-    await pumpTestApp(tester, const AdminOrdersScreen());
+    await pumpTestApp(
+      tester,
+      const AdminOrdersScreen(),
+      user: TestHarness.admin,
+    );
 
     expect(find.byKey(Key('order-advance-${order.id}')), findsNothing);
     expect(find.byKey(Key('order-cancel-${order.id}')), findsNothing);
@@ -165,7 +189,11 @@ void main() {
       ),
     );
 
-    await pumpTestApp(tester, const AdminOrdersScreen());
+    await pumpTestApp(
+      tester,
+      const AdminOrdersScreen(),
+      user: TestHarness.admin,
+    );
 
     await tester.tap(find.byKey(Key('order-items-btn-${order.id}')));
     await tester.pumpAndSettle();
@@ -197,7 +225,11 @@ void main() {
       ),
     );
 
-    await pumpTestApp(tester, const AdminOrdersScreen());
+    await pumpTestApp(
+      tester,
+      const AdminOrdersScreen(),
+      user: TestHarness.admin,
+    );
     expect(find.byKey(Key('order-card-${tomatoes.id}')), findsOneWidget);
     expect(find.byKey(Key('order-card-${milk.id}')), findsOneWidget);
 
@@ -209,9 +241,13 @@ void main() {
   });
 
   testWidgets('an empty pipeline shows a helpful empty state', (tester) async {
-    await pumpTestApp(tester, const AdminOrdersScreen());
+    await pumpTestApp(
+      tester,
+      const AdminOrdersScreen(),
+      user: TestHarness.admin,
+    );
 
-    expect(find.text('No orders yet'), findsOneWidget);
+    expect(find.text('No data available for the selected period.'), findsOneWidget);
   });
 
   testWidgets('status filters narrow the board', (tester) async {
@@ -219,9 +255,13 @@ void main() {
     final confirmed = await placeOrder();
     await repo.updateOrderStatus(confirmed.id, OrderStatus.confirmed);
 
-    await pumpTestApp(tester, const AdminOrdersScreen());
+    await pumpTestApp(
+      tester,
+      const AdminOrdersScreen(),
+      user: TestHarness.admin,
+    );
 
-    await tester.tap(find.text('Confirmed (1)'));
+    await tester.tap(find.text('Confirmed Orders (1)'));
     await tester.pumpAndSettle();
 
     expect(find.byKey(Key('order-card-${pending.id}')), findsNothing);

@@ -219,6 +219,9 @@ class _AdminNavItemData {
   /// A screen inside the protected group.
   final bool isProtected;
 
+  /// Expandable parent menu for the 7 Order Pipeline child screens.
+  final bool isOrderPipelineParent;
+
   const _AdminNavItemData({
     required this.icon,
     required this.label,
@@ -226,7 +229,52 @@ class _AdminNavItemData {
     this.section,
     this.protectedGroup = false,
     this.isProtected = false,
+    this.isOrderPipelineParent = false,
   });
+}
+
+const List<_AdminNavItemData> _orderPipelineChildItems = [
+  _AdminNavItemData(
+    icon: Icons.hourglass_top_rounded,
+    label: 'Pending Orders',
+    route: AppRoutes.adminOrdersPending,
+  ),
+  _AdminNavItemData(
+    icon: Icons.verified_outlined,
+    label: 'Confirmed Orders',
+    route: AppRoutes.adminOrdersConfirmed,
+  ),
+  _AdminNavItemData(
+    icon: Icons.local_shipping_outlined,
+    label: 'On Progress',
+    route: AppRoutes.adminOrdersOnProgress,
+  ),
+  _AdminNavItemData(
+    icon: Icons.inventory_2_outlined,
+    label: 'Delivered',
+    route: AppRoutes.adminOrdersDelivered,
+  ),
+  _AdminNavItemData(
+    icon: Icons.payments_outlined,
+    label: 'Payment Pending',
+    route: AppRoutes.adminOrdersPaymentPending,
+  ),
+  _AdminNavItemData(
+    icon: Icons.check_circle_outline,
+    label: 'Completed',
+    route: AppRoutes.adminOrdersCompleted,
+  ),
+  _AdminNavItemData(
+    icon: Icons.cancel_outlined,
+    label: 'Cancelled Orders',
+    route: AppRoutes.adminOrdersCancelled,
+  ),
+];
+
+bool _isOrderPipelineRoute(String currentPath) {
+  if (currentPath.isEmpty) return false;
+  return currentPath == AppRoutes.adminOrders ||
+      currentPath.startsWith('${AppRoutes.adminOrders}/');
 }
 
 /// An employee only sees the screens they may open (see the router).
@@ -255,6 +303,7 @@ List<_AdminNavItemData> _allAdminNavItems(BuildContext context) {
       icon: Icons.view_kanban,
       label: l10n.ordersPipeline,
       route: AppRoutes.adminOrders,
+      isOrderPipelineParent: true,
     ),
 
     // CATALOG & SALES
@@ -327,6 +376,11 @@ List<_AdminNavItemData> _allAdminNavItems(BuildContext context) {
       route: AppRoutes.adminReports,
       section: 'OPERATIONS & DATA',
     ),
+    const _AdminNavItemData(
+      icon: Icons.subscriptions_outlined,
+      label: 'Subscription Management',
+      route: AppRoutes.adminSubscriptionManagement,
+    ),
     _AdminNavItemData(
       icon: Icons.star,
       label: l10n.reviews,
@@ -369,7 +423,10 @@ bool _isRouteActive(String currentPath, String itemRoute) {
 // -----------------------------------------------------------------------------
 /// Forgets the remembered menu scroll position (a fresh session, or a test).
 @visibleForTesting
-void resetAdminSidebarScroll() => _AdminDesktopSidebar.savedOffset = 0;
+void resetAdminSidebarScroll() {
+  _AdminDesktopSidebar.savedOffset = 0;
+  _AdminDesktopSidebarState.orderPipelineExpanded = false;
+}
 
 class _AdminDesktopSidebar extends StatefulWidget {
   final String companyName;
@@ -392,6 +449,7 @@ class _AdminDesktopSidebar extends StatefulWidget {
 }
 
 class _AdminDesktopSidebarState extends State<_AdminDesktopSidebar> {
+  static bool orderPipelineExpanded = false;
   late final ScrollController _scroll = ScrollController(
     initialScrollOffset: _AdminDesktopSidebar.savedOffset,
   )..addListener(_remember);
@@ -410,10 +468,22 @@ class _AdminDesktopSidebarState extends State<_AdminDesktopSidebar> {
   @override
   void initState() {
     super.initState();
+    if (_isOrderPipelineRoute(widget.currentPath)) {
+      orderPipelineExpanded = true;
+    }
     // Only if the selected item is out of sight (a page opened directly, or
     // reached from inside another page) bring it into view; otherwise leave
     // the menu exactly where it is.
     WidgetsBinding.instance.addPostFrameCallback((_) => _reveal(retry: true));
+  }
+
+  @override
+  void didUpdateWidget(covariant _AdminDesktopSidebar oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.currentPath != widget.currentPath &&
+        _isOrderPipelineRoute(widget.currentPath)) {
+      orderPipelineExpanded = true;
+    }
   }
 
   void _reveal({bool retry = false}) {
@@ -546,6 +616,59 @@ class _AdminDesktopSidebarState extends State<_AdminDesktopSidebar> {
                     Builder(
                       builder: (context) {
                         final item = items[index];
+                        if (item.isOrderPipelineParent) {
+                          final parentActive = _isOrderPipelineRoute(
+                            currentPath,
+                          );
+                          return Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              _SidebarNavItem(
+                                key: const Key('nav-order-pipeline-parent'),
+                                icon: item.icon,
+                                label: item.label,
+                                route: item.route,
+                                isActive: parentActive,
+                                trailing: Icon(
+                                  orderPipelineExpanded
+                                      ? Icons.expand_more_rounded
+                                      : Icons.chevron_right_rounded,
+                                  size: 18,
+                                  color: parentActive
+                                      ? theme.colorScheme.primary
+                                      : theme.colorScheme.onSurfaceVariant,
+                                ),
+                                onTap: () => setState(() {
+                                  orderPipelineExpanded =
+                                      !orderPipelineExpanded;
+                                }),
+                              ),
+                              if (orderPipelineExpanded)
+                                for (final child in _orderPipelineChildItems)
+                                  Builder(
+                                    builder: (context) {
+                                      final childActive = _isRouteActive(
+                                        currentPath,
+                                        child.route,
+                                      );
+                                      return _SidebarNavItem(
+                                        key: Key(
+                                          'nav-order-child-${child.route.split('/').last}',
+                                        ),
+                                        icon: child.icon,
+                                        label: child.label,
+                                        route: child.route,
+                                        isActive: childActive,
+                                        indent: 18,
+                                        onTap: () =>
+                                            _openNavItem(context, child),
+                                      );
+                                    },
+                                  ),
+                            ],
+                          );
+                        }
+
                         final isActive = _isRouteActive(
                           currentPath,
                           item.route,
@@ -713,16 +836,21 @@ class _SidebarNavItem extends StatefulWidget {
   final String route;
   final bool isActive;
   final bool isStorefrontLink;
+  final double indent;
+  final Widget? trailing;
 
   /// Replaces the default "go to [route]" (used for the protected screens).
   final VoidCallback? onTap;
 
   const _SidebarNavItem({
+    super.key,
     required this.icon,
     required this.label,
     required this.route,
     required this.isActive,
     this.isStorefrontLink = false,
+    this.indent = 0,
+    this.trailing,
     this.onTap,
   });
 
@@ -783,7 +911,7 @@ class _SidebarNavItemState extends State<_SidebarNavItem> {
                 },
             borderRadius: BorderRadius.circular(12),
             child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 7),
+              padding: EdgeInsets.fromLTRB(8 + widget.indent, 7, 8, 7),
               child: Row(
                 children: [
                   AnimatedContainer(
@@ -815,7 +943,9 @@ class _SidebarNavItemState extends State<_SidebarNavItem> {
                       overflow: TextOverflow.ellipsis,
                     ),
                   ),
-                  if (widget.isStorefrontLink)
+                  if (widget.trailing != null)
+                    widget.trailing!
+                  else if (widget.isStorefrontLink)
                     Icon(
                       Icons.arrow_outward_rounded,
                       size: 15,
@@ -984,7 +1114,7 @@ class _AdminDesktopContentFrame extends StatelessWidget {
 // -----------------------------------------------------------------------------
 // Mobile Drawer Content (Preserved Identical Mobile Architecture)
 // -----------------------------------------------------------------------------
-class _AdminMobileDrawerContent extends StatelessWidget {
+class _AdminMobileDrawerContent extends StatefulWidget {
   final String companyName;
   final AppUser? user;
   final String currentPath;
@@ -996,9 +1126,34 @@ class _AdminMobileDrawerContent extends StatelessWidget {
   });
 
   @override
+  State<_AdminMobileDrawerContent> createState() =>
+      _AdminMobileDrawerContentState();
+}
+
+class _AdminMobileDrawerContentState extends State<_AdminMobileDrawerContent> {
+  late bool _orderPipelineExpanded;
+
+  @override
+  void initState() {
+    super.initState();
+    _orderPipelineExpanded = _isOrderPipelineRoute(widget.currentPath);
+  }
+
+  @override
+  void didUpdateWidget(covariant _AdminMobileDrawerContent oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.currentPath != widget.currentPath &&
+        _isOrderPipelineRoute(widget.currentPath)) {
+      _orderPipelineExpanded = true;
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final items = _getAdminNavItems(context);
+    final companyName = widget.companyName;
+    final currentPath = widget.currentPath;
 
     return ListView(
       padding: const EdgeInsets.symmetric(vertical: 8),
@@ -1035,27 +1190,85 @@ class _AdminMobileDrawerContent extends StatelessWidget {
               title: item.section!,
               padding: const EdgeInsets.fromLTRB(16, 12, 4, 0),
             ),
-          ListTile(
-            leading: Icon(
-              item.icon,
-              color: _isRouteActive(currentPath, item.route)
-                  ? theme.colorScheme.primary
-                  : null,
+          if (item.isOrderPipelineParent) ...[
+            ListTile(
+              key: const Key('nav-order-pipeline-parent'),
+              leading: Icon(
+                item.icon,
+                color: _isOrderPipelineRoute(currentPath)
+                    ? theme.colorScheme.primary
+                    : null,
+              ),
+              title: Text(
+                item.label,
+                style: TextStyle(
+                  fontWeight: _isOrderPipelineRoute(currentPath)
+                      ? FontWeight.bold
+                      : FontWeight.normal,
+                  color: _isOrderPipelineRoute(currentPath)
+                      ? theme.colorScheme.primary
+                      : null,
+                ),
+              ),
+              trailing: Icon(
+                _orderPipelineExpanded
+                    ? Icons.expand_more_rounded
+                    : Icons.chevron_right_rounded,
+              ),
+              selected: _isOrderPipelineRoute(currentPath),
+              onTap: () => setState(() {
+                _orderPipelineExpanded = !_orderPipelineExpanded;
+              }),
             ),
-            title: Text(
-              item.label,
-              style: TextStyle(
-                fontWeight: _isRouteActive(currentPath, item.route)
-                    ? FontWeight.bold
-                    : FontWeight.normal,
+            if (_orderPipelineExpanded)
+              for (final child in _orderPipelineChildItems)
+                ListTile(
+                  key: Key('nav-order-child-${child.route.split('/').last}'),
+                  contentPadding: const EdgeInsets.only(left: 36, right: 16),
+                  leading: Icon(
+                    child.icon,
+                    size: 20,
+                    color: _isRouteActive(currentPath, child.route)
+                        ? theme.colorScheme.primary
+                        : null,
+                  ),
+                  title: Text(
+                    child.label,
+                    style: TextStyle(
+                      fontSize: 14,
+                      fontWeight: _isRouteActive(currentPath, child.route)
+                          ? FontWeight.bold
+                          : FontWeight.normal,
+                      color: _isRouteActive(currentPath, child.route)
+                          ? theme.colorScheme.primary
+                          : null,
+                    ),
+                  ),
+                  selected: _isRouteActive(currentPath, child.route),
+                  onTap: () => _openNavItem(context, child, closeDrawer: true),
+                ),
+          ] else
+            ListTile(
+              leading: Icon(
+                item.icon,
                 color: _isRouteActive(currentPath, item.route)
                     ? theme.colorScheme.primary
                     : null,
               ),
+              title: Text(
+                item.label,
+                style: TextStyle(
+                  fontWeight: _isRouteActive(currentPath, item.route)
+                      ? FontWeight.bold
+                      : FontWeight.normal,
+                  color: _isRouteActive(currentPath, item.route)
+                      ? theme.colorScheme.primary
+                      : null,
+                ),
+              ),
+              selected: _isRouteActive(currentPath, item.route),
+              onTap: () => _openNavItem(context, item, closeDrawer: true),
             ),
-            selected: _isRouteActive(currentPath, item.route),
-            onTap: () => _openNavItem(context, item, closeDrawer: true),
-          ),
         ],
         const Divider(),
         ListTile(

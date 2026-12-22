@@ -87,8 +87,8 @@ void main() {
     expect(find.text('Furniture'), findsOneWidget);
     expect(find.text('Woodnest Living'), findsWidgets);
     expect(find.text('2000'), findsOneWidget, reason: 'minimum order');
-    expect(find.text('45'), findsOneWidget, reason: 'packing minutes');
-    expect(find.text('30'), findsOneWidget, reason: 'delivery minutes');
+    expect(find.text('1'), findsWidgets, reason: 'delivery days');
+    expect(find.byKey(const Key('shop-handling-field')), findsNothing);
     expect(tester.widget<Chip>(field('shop-status-chip')).label, isA<Text>());
     expect(field('shop-open-now-chip'), findsOneWidget);
     expect(find.text('INR (₹)'), findsOneWidget);
@@ -231,15 +231,13 @@ void main() {
     testWidgets('options and numbers are saved', (tester) async {
       await open(tester);
       await tapKey(tester, 'shop-delivery-home'); // turn home delivery off
-      await enter(tester, 'shop-handling-field', '60');
-      await enter(tester, 'shop-delivery-minutes-field', '120');
+      await enter(tester, 'shop-delivery-days-field', '2');
       await tester.tap(field('shop-save-button'));
       await tester.pumpAndSettle();
 
       final c = await saved();
       expect(c.deliveryTypes, ['self_pickup']);
-      expect(c.handlingMinutes, 60);
-      expect(c.deliveryMinutes, 120);
+      expect(c.deliveryMinutes, 2880);
     });
 
     testWidgets('at least one option is required', (tester) async {
@@ -346,12 +344,12 @@ void main() {
     );
 
     testWidgets(
-      'packing time of zero',
+      'delivery time of zero',
       (tester) => expectRejected(
         tester,
-        key: 'shop-handling-field',
+        key: 'shop-delivery-days-field',
         text: '0',
-        message: '1 - 1440 minutes',
+        message: 'Enter a valid delivery time in days (1–365).',
       ),
     );
   });

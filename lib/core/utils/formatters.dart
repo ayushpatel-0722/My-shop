@@ -10,3 +10,8 @@ String formatDate(DateTime? date) {
   if (date == null) return '—';
   return DateFormat('dd MMM yyyy, hh:mm a').format(date);
 }
+
+String formatExpectedDeliveryDate(DateTime? date) {
+  if (date == null) return '—';
+  return DateFormat('EEE, dd MMM yyyy').format(date);
+}

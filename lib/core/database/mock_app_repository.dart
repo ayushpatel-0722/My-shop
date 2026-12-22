@@ -198,6 +198,13 @@ class MockAppRepository implements AppRepository {
   }
 
   void _pushOrders() => _ordersCtrl.add(List.unmodifiable(_orders));
+
+  @visibleForTesting
+  void seedOrder(Order order) {
+    _orders.add(order);
+    _pushOrders();
+  }
+
   void _pushReviews() => _reviewsCtrl.add(List.unmodifiable(_reviews));
   void _pushNotifications() =>
       _notificationsCtrl.add(List.unmodifiable(_notifications));
@@ -260,10 +267,25 @@ class MockAppRepository implements AppRepository {
       .where((v) => companyId.isEmpty || v.companyId == companyId)
       .toList();
 
-  List<Order> _readOrders({String userId = '', String companyId = ''}) {
+  List<Order> _readOrders({
+    String userId = '',
+    String companyId = '',
+    DateTime? startDate,
+    DateTime? endDate,
+  }) {
     final list = _orders.where((o) {
       if (userId.isNotEmpty && o.userId != userId) return false;
       if (companyId.isNotEmpty && o.companyId != companyId) return false;
+      if (startDate != null) {
+        if (o.createdAt == null || o.createdAt!.isBefore(startDate)) {
+          return false;
+        }
+      }
+      if (endDate != null) {
+        if (o.createdAt == null || o.createdAt!.isAfter(endDate)) {
+          return false;
+        }
+      }
       return true;
     }).toList();
     list.sort((a, b) {
@@ -670,11 +692,64 @@ class MockAppRepository implements AppRepository {
       );
 
   @override
-  Stream<List<Order>> orders({String userId = '', String companyId = ''}) =>
-      _live(
-        _ordersCtrl,
-        () => _readOrders(userId: userId, companyId: companyId),
-      );
+  Future<OrderPageResult> ordersPage({
+    required String companyId,
+    DateTime? startDate,
+    DateTime? endDate,
+    List<String>? statuses,
+    bool paymentPendingOnly = false,
+    int limit = 20,
+    DateTime? startAfterCreatedAt,
+  }) async {
+    final base = _readOrders(
+      companyId: companyId,
+      startDate: startDate,
+      endDate: endDate,
+    );
+    final filtered = base
+        .where((o) {
+          if (statuses != null &&
+              statuses.isNotEmpty &&
+              !statuses.contains(o.orderStatus)) {
+            return false;
+          }
+          if (paymentPendingOnly && (o.isPaid || o.isCancelled)) {
+            return false;
+          }
+          if (startAfterCreatedAt != null) {
+            if (o.createdAt == null ||
+                !o.createdAt!.isBefore(startAfterCreatedAt)) {
+              return false;
+            }
+          }
+          return true;
+        })
+        .toList(growable: false);
+
+    final hasMore = filtered.length > limit;
+    final page = filtered.take(limit).toList(growable: false);
+    return OrderPageResult(
+      orders: page,
+      hasMore: hasMore,
+      nextCursor: page.isNotEmpty ? page.last.createdAt : null,
+    );
+  }
+
+  @override
+  Stream<List<Order>> orders({
+    String userId = '',
+    String companyId = '',
+    DateTime? startDate,
+    DateTime? endDate,
+  }) => _live(
+    _ordersCtrl,
+    () => _readOrders(
+      userId: userId,
+      companyId: companyId,
+      startDate: startDate,
+      endDate: endDate,
+    ),
+  );
 
   @override
   Future<Order?> order(String orderId, {String companyId = ''}) async =>
@@ -759,6 +834,7 @@ class MockAppRepository implements AppRepository {
     DateTime? now,
     String? cancellationReason,
     String? note,
+    DateTime? expectedDeliveryDate,
   }) {
     OrderStatusRules.ensureValidStatus(status);
     OrderStatusRules.ensureTransition(order.orderStatus, status);
@@ -783,6 +859,7 @@ class MockAppRepository implements AppRepository {
       cancellationReason: status == OrderStatus.cancelled
           ? (cancellationReason ?? order.cancellationReason)
           : null,
+      expectedDeliveryDate: expectedDeliveryDate ?? order.expectedDeliveryDate,
       statusHistory: newHistory,
     );
   }
@@ -943,6 +1020,7 @@ class MockAppRepository implements AppRepository {
     String status, {
     String companyId = '',
     String? cancellationReason,
+    DateTime? expectedDeliveryDate,
   }) async {
     final i = _orders.indexWhere(
       (o) => o.id == orderId && (companyId.isEmpty || o.companyId == companyId),
@@ -952,6 +1030,7 @@ class MockAppRepository implements AppRepository {
       _orders[i],
       status,
       cancellationReason: cancellationReason,
+      expectedDeliveryDate: expectedDeliveryDate,
     );
     _pushOrders();
   }
@@ -1714,10 +1793,7 @@ class MockAppRepository implements AppRepository {
     if (stored == null || stored.trim().isEmpty) {
       return (configured: false, valid: false);
     }
-    return (
-      configured: true,
-      valid: CompanyPassword.verify(password, stored),
-    );
+    return (configured: true, valid: CompanyPassword.verify(password, stored));
   }
 
   @override

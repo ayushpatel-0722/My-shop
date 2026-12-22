@@ -22,6 +22,7 @@ class NotificationService {
 
   Future<void> init({required String userId}) async {
     try {
+      if (kIsWeb && !(await _fcm.isSupported())) return;
       await _fcm.requestPermission();
       // ignore: deprecated_member_use
       final token = await _fcm.getToken();
@@ -39,6 +40,7 @@ class NotificationService {
 
   Future<String?> getToken() async {
     try {
+      if (kIsWeb && !(await _fcm.isSupported())) return null;
       // ignore: deprecated_member_use
       return await _fcm.getToken();
     } catch (e) {

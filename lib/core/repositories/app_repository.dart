@@ -18,6 +18,18 @@ import '../models/recommendation.dart';
 import '../models/review.dart';
 import '../models/voucher.dart';
 
+class OrderPageResult {
+  const OrderPageResult({
+    required this.orders,
+    required this.hasMore,
+    this.nextCursor,
+  });
+
+  final List<Order> orders;
+  final bool hasMore;
+  final DateTime? nextCursor;
+}
+
 /// Central repository contract. Two implementations are provided:
 ///  - [FirebaseAppRepository]  (real Firestore/Auth/Storage — default)
 ///  - MockAppRepository        (in-memory, for UI-only demos)
@@ -146,7 +158,23 @@ abstract class AppRepository {
   Future<Voucher?> voucherByCode(String companyId, String code);
   Future<DeliveryCharge?> deliveryCharge(String pincode, String companyId);
   Stream<List<DeliveryCharge>> deliveryCharges({String companyId = ''});
-  Stream<List<Order>> orders({String userId = '', String companyId = ''});
+  Stream<List<Order>> orders({
+    String userId = '',
+    String companyId = '',
+    DateTime? startDate,
+    DateTime? endDate,
+  });
+
+  /// Server-side paginated and status-filtered order query for Admin screens.
+  Future<OrderPageResult> ordersPage({
+    required String companyId,
+    DateTime? startDate,
+    DateTime? endDate,
+    List<String>? statuses,
+    bool paymentPendingOnly = false,
+    int limit = 20,
+    DateTime? startAfterCreatedAt,
+  });
 
   /// A single order, or null when it does not exist.
   Future<Order?> order(String orderId, {String companyId = ''});
@@ -198,6 +226,7 @@ abstract class AppRepository {
     String status, {
     String companyId = '',
     String? cancellationReason,
+    DateTime? expectedDeliveryDate,
   });
 
   /// Cancels an order when its current status still allows it.

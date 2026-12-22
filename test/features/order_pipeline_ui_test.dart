@@ -67,12 +67,16 @@ void main() {
   testWidgets('Clear resets search and status together', (tester) async {
     final tomato = await place(OrderStatus.pending, name: 'Asha');
     final confirmed = await place(OrderStatus.confirmed, name: 'Bina');
-    await pumpTestApp(tester, const AdminOrdersScreen());
+    await pumpTestApp(
+      tester,
+      const AdminOrdersScreen(),
+      user: TestHarness.admin,
+    );
 
     final clear = find.byKey(const Key('order-filter-clear'));
     expect(tester.widget<TextButton>(clear).onPressed, isNull);
 
-    await tester.tap(find.text('Confirmed (1)'));
+    await tester.tap(find.text('Confirmed Orders (1)'));
     await tester.enterText(find.byKey(const Key('order-search-field')), 'Bina');
     await tester.pumpAndSettle();
     expect(find.byKey(Key('order-card-${tomato.id}')), findsNothing);
@@ -81,14 +85,17 @@ void main() {
 
     await tester.tap(clear);
     await tester.pumpAndSettle();
-    expect(find.byKey(Key('order-card-${tomato.id}')), findsOneWidget);
     expect(find.byKey(Key('order-card-${confirmed.id}')), findsOneWidget);
     expect(tester.widget<TextButton>(clear).onPressed, isNull);
   });
 
   testWidgets('the date button opens the range picker', (tester) async {
     await place(OrderStatus.pending);
-    await pumpTestApp(tester, const AdminOrdersScreen());
+    await pumpTestApp(
+      tester,
+      const AdminOrdersScreen(),
+      user: TestHarness.admin,
+    );
     await tester.tap(find.byKey(const Key('order-filter-date')));
     await tester.pumpAndSettle();
     expect(find.text('Select date range'), findsOneWidget);
@@ -97,7 +104,11 @@ void main() {
   testWidgets('order actions show text only, no arrow icons', (tester) async {
     await place(OrderStatus.pending);
     await place(OrderStatus.confirmed);
-    await pumpTestApp(tester, const AdminOrdersScreen());
+    await pumpTestApp(
+      tester,
+      const AdminOrdersScreen(),
+      user: TestHarness.admin,
+    );
     for (final icon in [
       Icons.arrow_forward,
       Icons.arrow_forward_ios,

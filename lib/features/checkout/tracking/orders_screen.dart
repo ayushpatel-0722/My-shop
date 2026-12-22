@@ -1293,8 +1293,32 @@ class _OrdersScreenState extends State<OrdersScreen> {
     );
   }
 
-  /// The one-line ETA shown inside the expanded order details.
+  /// The one-line ETA / Expected Delivery Date shown inside the expanded order details.
   Widget _etaLine(Order order, Company? company) {
+    if (order.expectedDeliveryDate != null && !order.isCancelled) {
+      return Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const Icon(
+            Icons.event_available_outlined,
+            size: 14,
+            color: AppColors.primary,
+          ),
+          AppSpacing.h5,
+          Flexible(
+            child: Text(
+              'Expected Delivery Date: ${formatExpectedDeliveryDate(order.expectedDeliveryDate)}',
+              key: Key('order-expected-delivery-${order.id}'),
+              style: const TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.w600,
+                color: AppColors.primary,
+              ),
+            ),
+          ),
+        ],
+      );
+    }
     final text = OrderEta.label(order, company, DateTime.now());
     if (text == null) return const SizedBox.shrink();
     final pickup = order.isSelfPickup;
@@ -1446,6 +1470,13 @@ class _OrderMetaStrip extends StatelessWidget {
           label: formatDate(order.createdAt),
           color: textColor,
         ),
+        if (order.expectedDeliveryDate != null && !order.isCancelled)
+          _MetaItem(
+            icon: Icons.event_available_outlined,
+            label:
+                'Expected Delivery Date: ${formatExpectedDeliveryDate(order.expectedDeliveryDate)}',
+            color: AppColors.primary,
+          ),
         _MetaItem(
           icon: order.isSelfPickup
               ? Icons.store_outlined

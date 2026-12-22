@@ -154,7 +154,7 @@ service cloud.firestore {
     }
 
     function isValidCompanyUpdate(before, after) {
-      return !('companyPassword' in after)
+      return after.get('companyPassword', null) == before.get('companyPassword', null)
         && after.get('max_products', null) == before.get('max_products', null)
         && after.get('max_categories', null) == before.get('max_categories', null)
         && after.get('plan', null) == before.get('plan', null)

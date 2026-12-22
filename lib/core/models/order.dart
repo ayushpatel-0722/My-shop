@@ -378,6 +378,7 @@ class Order {
   final DateTime? createdAt;
   final DateTime? updatedAt;
   final DateTime? cancelledAt;
+  final DateTime? expectedDeliveryDate;
   final List<OrderStatusHistoryEntry> statusHistory;
   final bool stockRestored;
 
@@ -416,6 +417,7 @@ class Order {
     this.createdAt,
     this.updatedAt,
     this.cancelledAt,
+    this.expectedDeliveryDate,
     this.statusHistory = const <OrderStatusHistoryEntry>[],
     this.stockRestored = false,
   }) : subtotal = subtotal ?? itemsTotalOf(items),
@@ -544,6 +546,7 @@ class Order {
       createdAt: asDateTime(map['createdAt']),
       updatedAt: asDateTime(map['updatedAt']),
       cancelledAt: asDateTime(map['cancelledAt']),
+      expectedDeliveryDate: asDateTime(map['expectedDeliveryDate']),
       statusHistory: asMapList(map['statusHistory'])
           .map(OrderStatusHistoryEntry.fromMap)
           .toList(),
@@ -587,6 +590,8 @@ class Order {
     'createdAt': createdAt?.toIso8601String(),
     'updatedAt': updatedAt?.toIso8601String(),
     'cancelledAt': cancelledAt?.toIso8601String(),
+    if (expectedDeliveryDate != null)
+      'expectedDeliveryDate': expectedDeliveryDate!.toIso8601String(),
     'statusHistory': statusHistory.map((e) => e.toMap()).toList(),
     'stockRestored': stockRestored,
   };
@@ -625,6 +630,8 @@ class Order {
     DateTime? updatedAt,
     DateTime? cancelledAt,
     bool clearCancelledAt = false,
+    DateTime? expectedDeliveryDate,
+    bool clearExpectedDeliveryDate = false,
     List<OrderStatusHistoryEntry>? statusHistory,
     bool? stockRestored,
   }) => Order(
@@ -664,6 +671,9 @@ class Order {
     createdAt: createdAt,
     updatedAt: updatedAt ?? this.updatedAt,
     cancelledAt: clearCancelledAt ? null : (cancelledAt ?? this.cancelledAt),
+    expectedDeliveryDate: clearExpectedDeliveryDate
+        ? null
+        : (expectedDeliveryDate ?? this.expectedDeliveryDate),
     statusHistory: statusHistory ?? this.statusHistory,
     stockRestored: stockRestored ?? this.stockRestored,
   );
@@ -703,6 +713,7 @@ class Order {
     createdAt: createdAt,
     updatedAt: updatedAt,
     cancelledAt: cancelledAt,
+    expectedDeliveryDate: expectedDeliveryDate,
     statusHistory: statusHistory,
     stockRestored: stockRestored,
   );

@@ -2,7 +2,17 @@
   "rules": {
     ".read": false,
     ".write": false,
-    "popular_searches": {
+    "subscriptionPlans": {
+      "orderBased": {
+        ".read": true,
+        ".write": false
+      },
+      "productCategoryBased": {
+        ".read": true,
+        ".write": false
+      }
+    },
+    "popularSearch": {
       ".read": true,
       ".write": false
     }

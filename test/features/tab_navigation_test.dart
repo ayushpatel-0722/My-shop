@@ -51,9 +51,19 @@ class CountingRepo extends MockAppRepository {
   }
 
   @override
-  Stream<List<Order>> orders({String userId = '', String companyId = ''}) {
+  Stream<List<Order>> orders({
+    String userId = '',
+    String companyId = '',
+    DateTime? startDate,
+    DateTime? endDate,
+  }) {
     _hit('orders:$userId');
-    return super.orders(userId: userId, companyId: companyId);
+    return super.orders(
+      userId: userId,
+      companyId: companyId,
+      startDate: startDate,
+      endDate: endDate,
+    );
   }
 
   @override

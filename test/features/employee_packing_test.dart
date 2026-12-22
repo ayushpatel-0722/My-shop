@@ -22,10 +22,19 @@ import '../helpers/test_harness.dart';
 class _FailingRepo extends MockAppRepository {
   bool fail = true;
   @override
-  Stream<List<Order>> orders({String userId = '', String companyId = ''}) =>
-      fail
+  Stream<List<Order>> orders({
+    String userId = '',
+    String companyId = '',
+    DateTime? startDate,
+    DateTime? endDate,
+  }) => fail
       ? Stream<List<Order>>.error(StateError('permission-denied'))
-      : super.orders(userId: userId, companyId: companyId);
+      : super.orders(
+          userId: userId,
+          companyId: companyId,
+          startDate: startDate,
+          endDate: endDate,
+        );
 }
 
 Order _order(String id, String status, {String name = 'Asha'}) => Order(

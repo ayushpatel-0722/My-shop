@@ -30,6 +30,7 @@ import '../../features/admin/home_config/admin_explore_categories_screen.dart';
 import '../../features/admin/home_config/admin_trending_now_screen.dart';
 import '../../features/admin/orders/admin_order_details_screen.dart';
 import '../../features/admin/orders/admin_orders_screen.dart';
+import '../../features/admin/orders/order_pipeline_screens.dart';
 import '../../features/admin/products/admin_add_product_screen.dart';
 import '../../features/admin/products/admin_products_screen.dart';
 import '../../features/admin/qr/admin_qr_screen.dart';
@@ -37,6 +38,7 @@ import '../../features/admin/recommendations/admin_recommendations_screen.dart';
 import '../../features/admin/reports/admin_reports_screen.dart';
 import '../../features/admin/reviews/admin_reviews_screen.dart';
 import '../../features/admin/shop/admin_shop_settings_screen.dart';
+import '../../features/admin/subscription/admin_subscription_management_screen.dart';
 import '../../features/admin/subscription/admin_subscription_screen.dart';
 import '../../features/admin/vouchers/admin_vouchers_screen.dart';
 import '../../features/auth/admin_login/admin_login_screen.dart';
@@ -112,6 +114,13 @@ class AppRoutes {
 
   static const admin = '/admin';
   static const adminOrders = '/admin/orders';
+  static const adminOrdersPending = '/admin/orders/pending';
+  static const adminOrdersConfirmed = '/admin/orders/confirmed';
+  static const adminOrdersOnProgress = '/admin/orders/on-progress';
+  static const adminOrdersDelivered = '/admin/orders/delivered';
+  static const adminOrdersPaymentPending = '/admin/orders/payment-pending';
+  static const adminOrdersCompleted = '/admin/orders/completed';
+  static const adminOrdersCancelled = '/admin/orders/cancelled';
   static const adminOrderDetails = '/admin/orders/:id';
   static const adminProducts = '/admin/products';
   static const adminAddProduct = '/admin/products/add';
@@ -133,6 +142,7 @@ class AppRoutes {
   static const adminRecommendations = '/admin/recommendations';
   static const adminReports = '/admin/reports';
   static const adminSubscription = '/admin/subscription';
+  static const adminSubscriptionManagement = '/admin/subscription-management';
   static const adminQr = '/admin/qr';
   static const adminExploreCategories = '/admin/home-explore-categories';
   static const adminTrendingNow = '/admin/home-trending-now';
@@ -566,6 +576,34 @@ final GoRouter appRouter = GoRouter(
       builder: (_, s) => const AdminOrdersScreen(),
     ),
     AdminRoute(
+      path: AppRoutes.adminOrdersPending,
+      builder: (_, s) => const PendingOrdersScreen(),
+    ),
+    AdminRoute(
+      path: AppRoutes.adminOrdersConfirmed,
+      builder: (_, s) => const ConfirmedOrdersScreen(),
+    ),
+    AdminRoute(
+      path: AppRoutes.adminOrdersOnProgress,
+      builder: (_, s) => const OnProgressOrdersScreen(),
+    ),
+    AdminRoute(
+      path: AppRoutes.adminOrdersDelivered,
+      builder: (_, s) => const DeliveredOrdersScreen(),
+    ),
+    AdminRoute(
+      path: AppRoutes.adminOrdersPaymentPending,
+      builder: (_, s) => const PaymentPendingOrdersScreen(),
+    ),
+    AdminRoute(
+      path: AppRoutes.adminOrdersCompleted,
+      builder: (_, s) => const CompletedOrdersScreen(),
+    ),
+    AdminRoute(
+      path: AppRoutes.adminOrdersCancelled,
+      builder: (_, s) => const CancelledOrdersScreen(),
+    ),
+    AdminRoute(
       path: AppRoutes.adminOrderDetails,
       builder: (_, state) =>
           AdminOrderDetailsScreen(orderId: state.pathParameters['id'] ?? ''),
@@ -680,6 +718,10 @@ final GoRouter appRouter = GoRouter(
     AdminRoute(
       path: AppRoutes.adminSubscription,
       builder: (_, _) => const AdminSubscriptionScreen(),
+    ),
+    AdminRoute(
+      path: AppRoutes.adminSubscriptionManagement,
+      builder: (_, _) => const AdminSubscriptionManagementScreen(),
     ),
     AdminRoute(
       path: AppRoutes.adminReports,

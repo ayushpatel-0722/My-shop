@@ -887,7 +887,9 @@ class FirebaseAppRepository implements AppRepository {
   @override
   Future<Company> createCompany(Company company) async {
     if (!kDebugMode) {
-      throw UnsupportedError('Company creation is available only in Debug mode.');
+      throw UnsupportedError(
+        'Company creation is available only in Debug mode.',
+      );
     }
     final id = company.id.isEmpty ? _uuid.v4() : company.id;
     final doc = Company(
@@ -905,8 +907,7 @@ class FirebaseAppRepository implements AppRepository {
       weeklyHours: company.weeklyHours,
       openingDate: DateTime.now(),
     );
-    final companyMap = doc.toMap()
-      ..['ownerUid'] = _auth.currentUser?.uid ?? '';
+    final companyMap = doc.toMap()..['ownerUid'] = _auth.currentUser?.uid ?? '';
     await _companiesCol().doc(id).set(companyMap);
     return doc;
   }
@@ -1614,10 +1615,117 @@ class FirebaseAppRepository implements AppRepository {
   }
 
   @override
-  Stream<List<Order>> orders({String userId = '', String companyId = ''}) {
+  Future<OrderPageResult> ordersPage({
+    required String companyId,
+    DateTime? startDate,
+    DateTime? endDate,
+    List<String>? statuses,
+    bool paymentPendingOnly = false,
+    int limit = 20,
+    DateTime? startAfterCreatedAt,
+  }) async {
+    if (companyId.isEmpty) {
+      return const OrderPageResult(orders: [], hasMore: false);
+    }
+
+    Query<Map<String, dynamic>> buildBase({bool withStatusFilter = true}) {
+      Query<Map<String, dynamic>> q = _ordersCol(companyId);
+      if (withStatusFilter && statuses != null && statuses.isNotEmpty) {
+        if (statuses.length == 1) {
+          q = q.where('orderStatus', isEqualTo: statuses.first);
+        } else {
+          q = q.where('orderStatus', whereIn: statuses);
+        }
+      }
+      if (startDate != null) {
+        q = q.where(
+          'createdAt',
+          isGreaterThanOrEqualTo: startDate.toIso8601String(),
+        );
+      }
+      final effectiveEnd =
+          startAfterCreatedAt != null &&
+              (endDate == null || startAfterCreatedAt.isBefore(endDate))
+          ? null
+          : endDate;
+      if (effectiveEnd != null) {
+        q = q.where(
+          'createdAt',
+          isLessThanOrEqualTo: effectiveEnd.toIso8601String(),
+        );
+      }
+      if (startAfterCreatedAt != null) {
+        q = q.where(
+          'createdAt',
+          isLessThan: startAfterCreatedAt.toIso8601String(),
+        );
+      }
+      return q.orderBy('createdAt', descending: true);
+    }
+
+    QuerySnapshot<Map<String, dynamic>> snap;
+    var clientStatusFilter = false;
+    try {
+      snap = await buildBase().limit(limit + 1).get();
+    } on FirebaseException catch (e) {
+      // Fall back to date-ordered query + in-memory status filter if a
+      // composite index for (orderStatus, createdAt) is not yet deployed.
+      if (e.code == 'failed-precondition') {
+        clientStatusFilter = true;
+        snap = await buildBase(withStatusFilter: false).limit(limit * 3).get();
+      } else {
+        rethrow;
+      }
+    }
+
+    final parsed = <Order>[];
+    for (final doc in snap.docs) {
+      final order = await _orderFromDoc(doc);
+      if (clientStatusFilter &&
+          statuses != null &&
+          statuses.isNotEmpty &&
+          !statuses.contains(order.orderStatus)) {
+        continue;
+      }
+      if (paymentPendingOnly && (order.isPaid || order.isCancelled)) {
+        continue;
+      }
+      parsed.add(order);
+    }
+
+    final hasMore = clientStatusFilter
+        ? parsed.length > limit || snap.docs.length >= limit * 3
+        : snap.docs.length > limit;
+    final page = parsed.take(limit).toList(growable: false);
+    return OrderPageResult(
+      orders: page,
+      hasMore: hasMore,
+      nextCursor: page.isNotEmpty ? page.last.createdAt : null,
+    );
+  }
+
+  @override
+  Stream<List<Order>> orders({
+    String userId = '',
+    String companyId = '',
+    DateTime? startDate,
+    DateTime? endDate,
+  }) {
     if (companyId.isNotEmpty) {
       Query<Map<String, dynamic>> q = _ordersCol(companyId);
       if (userId.isNotEmpty) q = q.where('userId', isEqualTo: userId);
+      if (startDate != null) {
+        q = q.where(
+          'createdAt',
+          isGreaterThanOrEqualTo: startDate.toIso8601String(),
+        );
+      }
+      if (endDate != null) {
+        q = q.where(
+          'createdAt',
+          isLessThanOrEqualTo: endDate.toIso8601String(),
+        );
+      }
       q = q.orderBy('createdAt', descending: true);
       return q.snapshots().asyncMap((s) async {
         final orders = <Order>[];
@@ -2002,27 +2110,27 @@ class FirebaseAppRepository implements AppRepository {
       }
     } else {
       try {
-        final prodSnap = await _db
-            .collectionGroup('products')
-            .where('isRecommended', isEqualTo: true)
-            .limit(20)
-            .get();
-        if (prodSnap.docs.isNotEmpty) {
-          return prodSnap.docs.map((d) {
-            final map = _asMap(d.data());
-            final parentCompanyId = d.reference.parent.parent?.id ?? '';
-            if ((map['companyId'] == null ||
-                    (map['companyId'] as String).isEmpty) &&
-                parentCompanyId.isNotEmpty) {
-              map['companyId'] = parentCompanyId;
+        final compSnap = await _companiesCol().limit(6).get();
+        final recommended = <Product>[];
+        for (final cd in compSnap.docs) {
+          final pSnap = await _productsCol(cd.id)
+              .where('isRecommended', isEqualTo: true)
+              .limit(10)
+              .get();
+          for (final pd in pSnap.docs) {
+            final map = _asMap(pd.data());
+            if (map['companyId'] == null ||
+                (map['companyId'] as String).isEmpty) {
+              map['companyId'] = cd.id;
             }
-            return Product.fromMap(d.id, map);
-          }).toList();
+            recommended.add(Product.fromMap(pd.id, map));
+          }
+        }
+        if (recommended.isNotEmpty) {
+          return recommended.take(20).toList();
         }
       } catch (e) {
-        debugPrint(
-          '⚠️ [FirebaseAppRepo] collectionGroup isRecommended index error ($e). Falling back to active company products.',
-        );
+        debugPrint('⚠️ [FirebaseAppRepo] recommendations query error: $e');
       }
     }
 
@@ -2267,6 +2375,7 @@ class FirebaseAppRepository implements AppRepository {
     String companyId = '',
     String? cancellationReason,
     String? note,
+    DateTime? expectedDeliveryDate,
   }) async {
     OrderStatusRules.ensureValidStatus(status);
 
@@ -2304,6 +2413,9 @@ class FirebaseAppRepository implements AppRepository {
         cancellationReason != null &&
         cancellationReason.isNotEmpty) {
       updates['cancellationReason'] = cancellationReason;
+    }
+    if (expectedDeliveryDate != null) {
+      updates['expectedDeliveryDate'] = expectedDeliveryDate.toIso8601String();
     }
     await target.update(updates);
     final orderUserId = data['userId']?.toString() ?? '';

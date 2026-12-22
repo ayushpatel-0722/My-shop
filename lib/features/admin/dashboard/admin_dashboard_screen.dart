@@ -1,3 +1,4 @@
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
@@ -21,6 +22,8 @@ import '../admin_shell.dart';
 import '../orders/widgets/order_items_dialog.dart';
 import '../orders/widgets/payment_verification_dialog.dart';
 import '../qr/widgets/entity_qr_dialog.dart';
+import '../widgets/data_period_filter.dart';
+import 'admin_dashboard_cubit.dart';
 
 /// Comprehensive Admin Dashboard matching the reference design:
 ///  * "Needs Attention Today" banner
@@ -36,82 +39,131 @@ class AdminDashboardScreen extends StatefulWidget {
 }
 
 class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
-  String get _companyId => AuthSession.currentUser?.companyId ?? '';
+  late final AdminDashboardCubit _cubit;
+
+  @override
+  void initState() {
+    super.initState();
+    _cubit = AdminDashboardCubit(
+      companyId: AuthSession.currentUser?.companyId ?? '',
+    )..start();
+  }
+
+  @override
+  void dispose() {
+    _cubit.close();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
 
-    return AdminShell(
-      title: l10n.dashboard,
-      actions: [
-        IconButton(
-          icon: const Icon(Icons.qr_code_2_rounded),
-          tooltip: 'Shop QR & Share Link',
-          onPressed: () {
-            final user = AuthSession.currentUser;
-            final shopId = user?.companyId.isNotEmpty == true
-                ? user!.companyId
-                : 'masala-mart';
-            final shopName = AdminCompanyName.instance.displayName(user);
-            showEntityQrDialog(
-              context: context,
-              type: QrEntityType.shop,
-              title: shopName,
-              shopId: shopId,
-              shopName: shopName,
-              subtitle: 'Shop ID: $shopId',
+    return BlocProvider<AdminDashboardCubit>.value(
+      value: _cubit,
+      child: AdminShell(
+        title: l10n.dashboard,
+        actions: [
+          const DataPeriodAppBarButton(),
+          IconButton(
+            icon: const Icon(Icons.qr_code_2_rounded),
+            tooltip: 'Shop QR & Share Link',
+            onPressed: () {
+              final user = AuthSession.currentUser;
+              final shopId = user?.companyId.isNotEmpty == true
+                  ? user!.companyId
+                  : 'masala-mart';
+              final shopName = AdminCompanyName.instance.displayName(user);
+              showEntityQrDialog(
+                context: context,
+                type: QrEntityType.shop,
+                title: shopName,
+                shopId: shopId,
+                shopName: shopName,
+                subtitle: 'Shop ID: $shopId',
+              );
+            },
+          ),
+        ],
+        child: BlocBuilder<AdminDashboardCubit, AdminDashboardState>(
+          builder: (context, state) {
+            return Column(
+              children: [
+                if (state.refreshing)
+                  const LinearProgressIndicator(minHeight: 2),
+                if (state.error != null && state.orders.isNotEmpty)
+                  Material(
+                    color: AppColors.danger.withValues(alpha: 0.08),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 16,
+                        vertical: 8,
+                      ),
+                      child: Row(
+                        children: [
+                          const Icon(
+                            Icons.warning_amber_rounded,
+                            size: 18,
+                            color: AppColors.danger,
+                          ),
+                          AppSpacing.h8,
+                          Expanded(
+                            child: Text(
+                              'Could not refresh dashboard: ${state.error}',
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                fontSize: 12,
+                                color: AppColors.danger,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ),
+                          TextButton(
+                            onPressed: _cubit.retry,
+                            child: const Text('Retry'),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                Expanded(
+                  child: _DashboardBody(
+                    period: state.period,
+                    orders: state.orders,
+                    products: state.products,
+                    reviews: state.reviews,
+                    isLoading: state.loading && state.orders.isEmpty,
+                    error: state.orders.isEmpty ? state.error : null,
+                    onRetry: _cubit.retry,
+                  ),
+                ),
+              ],
             );
           },
         ),
-      ],
-      child: StreamBuilder<List<Order>>(
-        stream: repo.orders(companyId: _companyId),
-        builder: (context, ordersSnap) {
-          final orders = ordersSnap.data ?? const <Order>[];
-
-          return StreamBuilder<List<Product>>(
-            stream: repo.products(
-              companyId: _companyId,
-              includeUnpublished: true,
-            ),
-            builder: (context, productsSnap) {
-              final products = productsSnap.data ?? const <Product>[];
-
-              return StreamBuilder<List<Review>>(
-                stream: repo.reviews(_companyId),
-                builder: (context, reviewsSnap) {
-                  final reviews = reviewsSnap.data ?? const <Review>[];
-
-                  return _DashboardBody(
-                    orders: orders,
-                    products: products,
-                    reviews: reviews,
-                    isLoading:
-                        ordersSnap.connectionState == ConnectionState.waiting &&
-                        orders.isEmpty,
-                  );
-                },
-              );
-            },
-          );
-        },
       ),
     );
   }
 }
 
 class _DashboardBody extends StatelessWidget {
+  final DataPeriod period;
   final List<Order> orders;
   final List<Product> products;
   final List<Review> reviews;
   final bool isLoading;
+  final String? error;
+  final VoidCallback onRetry;
 
   const _DashboardBody({
+    required this.period,
     required this.orders,
     required this.products,
     required this.reviews,
     required this.isLoading,
+    required this.error,
+    required this.onRetry,
   });
 
   @override
@@ -156,6 +208,45 @@ class _DashboardBody extends StatelessWidget {
       return const Center(child: CircularProgressIndicator());
     }
 
+    if (error != null) {
+      return Center(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Icon(
+                Icons.error_outline,
+                size: 40,
+                color: AppColors.danger,
+              ),
+              AppSpacing.v12,
+              const Text(
+                'Error loading dashboard',
+                style: TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w700,
+                  color: AppColors.textPrimary,
+                ),
+              ),
+              AppSpacing.v6,
+              Text(
+                error!,
+                textAlign: TextAlign.center,
+                style: const TextStyle(fontSize: 13, color: AppColors.slate500),
+              ),
+              AppSpacing.v14,
+              OutlinedButton.icon(
+                onPressed: onRetry,
+                icon: const Icon(Icons.refresh_rounded, size: 18),
+                label: const Text('Retry'),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+
     return SingleChildScrollView(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
       child: Center(
@@ -184,6 +275,10 @@ class _DashboardBody extends StatelessWidget {
                 storeRating: avgRating,
                 reviewCount: reviews.length,
               ),
+              AppSpacing.v24,
+
+              // 2b. Selected Period Breakdown (date-dependent vs lifetime)
+              _PeriodSummarySection(period: period, orders: orders),
               AppSpacing.v24,
 
               // 3. Order Pipeline Preview (Pending & Confirmed)
@@ -219,6 +314,267 @@ class _DashboardBody extends StatelessWidget {
 // -----------------------------------------------------------------------------
 // 1. "Needs Attention Today" Banner
 // -----------------------------------------------------------------------------
+class _PeriodSummarySection extends StatelessWidget {
+  const _PeriodSummarySection({required this.period, required this.orders});
+
+  final DataPeriod period;
+  final List<Order> orders;
+
+  @override
+  Widget build(BuildContext context) {
+    final pendingCount = orders
+        .where((o) => o.orderStatus == OrderStatus.pending)
+        .length;
+    final confirmedCount = orders
+        .where((o) => o.orderStatus == OrderStatus.confirmed)
+        .length;
+    final inProgressCount = orders
+        .where(
+          (o) =>
+              o.orderStatus == OrderStatus.packing ||
+              o.orderStatus == OrderStatus.ready ||
+              o.orderStatus == OrderStatus.onTheWay,
+        )
+        .length;
+    final deliveredCount = orders
+        .where((o) => o.orderStatus == OrderStatus.delivered)
+        .length;
+    final completedCount = orders
+        .where((o) => o.orderStatus == OrderStatus.completed)
+        .length;
+    final cancelledCount = orders
+        .where((o) => o.orderStatus == OrderStatus.cancelled)
+        .length;
+    final periodRevenue = orders
+        .where((o) => !o.isCancelled)
+        .fold<double>(0, (sum, o) => sum + o.totalAmount);
+    final paymentPendingCount = orders
+        .where((o) => !o.isPaid && !o.isCancelled)
+        .length;
+
+    return Container(
+      key: const Key('dashboard-period-summary'),
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: AppColors.white,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: AppColors.slate200),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Wrap(
+            spacing: 8,
+            runSpacing: 6,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              const Icon(
+                Icons.date_range_rounded,
+                size: 18,
+                color: AppColors.primary,
+              ),
+              Text(
+                'Selected Period · ${period.label}',
+                style: const TextStyle(
+                  fontSize: 15,
+                  fontWeight: FontWeight.w800,
+                  color: AppColors.textPrimary,
+                ),
+              ),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                decoration: BoxDecoration(
+                  color: AppColors.primary.withValues(alpha: 0.08),
+                  borderRadius: BorderRadius.circular(999),
+                ),
+                child: const Text(
+                  'Date-filtered',
+                  style: TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.primary,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          AppSpacing.v12,
+          if (orders.isEmpty)
+            const Padding(
+              padding: EdgeInsets.symmetric(vertical: 12),
+              child: Row(
+                children: [
+                  Icon(
+                    Icons.inbox_outlined,
+                    size: 20,
+                    color: AppColors.slate500,
+                  ),
+                  AppSpacing.h8,
+                  Expanded(
+                    child: Text(
+                      'No data available for the selected period.',
+                      style: TextStyle(
+                        fontSize: 13.5,
+                        fontWeight: FontWeight.w600,
+                        color: AppColors.slate500,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            )
+          else
+            Wrap(
+              spacing: 10,
+              runSpacing: 10,
+              children: [
+                _PeriodStatChip(
+                  label: 'Total Orders',
+                  value: '${orders.length}',
+                  color: AppColors.textPrimary,
+                ),
+                _PeriodStatChip(
+                  label: 'Period Revenue',
+                  value: formatCurrency(periodRevenue),
+                  color: const Color(0xFF2E7D32),
+                ),
+                _PeriodStatChip(
+                  label: 'Pending',
+                  value: '$pendingCount',
+                  color: const Color(0xFFE65100),
+                  onTap: () => context.push(AppRoutes.adminOrdersPending),
+                ),
+                _PeriodStatChip(
+                  label: 'Confirmed',
+                  value: '$confirmedCount',
+                  color: const Color(0xFF1565C0),
+                  onTap: () => context.push(AppRoutes.adminOrdersConfirmed),
+                ),
+                _PeriodStatChip(
+                  label: 'In Progress',
+                  value: '$inProgressCount',
+                  color: const Color(0xFF6A1B9A),
+                  onTap: () => context.push(AppRoutes.adminOrdersOnProgress),
+                ),
+                _PeriodStatChip(
+                  label: 'Delivered',
+                  value: '$deliveredCount',
+                  color: const Color(0xFF00838F),
+                  onTap: () => context.push(AppRoutes.adminOrdersDelivered),
+                ),
+                _PeriodStatChip(
+                  label: 'Completed',
+                  value: '$completedCount',
+                  color: const Color(0xFF2E7D32),
+                  onTap: () => context.push(AppRoutes.adminOrdersCompleted),
+                ),
+                _PeriodStatChip(
+                  label: 'Cancelled',
+                  value: '$cancelledCount',
+                  color: AppColors.danger,
+                  onTap: () => context.push(AppRoutes.adminOrdersCancelled),
+                ),
+                _PeriodStatChip(
+                  label: 'Payment Pending',
+                  value: '$paymentPendingCount',
+                  color: const Color(0xFFD84315),
+                  onTap: () =>
+                      context.push(AppRoutes.adminOrdersPaymentPending),
+                ),
+              ],
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+class _PeriodStatChip extends StatefulWidget {
+  const _PeriodStatChip({
+    required this.label,
+    required this.value,
+    required this.color,
+    this.onTap,
+  });
+
+  final String label;
+  final String value;
+  final Color color;
+  final VoidCallback? onTap;
+
+  @override
+  State<_PeriodStatChip> createState() => _PeriodStatChipState();
+}
+
+class _PeriodStatChipState extends State<_PeriodStatChip> {
+  bool _hovered = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final content = Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      decoration: BoxDecoration(
+        color: _hovered
+            ? widget.color.withValues(alpha: 0.06)
+            : AppColors.slate50,
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(
+          color: _hovered
+              ? widget.color.withValues(alpha: 0.4)
+              : AppColors.slate200,
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                widget.label,
+                style: const TextStyle(
+                  fontSize: 11,
+                  fontWeight: FontWeight.w600,
+                  color: AppColors.slate500,
+                ),
+              ),
+              if (widget.onTap != null) ...[
+                const SizedBox(width: 2),
+                const Icon(
+                  Icons.chevron_right_rounded,
+                  size: 13,
+                  color: AppColors.slate400,
+                ),
+              ],
+            ],
+          ),
+          const SizedBox(height: 2),
+          Text(
+            widget.value,
+            style: TextStyle(
+              fontSize: 14.5,
+              fontWeight: FontWeight.w800,
+              color: widget.color,
+            ),
+          ),
+        ],
+      ),
+    );
+    if (widget.onTap == null) return content;
+    return MouseRegion(
+      cursor: SystemMouseCursors.click,
+      onEnter: (_) => setState(() => _hovered = true),
+      onExit: (_) => setState(() => _hovered = false),
+      child: InkWell(
+        onTap: widget.onTap,
+        borderRadius: BorderRadius.circular(10),
+        child: content,
+      ),
+    );
+  }
+}
+
 class _NeedsAttentionBanner extends StatelessWidget {
   final int pendingCount;
   final int unpaidCount;
@@ -274,14 +630,15 @@ class _NeedsAttentionBanner extends StatelessWidget {
                   label: 'Awaiting Approval: $pendingCount',
                   icon: Icons.pending_actions,
                   color: const Color(0xFFD84315),
-                  onTap: () => context.go(AppRoutes.adminOrders),
+                  onTap: () => context.push(AppRoutes.adminOrdersPending),
                 ),
               if (unpaidCount > 0)
                 _ChipItem(
                   label: 'Pending Payments: $unpaidCount',
                   icon: Icons.payment,
                   color: const Color(0xFFE65100),
-                  onTap: () => context.go(AppRoutes.adminOrders),
+                  onTap: () =>
+                      context.push(AppRoutes.adminOrdersPaymentPending),
                 ),
               if (lowStockCount > 0)
                 _ChipItem(
@@ -388,7 +745,7 @@ class _MetricsGrid extends StatelessWidget {
                 title: 'Today\'s Orders',
                 value: '$todayOrdersCount',
                 subtitle: 'Placed since midnight',
-                onTap: () => context.go(AppRoutes.adminOrders),
+                onTap: () => context.push(AppRoutes.adminOrdersPending),
               ),
             ),
 
@@ -404,7 +761,7 @@ class _MetricsGrid extends StatelessWidget {
                 subtitle: 'Awaiting confirmation',
                 badgeText: pendingCount > 0 ? 'URGENT' : null,
                 badgeColor: AppColors.red.shade700,
-                onTap: () => context.go(AppRoutes.adminOrders),
+                onTap: () => context.push(AppRoutes.adminOrdersPending),
               ),
             ),
 
@@ -613,19 +970,10 @@ class _OrderPipelinePreview extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Wrap(
-          alignment: WrapAlignment.spaceBetween,
-          crossAxisAlignment: WrapCrossAlignment.center,
-          spacing: 8,
-          runSpacing: 4,
-          children: [
-            Text('Order Pipeline', style: AppTheme.adminSectionTitle(context)),
-            TextButton.icon(
-              icon: const Icon(Icons.view_kanban_outlined, size: 16),
-              label: const Text('Pipeline Board'),
-              onPressed: () => context.go(AppRoutes.adminOrders),
-            ),
-          ],
+        _ClickableSectionTitle(
+          key: const Key('dashboard-section-order-pipeline'),
+          title: 'Order Pipeline',
+          onTap: () => context.push(AppRoutes.adminOrdersPending),
         ),
         AppSpacing.v8,
         LayoutBuilder(
@@ -708,19 +1056,19 @@ class _PipelinePreviewColumn extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            children: [
-              Container(width: 4, height: isDesktop ? 18 : 16, color: color),
-              AppSpacing.h8,
-              Text(
-                '$title (${orders.length})',
-                style: TextStyle(
-                  fontWeight: FontWeight.bold,
-                  fontSize: isDesktop ? 14.5 : 13,
-                  color: color,
-                ),
-              ),
-            ],
+          _ClickableColumnTitle(
+            key: Key(
+              isPendingColumn
+                  ? 'dashboard-section-pending'
+                  : 'dashboard-section-confirmed',
+            ),
+            title: '$title (${orders.length})',
+            color: color,
+            onTap: () => context.push(
+              isPendingColumn
+                  ? AppRoutes.adminOrdersPending
+                  : AppRoutes.adminOrdersConfirmed,
+            ),
           ),
           AppSpacing.v10,
           if (orders.isEmpty)
@@ -952,32 +1300,12 @@ class _PaymentsAwaitingConfirmation extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Wrap(
-          alignment: WrapAlignment.spaceBetween,
-          crossAxisAlignment: WrapCrossAlignment.center,
-          spacing: 8,
-          runSpacing: 4,
-          children: [
-            Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(
-                  Icons.payments_outlined,
-                  size: isDesktop ? 22 : 20,
-                  color: AppColors.orange.shade800,
-                ),
-                AppSpacing.h8,
-                Text(
-                  'Payments Awaiting Confirmation',
-                  style: AppTheme.adminSectionTitle(context),
-                ),
-              ],
-            ),
-            TextButton(
-              onPressed: () => context.go(AppRoutes.adminOrders),
-              child: const Text('View All'),
-            ),
-          ],
+        _ClickableSectionTitle(
+          key: const Key('dashboard-section-payments-awaiting'),
+          icon: Icons.payments_outlined,
+          iconColor: AppColors.orange.shade800,
+          title: 'Payments Awaiting Confirmation',
+          onTap: () => context.push(AppRoutes.adminOrdersPaymentPending),
         ),
         AppSpacing.v8,
         Container(
@@ -1125,7 +1453,7 @@ class _OperationalHub extends StatelessWidget {
         icon: Icons.view_kanban,
         title: 'Orders Pipeline',
         subtitle: 'Manage & dispatch orders',
-        route: AppRoutes.adminOrders,
+        route: AppRoutes.adminOrdersPending,
         badge: openOrdersCount > 0 ? '$openOrdersCount' : null,
         badgeColor: AppColors.orange.shade800,
         color: AppColors.blue.shade700,
@@ -1468,6 +1796,148 @@ class _StoreModuleCardState extends State<_StoreModuleCard> {
                   ),
               ],
             ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _ClickableSectionTitle extends StatefulWidget {
+  const _ClickableSectionTitle({
+    super.key,
+    required this.title,
+    required this.onTap,
+    this.icon,
+    this.iconColor,
+  });
+
+  final String title;
+  final VoidCallback onTap;
+  final IconData? icon;
+  final Color? iconColor;
+
+  @override
+  State<_ClickableSectionTitle> createState() => _ClickableSectionTitleState();
+}
+
+class _ClickableSectionTitleState extends State<_ClickableSectionTitle> {
+  bool _hovered = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final isDesktop = context.isDesktop;
+    final theme = Theme.of(context);
+    final baseStyle = AppTheme.adminSectionTitle(context);
+
+    return MouseRegion(
+      cursor: SystemMouseCursors.click,
+      onEnter: (_) => setState(() => _hovered = true),
+      onExit: (_) => setState(() => _hovered = false),
+      child: InkWell(
+        onTap: widget.onTap,
+        borderRadius: BorderRadius.circular(8),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (widget.icon != null) ...[
+                Icon(
+                  widget.icon,
+                  size: isDesktop ? 22 : 20,
+                  color: widget.iconColor ?? theme.colorScheme.primary,
+                ),
+                AppSpacing.h8,
+              ],
+              Flexible(
+                child: Text(
+                  widget.title,
+                  style: baseStyle.copyWith(
+                    color: _hovered
+                        ? theme.colorScheme.primary
+                        : baseStyle.color,
+                    decoration: _hovered
+                        ? TextDecoration.underline
+                        : TextDecoration.none,
+                  ),
+                ),
+              ),
+              AppSpacing.h4,
+              Icon(
+                Icons.chevron_right_rounded,
+                size: isDesktop ? 22 : 20,
+                color: _hovered
+                    ? theme.colorScheme.primary
+                    : theme.colorScheme.onSurfaceVariant,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _ClickableColumnTitle extends StatefulWidget {
+  const _ClickableColumnTitle({
+    super.key,
+    required this.title,
+    required this.color,
+    required this.onTap,
+  });
+
+  final String title;
+  final Color color;
+  final VoidCallback onTap;
+
+  @override
+  State<_ClickableColumnTitle> createState() => _ClickableColumnTitleState();
+}
+
+class _ClickableColumnTitleState extends State<_ClickableColumnTitle> {
+  bool _hovered = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final isDesktop = context.isDesktop;
+
+    return MouseRegion(
+      cursor: SystemMouseCursors.click,
+      onEnter: (_) => setState(() => _hovered = true),
+      onExit: (_) => setState(() => _hovered = false),
+      child: InkWell(
+        onTap: widget.onTap,
+        borderRadius: BorderRadius.circular(6),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 2, horizontal: 2),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 4,
+                height: isDesktop ? 18 : 16,
+                color: widget.color,
+              ),
+              AppSpacing.h8,
+              Text(
+                widget.title,
+                style: TextStyle(
+                  fontWeight: FontWeight.bold,
+                  fontSize: isDesktop ? 14.5 : 13,
+                  color: widget.color,
+                  decoration: _hovered
+                      ? TextDecoration.underline
+                      : TextDecoration.none,
+                ),
+              ),
+              AppSpacing.h4,
+              Icon(
+                Icons.chevron_right_rounded,
+                size: isDesktop ? 18 : 16,
+                color: widget.color,
+              ),
+            ],
           ),
         ),
       ),
