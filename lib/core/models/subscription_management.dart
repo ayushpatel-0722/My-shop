@@ -273,6 +273,34 @@ class CountSubscriptionSlab extends Equatable {
   ];
 }
 
+/// Unified tier pairing a product-count slab and category-count slab (e.g. Basic, Silver, Golden).
+class CombinedSubscriptionTier extends Equatable {
+  const CombinedSubscriptionTier({
+    required this.label,
+    this.productSlab,
+    this.categorySlab,
+    required this.monthlyFee,
+  });
+
+  final String label;
+  final CountSubscriptionSlab? productSlab;
+  final CountSubscriptionSlab? categorySlab;
+  final num monthlyFee;
+
+  String get productRangeLabel => productSlab?.rangeLabel ?? '—';
+  String get categoryRangeLabel {
+    final c = categorySlab;
+    if (c == null) return '—';
+    if (c.maxCount != null && c.minCount == c.maxCount) {
+      return '${c.minCount}';
+    }
+    return c.rangeLabel;
+  }
+
+  @override
+  List<Object?> get props => [label, productSlab, categorySlab, monthlyFee];
+}
+
 /// Full configuration loaded from `subscriptionPlans/productCategoryBased`.
 class ProductCategorySubscriptionConfig extends Equatable {
   const ProductCategorySubscriptionConfig({
@@ -303,6 +331,63 @@ class ProductCategorySubscriptionConfig extends Equatable {
   final List<CountSubscriptionSlab> categoryPlans;
 
   String get currencySymbol => currency.toUpperCase() == 'INR' ? '₹' : currency;
+
+  /// Combines [productPlans] and [categoryPlans] into unified plan tiers
+  /// (e.g. Basic Plan, Silver Plan, Golden Plan).
+  List<CombinedSubscriptionTier> get combinedTiers {
+    final len = productPlans.length > categoryPlans.length
+        ? productPlans.length
+        : categoryPlans.length;
+    if (len == 0) return const [];
+
+    final remainingCats = List<CountSubscriptionSlab>.from(categoryPlans);
+    final tiers = <CombinedSubscriptionTier>[];
+
+    for (var i = 0; i < productPlans.length; i++) {
+      final p = productPlans[i];
+      CountSubscriptionSlab? matchedCat;
+      final normP = p.label.trim().toLowerCase();
+      final byNameIdx = remainingCats.indexWhere(
+        (c) => c.label.trim().toLowerCase() == normP,
+      );
+      if (byNameIdx != -1) {
+        matchedCat = remainingCats.removeAt(byNameIdx);
+      } else if (i < categoryPlans.length &&
+          remainingCats.contains(categoryPlans[i])) {
+        matchedCat = categoryPlans[i];
+        remainingCats.remove(matchedCat);
+      }
+
+      final pFee = p.monthlyFee;
+      final cFee = matchedCat?.monthlyFee ?? 0;
+      final mode = pricingMode.toLowerCase();
+      final fee = (mode == 'highest' || mode == 'max')
+          ? (pFee >= cFee ? pFee : cFee)
+          : (matchedCat != null && pFee == cFee ? pFee : pFee + cFee);
+
+      tiers.add(
+        CombinedSubscriptionTier(
+          label: p.label,
+          productSlab: p,
+          categorySlab: matchedCat,
+          monthlyFee: fee,
+        ),
+      );
+    }
+
+    for (final c in remainingCats) {
+      tiers.add(
+        CombinedSubscriptionTier(
+          label: c.label,
+          productSlab: null,
+          categorySlab: c,
+          monthlyFee: c.monthlyFee,
+        ),
+      );
+    }
+
+    return List.unmodifiable(tiers);
+  }
 
   CountSubscriptionSlab? matchProductSlab(int totalProducts) {
     for (final slab in productPlans) {

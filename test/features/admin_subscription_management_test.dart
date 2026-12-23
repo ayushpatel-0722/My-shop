@@ -137,7 +137,7 @@ void main() {
 
   group('AdminSubscriptionManagementScreen Widget Tests', () {
     testWidgets(
-      'displays Order Plan, Product & Category Plan, and Read-Only Popular Searches',
+      'displays Order Plan and Product & Category Plan without Popular Searches',
       (tester) async {
         final fakeRtdb = _FakeRtdbReader();
         addTearDown(fakeRtdb.dispose);
@@ -178,40 +178,17 @@ void main() {
           OrderSubscriptionPlanConfig.fromDynamic(plans['orderBased']),
         );
         fakeRtdb.prodCatCtrl.add(
-          ProductCategorySubscriptionConfig.fromDynamic({
-            'title': 'Product & Category Subscription Plan',
-            'isActive': true,
-            'productPlans': [
-              {
-                'id': 'p1',
-                'label': 'Up to 30 Products',
-                'minProducts': 0,
-                'maxProducts': 30,
-                'monthlyFee': 1500,
-              },
-              {
-                'id': 'p2',
-                'label': '31 to 100 Products',
-                'minProducts': 31,
-                'maxProducts': 100,
-                'monthlyFee': 3500,
-              },
-            ],
-            'categoryPlans': [
-              {
-                'id': 'c1',
-                'label': 'Up to 5 Categories',
-                'minCategories': 1,
-                'maxCategories': 5,
-                'monthlyFee': 1000,
-              },
-            ],
-          }),
+          ProductCategorySubscriptionConfig.fromDynamic(
+            plans['productCategoryBased'],
+          ),
         );
         fakeRtdb.popularCtrl.add(
           PopularSearchKeyword.listFromDynamic(rawJson['popularSearch']),
         );
         await tester.pumpAndSettle();
+
+        // Popular Searches tab removed from Admin Subscription Management
+        expect(find.text('Popular Searches'), findsNothing);
 
         // Tab 1: Order Plan
         expect(find.text('Order Subscription Plan'), findsOneWidget);
@@ -219,27 +196,18 @@ void main() {
         expect(find.text('₹1,00,000'), findsOneWidget);
         expect(find.text('₹2 Crore+'), findsOneWidget);
         expect(find.text('₹1,50,000'), findsOneWidget);
+        final orderTableSize = tester.getSize(find.byType(DataTable).first);
+        expect(orderTableSize.width, greaterThan(900));
 
-        // Tab 2: Product & Category Plan
+        // Tab 2: Product & Category Plan (Subscription Plan UI)
         await tester.tap(find.text('Product & Category Plan'));
         await tester.pumpAndSettle();
-        expect(find.text('Current Shop Usage'), findsOneWidget);
-        expect(find.text('51'), findsOneWidget);
-        expect(find.text('4'), findsOneWidget);
-        expect(find.text('₹4,500'), findsOneWidget);
-        await tester.drag(find.byType(ListView).last, const Offset(0, -400));
-        await tester.pumpAndSettle();
-        expect(find.text('Current Match'), findsNWidgets(2));
-
-        // Tab 3: Popular Searches (Strictly Read-Only)
-        await tester.tap(find.text('Popular Searches'));
-        await tester.pumpAndSettle();
-        expect(find.text('Popular Search Management'), findsOneWidget);
-        expect(find.text('Whole Black Pepper'), findsOneWidget);
-        expect(find.text('Apple iPad'), findsOneWidget);
-        expect(find.byIcon(Icons.delete_outline), findsNothing);
-        expect(find.byIcon(Icons.edit_outlined), findsNothing);
-        expect(find.byIcon(Icons.add), findsNothing);
+        expect(find.byKey(const Key('subscription-usage')), findsOneWidget);
+        expect(find.byKey(const Key('subscription-current')), findsOneWidget);
+        expect(find.byKey(const Key('plan-card-basic')), findsOneWidget);
+        expect(find.byKey(const Key('plan-card-golden')), findsOneWidget);
+        expect(find.byKey(const Key('plan-card-diamond')), findsOneWidget);
+        expect(find.byKey(const Key('plan-contact')), findsOneWidget);
       },
     );
 

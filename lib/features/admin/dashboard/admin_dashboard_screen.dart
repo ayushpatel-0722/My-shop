@@ -19,6 +19,8 @@ import '../../../core/services/service_locator.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../core/utils/responsive_extensions.dart';
 import '../admin_shell.dart';
+import '../orders/order_pipeline_cubit.dart';
+import '../orders/widgets/confirm_order_dialog.dart';
 import '../orders/widgets/order_items_dialog.dart';
 import '../orders/widgets/payment_verification_dialog.dart';
 import '../qr/widgets/entity_qr_dialog.dart';
@@ -1220,6 +1222,7 @@ class _CompactPreviewCard extends StatelessWidget {
               if (isPending) ...[
                 AppSpacing.h4,
                 FilledButton(
+                  key: Key('dashboard-confirm-${order.id}'),
                   style: FilledButton.styleFrom(
                     backgroundColor: AppColors.green.shade700,
                     visualDensity: VisualDensity.compact,
@@ -1240,47 +1243,38 @@ class _CompactPreviewCard extends StatelessWidget {
   }
 
   void _quickConfirm(BuildContext context, Order order) async {
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Confirm Order'),
-        content: Text('Mark order ${order.reference} as Confirmed?'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Cancel'),
-          ),
-          FilledButton(
-            style: FilledButton.styleFrom(
-              backgroundColor: AppColors.green.shade700,
-            ),
-            onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Confirm'),
-          ),
-        ],
+    final targetCompanyId = order.companyId.isNotEmpty
+        ? order.companyId
+        : (AuthSession.currentUser?.companyId ?? '');
+    final confirmed = await showConfirmOrderDialog(
+      context,
+      order: order,
+      onConfirm: (selectedDate) async {
+        if (targetCompanyId.isNotEmpty) {
+          await AdminOrderPipelineManager.instance
+              .cubitFor(targetCompanyId)
+              .advanceOrder(
+                order,
+                OrderStatus.confirmed,
+                expectedDeliveryDate: selectedDate,
+              );
+        } else {
+          await repo.updateOrderStatus(
+            order.id,
+            OrderStatus.confirmed,
+            companyId: order.companyId,
+            expectedDeliveryDate: selectedDate,
+          );
+        }
+      },
+    );
+    if (!confirmed || !context.mounted) return;
+    ScaffoldMessenger.of(context).showAppToast(
+      SnackBar(
+        content: Text('Order ${order.reference} confirmed!'),
+        backgroundColor: AppColors.green.shade800,
       ),
     );
-    if (confirmed != true) return;
-
-    try {
-      await repo.updateOrderStatus(
-        order.id,
-        OrderStatus.confirmed,
-        companyId: order.companyId,
-      );
-      if (!context.mounted) return;
-      ScaffoldMessenger.of(context).showAppToast(
-        SnackBar(
-          content: Text('Order ${order.reference} confirmed!'),
-          backgroundColor: AppColors.green.shade800,
-        ),
-      );
-    } catch (e) {
-      if (!context.mounted) return;
-      ScaffoldMessenger.of(context).showAppToast(
-        SnackBar(content: Text('Failed: $e'), backgroundColor: AppColors.red),
-      );
-    }
   }
 }
 
@@ -1521,13 +1515,6 @@ class _OperationalHub extends StatelessWidget {
         subtitle: 'Ratings & feedback',
         route: AppRoutes.adminReviews,
         color: AppColors.orange.shade800,
-      ),
-      _HubItem(
-        icon: Icons.recommend,
-        title: 'Recommendations',
-        subtitle: 'Cross-sells & suggested items',
-        route: AppRoutes.adminRecommendations,
-        color: AppColors.cyan.shade800,
       ),
       _HubItem(
         icon: Icons.bar_chart,
@@ -1830,46 +1817,66 @@ class _ClickableSectionTitleState extends State<_ClickableSectionTitle> {
     final theme = Theme.of(context);
     final baseStyle = AppTheme.adminSectionTitle(context);
 
+    final accentColor = widget.iconColor ?? theme.colorScheme.primary;
+
     return MouseRegion(
       cursor: SystemMouseCursors.click,
       onEnter: (_) => setState(() => _hovered = true),
       onExit: (_) => setState(() => _hovered = false),
       child: InkWell(
         onTap: widget.onTap,
+        hoverColor: Colors.transparent,
         borderRadius: BorderRadius.circular(8),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 180),
+          curve: Curves.easeOutCubic,
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
+          decoration: BoxDecoration(
+            color: _hovered
+                ? accentColor.withValues(alpha: 0.08)
+                : Colors.transparent,
+            borderRadius: BorderRadius.circular(8),
+          ),
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
               if (widget.icon != null) ...[
-                Icon(
-                  widget.icon,
-                  size: isDesktop ? 22 : 20,
-                  color: widget.iconColor ?? theme.colorScheme.primary,
+                AnimatedScale(
+                  scale: _hovered ? 1.08 : 1.0,
+                  duration: const Duration(milliseconds: 180),
+                  curve: Curves.easeOutCubic,
+                  child: Icon(
+                    widget.icon,
+                    size: isDesktop ? 22 : 20,
+                    color: accentColor,
+                  ),
                 ),
                 AppSpacing.h8,
               ],
               Flexible(
-                child: Text(
-                  widget.title,
+                child: AnimatedDefaultTextStyle(
+                  duration: const Duration(milliseconds: 180),
+                  curve: Curves.easeOutCubic,
                   style: baseStyle.copyWith(
                     color: _hovered
                         ? theme.colorScheme.primary
                         : baseStyle.color,
-                    decoration: _hovered
-                        ? TextDecoration.underline
-                        : TextDecoration.none,
                   ),
+                  child: Text(widget.title),
                 ),
               ),
               AppSpacing.h4,
-              Icon(
-                Icons.chevron_right_rounded,
-                size: isDesktop ? 22 : 20,
-                color: _hovered
-                    ? theme.colorScheme.primary
-                    : theme.colorScheme.onSurfaceVariant,
+              AnimatedSlide(
+                offset: _hovered ? const Offset(0.2, 0) : Offset.zero,
+                duration: const Duration(milliseconds: 180),
+                curve: Curves.easeOutCubic,
+                child: Icon(
+                  Icons.chevron_right_rounded,
+                  size: isDesktop ? 22 : 20,
+                  color: _hovered
+                      ? theme.colorScheme.primary
+                      : theme.colorScheme.onSurfaceVariant,
+                ),
               ),
             ],
           ),
@@ -1908,16 +1915,30 @@ class _ClickableColumnTitleState extends State<_ClickableColumnTitle> {
       onExit: (_) => setState(() => _hovered = false),
       child: InkWell(
         onTap: widget.onTap,
-        borderRadius: BorderRadius.circular(6),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 2, horizontal: 2),
+        hoverColor: Colors.transparent,
+        borderRadius: BorderRadius.circular(8),
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 180),
+          curve: Curves.easeOutCubic,
+          padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 6),
+          decoration: BoxDecoration(
+            color: _hovered
+                ? widget.color.withValues(alpha: 0.08)
+                : Colors.transparent,
+            borderRadius: BorderRadius.circular(8),
+          ),
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Container(
-                width: 4,
+              AnimatedContainer(
+                duration: const Duration(milliseconds: 180),
+                curve: Curves.easeOutCubic,
+                width: _hovered ? 5 : 4,
                 height: isDesktop ? 18 : 16,
-                color: widget.color,
+                decoration: BoxDecoration(
+                  color: widget.color,
+                  borderRadius: BorderRadius.circular(2),
+                ),
               ),
               AppSpacing.h8,
               Text(
@@ -1926,16 +1947,18 @@ class _ClickableColumnTitleState extends State<_ClickableColumnTitle> {
                   fontWeight: FontWeight.bold,
                   fontSize: isDesktop ? 14.5 : 13,
                   color: widget.color,
-                  decoration: _hovered
-                      ? TextDecoration.underline
-                      : TextDecoration.none,
                 ),
               ),
               AppSpacing.h4,
-              Icon(
-                Icons.chevron_right_rounded,
-                size: isDesktop ? 18 : 16,
-                color: widget.color,
+              AnimatedSlide(
+                offset: _hovered ? const Offset(0.2, 0) : Offset.zero,
+                duration: const Duration(milliseconds: 180),
+                curve: Curves.easeOutCubic,
+                child: Icon(
+                  Icons.chevron_right_rounded,
+                  size: isDesktop ? 18 : 16,
+                  color: widget.color,
+                ),
               ),
             ],
           ),

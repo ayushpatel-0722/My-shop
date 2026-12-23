@@ -4,6 +4,7 @@ import 'package:myshop/core/database/mock_app_repository.dart';
 import 'package:myshop/core/models/order.dart';
 import 'package:myshop/core/services/service_locator.dart';
 import 'package:myshop/core/utils/formatters.dart';
+import 'package:myshop/features/admin/dashboard/admin_dashboard_screen.dart';
 import 'package:myshop/features/admin/orders/order_pipeline_cubit.dart';
 import 'package:myshop/features/admin/orders/order_pipeline_screens.dart';
 import 'package:myshop/features/admin/shop/admin_shop_settings_screen.dart';
@@ -245,6 +246,85 @@ void main() {
         ),
         findsOneWidget,
       );
+    },
+  );
+
+  testWidgets(
+    'AdminDashboardScreen Pending order Confirm opens Expected Delivery Date dialog and saves date',
+    (tester) async {
+      tester.view.physicalSize = const Size(1400, 1000);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(() {
+        tester.view.resetPhysicalSize();
+        tester.view.resetDevicePixelRatio();
+      });
+
+      final existing = await repo.company(TestHarness.admin.companyId);
+      await repo.updateCompanyDetails(
+        existing!.copyWith(deliveryMinutes: 4320),
+      );
+
+      final placed = await repo.placeOrder(
+        Order(
+          id: '',
+          userId: 'u_cust',
+          customerName: 'Dashboard Buyer',
+          companyId: TestHarness.admin.companyId,
+          companyName: 'GreenLeaf Organics',
+          items: const [
+            OrderItem(
+              productId: 'p1',
+              qty: 1,
+              unitPrice: 180,
+              name: 'Organic Ghee',
+            ),
+          ],
+          subtotal: 180,
+          deliveryCharge: 0,
+          totalAmount: 180,
+          address: '42 Ring Road',
+          paymentMethod: PaymentMethod.cash,
+          paymentStatus: PaymentStatus.pending,
+          orderStatus: OrderStatus.pending,
+        ),
+      );
+
+      await pumpTestApp(
+        tester,
+        const AdminDashboardScreen(),
+        user: TestHarness.admin,
+      );
+
+      await tester.ensureVisible(
+        find.byKey(Key('dashboard-confirm-${placed.id}')),
+      );
+      await tester.tap(find.byKey(Key('dashboard-confirm-${placed.id}')));
+      await tester.pumpAndSettle();
+
+      final now = DateTime.now();
+      final defaultDate = DateTime(
+        now.year,
+        now.month,
+        now.day,
+      ).add(const Duration(days: 3));
+      expect(
+        find.byKey(const Key('confirm-expected-delivery-date-field')),
+        findsOneWidget,
+      );
+      expect(
+        find.text(formatExpectedDeliveryDate(defaultDate)),
+        findsOneWidget,
+      );
+
+      await tester.tap(find.widgetWithText(FilledButton, 'Confirm').last);
+      await tester.pumpAndSettle();
+
+      final savedOrder = await repo.order(
+        placed.id,
+        companyId: TestHarness.admin.companyId,
+      );
+      expect(savedOrder!.orderStatus, OrderStatus.confirmed);
+      expect(savedOrder.expectedDeliveryDate, defaultDate);
     },
   );
 }

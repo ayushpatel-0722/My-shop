@@ -70,10 +70,24 @@ class ImagePickerService {
     required String fileName,
     required int sizeInBytes,
     required int maxSizeBytes,
+    String? mimeType,
   }) {
-    final ext = p.extension(fileName).toLowerCase().replaceAll('.', '');
+    if (sizeInBytes <= 0) {
+      return 'Selected image file "$fileName" is empty.';
+    }
+    var ext = p.extension(fileName).toLowerCase().replaceAll('.', '');
+    if (ext.isEmpty && mimeType != null && mimeType.isNotEmpty) {
+      final m = mimeType.toLowerCase();
+      if (m.contains('png')) {
+        ext = 'png';
+      } else if (m.contains('webp')) {
+        ext = 'webp';
+      } else if (m.contains('jpeg') || m.contains('jpg')) {
+        ext = 'jpg';
+      }
+    }
     if (!EnvironmentConfig.allowedExtensions.contains(ext)) {
-      return 'Unsupported file format ($ext). Please select a JPEG, PNG, or WebP image.';
+      return 'Unsupported file format (${ext.isEmpty ? 'unknown' : ext}). Please select a JPEG, PNG, or WebP image.';
     }
 
     if (sizeInBytes > maxSizeBytes) {
@@ -189,6 +203,7 @@ class ImagePickerService {
       fileName: name,
       sizeInBytes: bytes.lengthInBytes,
       maxSizeBytes: maxSizeBytes,
+      mimeType: file.mimeType,
     );
 
     if (validationError != null) {

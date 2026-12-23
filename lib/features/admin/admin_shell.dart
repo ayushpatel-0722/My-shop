@@ -387,11 +387,6 @@ List<_AdminNavItemData> _allAdminNavItems(BuildContext context) {
       route: AppRoutes.adminReviews,
     ),
     _AdminNavItemData(
-      icon: Icons.recommend,
-      label: l10n.recommendations,
-      route: AppRoutes.adminRecommendations,
-    ),
-    _AdminNavItemData(
       icon: Icons.badge,
       label: l10n.employees,
       route: AppRoutes.adminEmployees,
@@ -400,11 +395,6 @@ List<_AdminNavItemData> _allAdminNavItems(BuildContext context) {
       icon: Icons.admin_panel_settings,
       label: l10n.admins,
       route: AppRoutes.adminAdmins,
-    ),
-    _AdminNavItemData(
-      icon: Icons.workspace_premium_outlined,
-      label: l10n.subscriptionPlanTitle,
-      route: AppRoutes.adminSubscription,
     ),
   ];
 }
@@ -936,10 +926,12 @@ class _SidebarNavItemState extends State<_SidebarNavItem> {
                       widget.label,
                       style: TextStyle(
                         fontSize: 14,
+                        height: 1.25,
                         color: fg,
                         fontWeight: weight,
                       ),
-                      maxLines: 1,
+                      maxLines: 2,
+                      softWrap: true,
                       overflow: TextOverflow.ellipsis,
                     ),
                   ),

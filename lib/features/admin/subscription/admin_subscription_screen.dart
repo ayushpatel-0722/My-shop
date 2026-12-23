@@ -39,6 +39,44 @@ class _Usage {
 }
 
 class _AdminSubscriptionScreenState extends State<AdminSubscriptionScreen> {
+  static String _planName(AppLocalizations l10n, SubscriptionPlan p) =>
+      switch (p) {
+        SubscriptionPlan.basic => l10n.planBasic,
+        SubscriptionPlan.golden => l10n.planGolden,
+        SubscriptionPlan.diamond => l10n.planDiamond,
+      };
+
+  /// `mailto:` wants %20, not `+`, for spaces.
+  static String _encodeQuery(Map<String, String> q) => q.entries
+      .map(
+        (e) => '${Uri.encodeComponent(e.key)}=${Uri.encodeComponent(e.value)}',
+      )
+      .join('&');
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return AdminShell(
+      title: l10n.subscriptionPlanTitle,
+      showBack: true,
+      backRoute: AppRoutes.admin,
+      child: const ProductCategorySubscriptionBody(),
+    );
+  }
+}
+
+/// Reusable Product & Category Subscription Plan body (Usage Dashboard +
+/// Basic / Golden / Diamond plan cards + Contact card).
+class ProductCategorySubscriptionBody extends StatefulWidget {
+  const ProductCategorySubscriptionBody({super.key});
+
+  @override
+  State<ProductCategorySubscriptionBody> createState() =>
+      _ProductCategorySubscriptionBodyState();
+}
+
+class _ProductCategorySubscriptionBodyState
+    extends State<ProductCategorySubscriptionBody> {
   late Future<_Usage> _usage = _load();
 
   Future<_Usage> _load() async {
@@ -55,21 +93,14 @@ class _AdminSubscriptionScreenState extends State<AdminSubscriptionScreen> {
     await next;
   }
 
-  static String _planName(AppLocalizations l10n, SubscriptionPlan p) =>
-      switch (p) {
-        SubscriptionPlan.basic => l10n.planBasic,
-        SubscriptionPlan.golden => l10n.planGolden,
-        SubscriptionPlan.diamond => l10n.planDiamond,
-      };
-
   Future<void> _emailForUpgrade(SubscriptionPlan target, String shop) async {
     final l10n = AppLocalizations.of(context);
     final messenger = ScaffoldMessenger.of(context);
-    final plan = _planName(l10n, target);
+    final plan = _AdminSubscriptionScreenState._planName(l10n, target);
     final uri = Uri(
       scheme: 'mailto',
       path: PlanContact.email,
-      query: _encodeQuery({
+      query: _AdminSubscriptionScreenState._encodeQuery({
         'subject': l10n.planEmailSubject(plan, shop),
         'body': l10n.planEmailBody(PlanContact.name, shop, plan),
       }),
@@ -85,113 +116,104 @@ class _AdminSubscriptionScreenState extends State<AdminSubscriptionScreen> {
     }
   }
 
-  /// `mailto:` wants %20, not `+`, for spaces.
-  static String _encodeQuery(Map<String, String> q) => q.entries
-      .map(
-        (e) => '${Uri.encodeComponent(e.key)}=${Uri.encodeComponent(e.value)}',
-      )
-      .join('&');
-
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    return AdminShell(
-      title: l10n.subscriptionPlanTitle,
-      showBack: true,
-      backRoute: AppRoutes.admin,
-      child: FutureBuilder<_Usage>(
-        future: _usage,
-        builder: (context, snap) {
-          if (!snap.hasData) {
-            return const Center(child: CircularProgressIndicator());
-          }
-          final usage = snap.data!;
-          final company = usage.company;
-          final current = company?.effectivePlan;
-          final limits = ProductLimits(company?.effectiveMaxProducts);
-          final categoryCap = company?.effectiveMaxCategories;
-          final shop = company?.name ?? '';
-          return Center(
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 1000),
-              child: RefreshIndicator(
-                onRefresh: _reload,
-                child: ListView(
-                  key: const Key('subscription-usage'),
-                  padding: const EdgeInsets.all(16),
-                  children: [
-                    _CurrentPlanCard(
-                      planName: current == null
-                          ? l10n.planCustom
-                          : _planName(l10n, current),
-                      plan: current,
-                      limits: limits,
-                      categoryCap: categoryCap,
-                      counts: usage.counts,
-                      categories: usage.categories,
-                    ),
-                    AppSpacing.v24,
-                    Text(
-                      l10n.planChoose,
-                      style: Theme.of(context).textTheme.titleLarge
-                          ?.copyWith(fontWeight: FontWeight.w800),
-                    ),
-                    AppSpacing.v4,
-                    Text(
-                      l10n.planChooseHint,
-                      style: TextStyle(color: AppColors.grey.shade700),
-                    ),
-                    AppSpacing.v16,
-                    LayoutBuilder(
-                      builder: (context, c) {
-                        final wide = c.maxWidth >= 760;
-                        final cards = [
-                          for (final p in SubscriptionPlan.values)
-                            _PlanCard(
-                              plan: p,
-                              name: _planName(l10n, p),
-                              isCurrent: p == current,
-                              isUpgrade:
-                                  current != null &&
-                                  p.maxProducts > current.maxProducts,
-                              // Without a known plan every plan is an option.
-                              isOption: current == null,
-                              onUpgrade: () => _emailForUpgrade(p, shop),
-                              fillHeight: wide,
-                            ),
-                        ];
-                        if (!wide) {
-                          return Column(
-                            children: [
-                              for (final card in cards) ...[
-                                card,
-                                AppSpacing.v14,
-                              ],
-                            ],
-                          );
-                        }
-                        return IntrinsicHeight(
-                          child: Row(
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            children: [
-                              for (var i = 0; i < cards.length; i++) ...[
-                                if (i > 0) AppSpacing.h14,
-                                Expanded(child: cards[i]),
-                              ],
-                            ],
+    return FutureBuilder<_Usage>(
+      future: _usage,
+      builder: (context, snap) {
+        if (!snap.hasData) {
+          return const Center(child: CircularProgressIndicator());
+        }
+        final usage = snap.data!;
+        final company = usage.company;
+        final current = company?.effectivePlan;
+        final limits = ProductLimits(company?.effectiveMaxProducts);
+        final categoryCap = company?.effectiveMaxCategories;
+        final shop = company?.name ?? '';
+        return Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 1000),
+            child: RefreshIndicator(
+              onRefresh: _reload,
+              child: ListView(
+                key: const Key('subscription-usage'),
+                padding: const EdgeInsets.all(16),
+                children: [
+                  _CurrentPlanCard(
+                    planName: current == null
+                        ? l10n.planCustom
+                        : _AdminSubscriptionScreenState._planName(
+                            l10n,
+                            current,
                           ),
+                    plan: current,
+                    limits: limits,
+                    categoryCap: categoryCap,
+                    counts: usage.counts,
+                    categories: usage.categories,
+                  ),
+                  AppSpacing.v24,
+                  Text(
+                    l10n.planChoose,
+                    style: Theme.of(context).textTheme.titleLarge
+                        ?.copyWith(fontWeight: FontWeight.w800),
+                  ),
+                  AppSpacing.v4,
+                  Text(
+                    l10n.planChooseHint,
+                    style: TextStyle(color: AppColors.grey.shade700),
+                  ),
+                  AppSpacing.v16,
+                  LayoutBuilder(
+                    builder: (context, c) {
+                      final wide = c.maxWidth >= 760;
+                      final cards = [
+                        for (final p in SubscriptionPlan.values)
+                          _PlanCard(
+                            plan: p,
+                            name: _AdminSubscriptionScreenState._planName(
+                              l10n,
+                              p,
+                            ),
+                            isCurrent: p == current,
+                            isUpgrade:
+                                current != null &&
+                                p.maxProducts > current.maxProducts,
+                            // Without a known plan every plan is an option.
+                            isOption: current == null,
+                            onUpgrade: () => _emailForUpgrade(p, shop),
+                            fillHeight: wide,
+                          ),
+                      ];
+                      if (!wide) {
+                        return Column(
+                          children: [
+                            for (final card in cards) ...[card, AppSpacing.v14],
+                          ],
                         );
-                      },
-                    ),
-                    AppSpacing.v24,
-                    const _ContactCard(),
-                  ],
-                ),
+                      }
+                      return IntrinsicHeight(
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            for (var i = 0; i < cards.length; i++) ...[
+                              if (i > 0) AppSpacing.h14,
+                              Expanded(child: cards[i]),
+                            ],
+                          ],
+                        ),
+                      );
+                    },
+                  ),
+                  AppSpacing.v24,
+                  const _ContactCard(),
+                ],
               ),
             ),
-          );
-        },
-      ),
+          ),
+        );
+      },
     );
   }
 }

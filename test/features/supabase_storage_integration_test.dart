@@ -437,50 +437,31 @@ void main() {
       },
     );
 
-    testWidgets('allows manual URL entry and updates items list', (
-      tester,
-    ) async {
-      List<ProductMediaItem> currentItems = [];
-
-      await tester.pumpWidget(
-        MaterialApp(
-          localizationsDelegates: appLocalizationsDelegates,
-          supportedLocales: AppLocalizations.supportedLocales,
-          home: Scaffold(
-            body: SingleChildScrollView(
-              child: ProductImageManager(
-                initialUrls: const [],
-                onMediaChanged: (items) {
-                  currentItems = items;
-                },
+    testWidgets(
+      'shows only Add from Gallery and Take Photo buttons (no Enter URL)',
+      (tester) async {
+        await tester.pumpWidget(
+          MaterialApp(
+            localizationsDelegates: appLocalizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            home: Scaffold(
+              body: SingleChildScrollView(
+                child: ProductImageManager(
+                  initialUrls: const [],
+                  onMediaChanged: (_) {},
+                ),
               ),
             ),
           ),
-        ),
-      );
+        );
 
-      await tester.pumpAndSettle();
+        await tester.pumpAndSettle();
 
-      // Tap "Enter URL" button
-      await tester.tap(find.byKey(const Key('btn-toggle-url')));
-      await tester.pumpAndSettle();
-
-      // Enter manual URL
-      await tester.enterText(
-        find.byType(TextFormField),
-        'https://images.unsplash.com/photo-spice.jpg',
-      );
-      await tester.pumpAndSettle();
-
-      // Tap "Add" button
-      await tester.tap(find.byKey(const Key('btn-add-manual-url')));
-      await tester.pumpAndSettle();
-
-      expect(currentItems.length, equals(1));
-      expect(
-        currentItems.first.url,
-        equals('https://images.unsplash.com/photo-spice.jpg'),
-      );
-    });
+        expect(find.byKey(const Key('btn-pick-gallery')), findsOneWidget);
+        expect(find.byKey(const Key('btn-pick-camera')), findsOneWidget);
+        expect(find.byKey(const Key('btn-toggle-url')), findsNothing);
+        expect(find.text('Enter URL'), findsNothing);
+      },
+    );
   });
 }

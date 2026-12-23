@@ -17,6 +17,8 @@ import '../../../core/services/service_locator.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../core/widgets/order_status_badge.dart';
 import '../admin_shell.dart';
+import 'order_pipeline_cubit.dart';
+import 'widgets/confirm_order_dialog.dart';
 import 'widgets/order_team_card.dart';
 import 'widgets/payment_verification_dialog.dart';
 
@@ -1307,58 +1309,39 @@ class _AdminOrderDetailsScreenState extends State<AdminOrderDetailsScreen> {
   }
 
   Future<void> _confirmOrder(Order order) async {
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Confirm Order'),
-        content: Text(
-          'Are you sure you want to mark order ${order.reference} as Confirmed? The order will move to the Confirmed pipeline stage.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Cancel'),
-          ),
-          FilledButton(
-            style: FilledButton.styleFrom(
-              backgroundColor: AppColors.green.shade700,
-            ),
-            onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Confirm'),
-          ),
-        ],
-      ),
+    final targetCompanyId = order.companyId.isNotEmpty
+        ? order.companyId
+        : _companyId;
+    final confirmed = await showConfirmOrderDialog(
+      context,
+      order: order,
+      onConfirm: (selectedDate) async {
+        if (targetCompanyId.isNotEmpty) {
+          await AdminOrderPipelineManager.instance
+              .cubitFor(targetCompanyId)
+              .advanceOrder(
+                order,
+                OrderStatus.confirmed,
+                expectedDeliveryDate: selectedDate,
+              );
+        } else {
+          await repo.updateOrderStatus(
+            order.id,
+            OrderStatus.confirmed,
+            companyId: targetCompanyId,
+            expectedDeliveryDate: selectedDate,
+          );
+        }
+      },
     );
 
-    if (confirmed != true) return;
-
-    setState(() => _isActionLoading = true);
-    try {
-      await repo.updateOrderStatus(
-        order.id,
-        OrderStatus.confirmed,
-        companyId: order.companyId.isNotEmpty ? order.companyId : _companyId,
-      );
-      if (mounted) {
-        ScaffoldMessenger.of(context).showAppToast(
-          SnackBar(
-            content: Text('Order ${order.reference} marked as Confirmed!'),
-            backgroundColor: AppColors.green.shade800,
-          ),
-        );
-      }
-    } catch (e) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showAppToast(
-          SnackBar(
-            content: Text('Failed to confirm order: $e'),
-            backgroundColor: AppColors.red,
-          ),
-        );
-      }
-    } finally {
-      if (mounted) setState(() => _isActionLoading = false);
-    }
+    if (!confirmed || !mounted) return;
+    ScaffoldMessenger.of(context).showAppToast(
+      SnackBar(
+        content: Text('Order ${order.reference} marked as Confirmed!'),
+        backgroundColor: AppColors.green.shade800,
+      ),
+    );
   }
 
   Future<void> _advanceStatus(Order order, String next) async {

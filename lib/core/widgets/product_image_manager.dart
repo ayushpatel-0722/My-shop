@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show listEquals;
 import 'package:image_picker/image_picker.dart' show ImageSource;
 import 'package:material_ui/material_ui.dart';
 import 'package:myshop/core/constants/app_colors.dart';
@@ -64,8 +65,6 @@ class ProductImageManager extends StatefulWidget {
 
 class _ProductImageManagerState extends State<ProductImageManager> {
   final List<ProductMediaItem> _items = [];
-  final TextEditingController _urlCtrl = TextEditingController();
-  bool _showUrlInput = false;
   bool _isPicking = false;
 
   @override
@@ -81,7 +80,8 @@ class _ProductImageManagerState extends State<ProductImageManager> {
   @override
   void didUpdateWidget(covariant ProductImageManager oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (widget.initialUrls != oldWidget.initialUrls && _items.isEmpty) {
+    if (!listEquals(widget.initialUrls, oldWidget.initialUrls) &&
+        _items.isEmpty) {
       for (final url in widget.initialUrls) {
         if (url.trim().isNotEmpty) {
           _items.add(ProductMediaItem.url(url.trim()));
@@ -90,18 +90,13 @@ class _ProductImageManagerState extends State<ProductImageManager> {
     }
   }
 
-  @override
-  void dispose() {
-    _urlCtrl.dispose();
-    super.dispose();
-  }
-
   void _notifyChanged() {
     widget.onMediaChanged(List.unmodifiable(_items));
   }
 
   bool get _isAtLimit => _items.length >= widget.maxImages;
-  int get _remainingSlots => (widget.maxImages - _items.length).clamp(0, widget.maxImages);
+  int get _remainingSlots =>
+      (widget.maxImages - _items.length).clamp(0, widget.maxImages);
 
   void _showLimitMessage([String? customMessage]) {
     if (!mounted) return;
@@ -127,11 +122,20 @@ class _ProductImageManagerState extends State<ProductImageManager> {
     setState(() => _isPicking = true);
     try {
       final remaining = _remainingSlots;
+      final rejectedMessages = <String>[];
       final picked = await ImagePickerService.instance.pickMultipleFromGallery(
         maxSizeInBytes: EnvironmentConfig.productMaxImageSize,
         maxImages: remaining,
+        onRejected: (fileName, reason) {
+          rejectedMessages.add('$fileName: $reason');
+        },
       );
-      if (picked.isEmpty) return;
+      if (picked.isEmpty) {
+        if (rejectedMessages.isNotEmpty && mounted) {
+          _showLimitMessage(rejectedMessages.first);
+        }
+        return;
+      }
 
       final accepted = picked.take(remaining).toList();
       final rejectedCount = picked.length - accepted.length;
@@ -149,6 +153,8 @@ class _ProductImageManagerState extends State<ProductImageManager> {
         _showLimitMessage(
           'Maximum ${widget.maxImages} images allowed. $rejectedCount extra image(s) were not added.',
         );
+      } else if (rejectedMessages.isNotEmpty) {
+        _showLimitMessage(rejectedMessages.first);
       }
     } catch (e) {
       if (mounted) showImagePickError(context, e);
@@ -186,7 +192,10 @@ class _ProductImageManagerState extends State<ProductImageManager> {
   }
 
   Future<void> _replaceItem(int index) async {
-    if (index < 0 || index >= _items.length || _isPicking || widget.isUploading) {
+    if (index < 0 ||
+        index >= _items.length ||
+        _isPicking ||
+        widget.isUploading) {
       return;
     }
     final source = await showModalBottomSheet<ImageSource>(
@@ -231,58 +240,6 @@ class _ProductImageManagerState extends State<ProductImageManager> {
       if (mounted) showImagePickError(context, e);
     } finally {
       if (mounted) setState(() => _isPicking = false);
-    }
-  }
-
-  void _addManualUrl() {
-    if (_isAtLimit) {
-      _showLimitMessage();
-      return;
-    }
-    final raw = _urlCtrl.text.trim();
-    if (raw.isEmpty) return;
-
-    final urls = raw
-        .split(',')
-        .map((e) => e.trim())
-        .where(
-          (e) =>
-              e.isNotEmpty &&
-              (e.startsWith('http://') || e.startsWith('https://')),
-        )
-        .toList();
-
-    if (urls.isEmpty) {
-      ScaffoldMessenger.of(context).showAppToast(
-        SnackBar(
-          content: Text(
-            AppLocalizations.of(context).pleaseEnterAValidHttpOrHttpsImageUrl,
-          ),
-          backgroundColor: AppColors.orange.shade800,
-        ),
-      );
-      return;
-    }
-
-    final remaining = _remainingSlots;
-    final accepted = urls.take(remaining).toList();
-    final rejectedCount = urls.length - accepted.length;
-
-    setState(() {
-      for (final u in accepted) {
-        if (_items.length < widget.maxImages) {
-          _items.add(ProductMediaItem.url(u));
-        }
-      }
-      _urlCtrl.clear();
-      _showUrlInput = false;
-    });
-    _notifyChanged();
-
-    if (rejectedCount > 0) {
-      _showLimitMessage(
-        'Maximum ${widget.maxImages} images allowed. $rejectedCount extra URL(s) were ignored.',
-      );
     }
   }
 
@@ -409,7 +366,7 @@ class _ProductImageManagerState extends State<ProductImageManager> {
         ),
         AppSpacing.v16,
 
-        // Action Buttons Row (Gallery, Camera, Manual URL)
+        // Action Buttons Row (Gallery, Camera)
         Wrap(
           spacing: 8,
           runSpacing: 8,
@@ -429,14 +386,6 @@ class _ProductImageManagerState extends State<ProductImageManager> {
                   : _captureFromCamera,
               icon: const Icon(Icons.camera_alt_outlined, size: 18),
               label: const Text('Take Photo'),
-            ),
-            OutlinedButton.icon(
-              key: const Key('btn-toggle-url'),
-              onPressed: (widget.isUploading || (_isAtLimit && !_showUrlInput))
-                  ? null
-                  : () => setState(() => _showUrlInput = !_showUrlInput),
-              icon: Icon(_showUrlInput ? Icons.close : Icons.link, size: 18),
-              label: Text(_showUrlInput ? 'Cancel URL' : 'Enter URL'),
             ),
           ],
         ),
@@ -473,38 +422,6 @@ class _ProductImageManagerState extends State<ProductImageManager> {
                 ),
               ],
             ),
-          ),
-        ],
-
-        // Optional Manual URL Input Row
-        if (_showUrlInput) ...[
-          AppSpacing.v12,
-          Row(
-            children: [
-              Expanded(
-                child: TextFormField(
-                  controller: _urlCtrl,
-                  decoration: InputDecoration(
-                    labelText: AppLocalizations.of(context).imageUrl,
-                    hintText: AppLocalizations.of(context)
-                        .httpsImagesUnsplashCom,
-                    prefixIcon: const Icon(Icons.link),
-                    contentPadding: const EdgeInsets.symmetric(
-                      horizontal: 14,
-                      vertical: 12,
-                    ),
-                  ),
-                  onFieldSubmitted: (_) => _addManualUrl(),
-                ),
-              ),
-              AppSpacing.h8,
-              FilledButton.icon(
-                key: const Key('btn-add-manual-url'),
-                onPressed: _addManualUrl,
-                icon: const Icon(Icons.add, size: 18),
-                label: Text(AppLocalizations.of(context).add),
-              ),
-            ],
           ),
         ],
 
@@ -602,7 +519,7 @@ class _ProductImageManagerState extends State<ProductImageManager> {
                   ),
                   AppSpacing.v4,
                   Text(
-                    'Tap to choose photos from gallery, take a picture, or add image URLs.\nMax file size: 3MB (JPG, PNG, WebP)',
+                    'Tap to choose photos from gallery or take a picture.\nMax file size: 3MB (JPG, PNG, WebP)',
                     textAlign: TextAlign.center,
                     style: theme.textTheme.bodySmall?.copyWith(
                       color: isDark
@@ -880,7 +797,8 @@ class _ProductImageManagerState extends State<ProductImageManager> {
                 return DragTarget<int>(
                   onWillAcceptWithDetails: (details) =>
                       details.data != idx && !widget.isUploading,
-                  onAcceptWithDetails: (details) => _moveItem(details.data, idx),
+                  onAcceptWithDetails: (details) =>
+                      _moveItem(details.data, idx),
                   builder: (context, candidateData, rejectedData) {
                     return LongPressDraggable<int>(
                       data: idx,

@@ -2,8 +2,11 @@ import 'package:intl/intl.dart';
 
 /// Supported date range presets for admin reports.
 enum ReportDatePreset {
+  today,
+  yesterday,
   last7Days,
   last30Days,
+  thisMonth,
   previousMonth,
   last90Days,
   currentYear,
@@ -12,10 +15,16 @@ enum ReportDatePreset {
 
   String get label {
     switch (this) {
+      case ReportDatePreset.today:
+        return 'Today';
+      case ReportDatePreset.yesterday:
+        return 'Yesterday';
       case ReportDatePreset.last7Days:
         return 'Last 7 Days';
       case ReportDatePreset.last30Days:
         return 'Last 30 Days';
+      case ReportDatePreset.thisMonth:
+        return 'This Month';
       case ReportDatePreset.previousMonth:
         return 'Previous Month';
       case ReportDatePreset.last90Days:
@@ -50,6 +59,20 @@ class ReportDateRange {
     final endOfToday = DateTime(ref.year, ref.month, ref.day, 23, 59, 59, 999);
 
     switch (preset) {
+      case ReportDatePreset.today:
+        return ReportDateRange(
+          preset: preset,
+          startDate: today,
+          endDate: endOfToday,
+        );
+      case ReportDatePreset.yesterday:
+        final yestStart = today.subtract(const Duration(days: 1));
+        final yestEnd = endOfToday.subtract(const Duration(days: 1));
+        return ReportDateRange(
+          preset: preset,
+          startDate: yestStart,
+          endDate: yestEnd,
+        );
       case ReportDatePreset.last7Days:
         // Rolling 7 days ending today (today - 6 days through today)
         return ReportDateRange(
@@ -62,6 +85,12 @@ class ReportDateRange {
         return ReportDateRange(
           preset: preset,
           startDate: today.subtract(const Duration(days: 29)),
+          endDate: endOfToday,
+        );
+      case ReportDatePreset.thisMonth:
+        return ReportDateRange(
+          preset: preset,
+          startDate: DateTime(ref.year, ref.month, 1),
           endDate: endOfToday,
         );
       case ReportDatePreset.previousMonth:

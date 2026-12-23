@@ -900,6 +900,28 @@ class Product {
         unitType: 'Unit',
       );
 
+  static List<String> _parseImages(Map<String, dynamic> map) {
+    final result = <String>{};
+    final raw = map['images'];
+    if (raw is List) {
+      for (final e in raw) {
+        if (e == null) continue;
+        final s = e.toString().trim();
+        if (s.isNotEmpty && s != 'null') result.add(s);
+      }
+    } else if (raw is String) {
+      final s = raw.trim();
+      if (s.isNotEmpty && s != 'null') result.add(s);
+    }
+    if (result.isEmpty) {
+      for (final key in const ['imageUrl', 'image']) {
+        final v = map[key]?.toString().trim() ?? '';
+        if (v.isNotEmpty && v != 'null') result.add(v);
+      }
+    }
+    return result.toList();
+  }
+
   factory Product.fromMap(String id, Map<String, dynamic> map) => Product(
     id: id,
     companyId: asString(map['companyId']),
@@ -914,12 +936,7 @@ class Product {
     amount: asDouble(map['amount']),
     discountAmt: asDouble(map['discountAmt']),
     subDetails: asString(map['subDetails']),
-    images: (map['images'] is List ? (map['images'] as List) : const [])
-        .where((e) => e != null)
-        .map((e) => e.toString().trim())
-        .where((e) => e.isNotEmpty && e != 'null')
-        .toSet()
-        .toList(),
+    images: _parseImages(map),
     variants: asMapList(map['variants']).map(ProductVariant.fromMap).toList(),
     options: asMapList(map['options']).map(ProductOption.fromMap).toList(),
     specifications: asMapList(map['specifications'])

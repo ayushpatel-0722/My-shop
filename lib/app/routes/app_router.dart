@@ -39,7 +39,6 @@ import '../../features/admin/reports/admin_reports_screen.dart';
 import '../../features/admin/reviews/admin_reviews_screen.dart';
 import '../../features/admin/shop/admin_shop_settings_screen.dart';
 import '../../features/admin/subscription/admin_subscription_management_screen.dart';
-import '../../features/admin/subscription/admin_subscription_screen.dart';
 import '../../features/admin/vouchers/admin_vouchers_screen.dart';
 import '../../features/auth/admin_login/admin_login_screen.dart';
 import '../../features/auth/employee_login/employee_login_screen.dart';
@@ -717,7 +716,8 @@ final GoRouter appRouter = GoRouter(
     ),
     AdminRoute(
       path: AppRoutes.adminSubscription,
-      builder: (_, _) => const AdminSubscriptionScreen(),
+      builder: (_, _) =>
+          const AdminSubscriptionManagementScreen(initialTabIndex: 1),
     ),
     AdminRoute(
       path: AppRoutes.adminSubscriptionManagement,

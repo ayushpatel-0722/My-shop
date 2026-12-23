@@ -1421,36 +1421,56 @@ class _AdminAddProductScreenState extends State<AdminAddProductScreen> {
         });
 
         final pickedImages = localItems.map((m) => m.pickedImage!).toList();
-        final uploadedUrls = await SupabaseStorageService.instance
-            .uploadMultipleImages(
-              bucket: EnvironmentConfig.productBucket,
-              folder: 'products/$_companyId/$targetProductId',
-              images: pickedImages,
-              onProgress:
-                  ({
-                    required completedCount,
-                    required totalCount,
-                    required progressRatio,
-                    currentFileName,
-                  }) {
-                    if (mounted) {
-                      setState(() {
-                        _uploadProgress = progressRatio;
-                        _uploadStatusText =
-                            'Uploading image $completedCount of $totalCount to Supabase...';
-                      });
-                    }
-                  },
-            );
-        newlyUploadedUrls = uploadedUrls;
+        late final List<String> uploadedUrls;
+        try {
+          uploadedUrls = await SupabaseStorageService.instance.uploadMultipleImages(
+            bucket: EnvironmentConfig.productBucket,
+            folder: 'products/$_companyId/$targetProductId',
+            images: pickedImages,
+            onProgress:
+                ({
+                  required completedCount,
+                  required totalCount,
+                  required progressRatio,
+                  currentFileName,
+                }) {
+                  if (mounted) {
+                    setState(() {
+                      _uploadProgress = progressRatio;
+                      _uploadStatusText =
+                          'Uploading image $completedCount of $totalCount to Supabase...';
+                    });
+                  }
+                },
+          );
+        } finally {
+          if (mounted) {
+            setState(() {
+              _isUploadingImages = false;
+              _uploadProgress = null;
+              _uploadStatusText = null;
+            });
+          }
+        }
+
+        final validUploadedUrls = uploadedUrls.map((u) => u.trim()).where((u) {
+          final uri = Uri.tryParse(u);
+          return uri != null &&
+              (uri.scheme == 'http' || uri.scheme == 'https') &&
+              uri.host.isNotEmpty;
+        }).toList();
+        if (validUploadedUrls.length != localItems.length) {
+          throw StateError(
+            'Image upload did not return valid URLs for all selected images. Please retry.',
+          );
+        }
+        newlyUploadedUrls = validUploadedUrls;
 
         int localIdx = 0;
         for (final item in _mediaItems) {
           if (item.isLocal) {
-            if (localIdx < uploadedUrls.length) {
-              allImages.add(uploadedUrls[localIdx]);
-              localIdx++;
-            }
+            allImages.add(validUploadedUrls[localIdx]);
+            localIdx++;
           } else if (item.isRemote &&
               item.url != null &&
               item.url!.isNotEmpty) {
@@ -1634,8 +1654,9 @@ class _AdminAddProductScreenState extends State<AdminAddProductScreen> {
         if (removedImages.isNotEmpty) {
           // Prevent accidental deletion of images still referenced by another product.
           try {
-            final allCompanyProducts =
-                await repo.products(companyId: product.companyId).first;
+            final allCompanyProducts = await repo
+                .products(companyId: product.companyId)
+                .first;
             final otherUrls = <String>{
               for (final other in allCompanyProducts)
                 if (other.id != product.id) ...other.images,
@@ -2142,7 +2163,7 @@ class _AdminAddProductScreenState extends State<AdminAddProductScreen> {
                   ModernCard(
                     padding: const EdgeInsets.all(20),
                     child: ProductImageManager(
-                      initialUrls: _images,
+                      initialUrls: List<String>.unmodifiable(_images),
                       isUploading: _isUploadingImages,
                       uploadProgress: _uploadProgress,
                       uploadStatusText: _uploadStatusText,
